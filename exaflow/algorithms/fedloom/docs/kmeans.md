@@ -6,9 +6,23 @@ K-means partitions numeric observations using squared Euclidean distance and agg
 
 ## Library interface
 
-`KMeans(n_clusters=..., init_method="random_range", n_init=1, tol=1e-4, maxiter=100, random_state=123).fit(x, y=None, *, agg_client, feature_names=None)` fits numerical features. Constructor settings are keyword-only. `select_k(x, *, k_min, k_max, agg_client, ...)` evaluates a candidate range for elbow selection.
+`KMeans(n_clusters=..., init_method="random_range", n_init=1, tol=1e-4, maxiter=100, random_state=123).fit(x, y=None, *, agg_client, feature_names=None, minimum_cluster_size=None)` fits numerical features. Constructor settings are keyword-only. `select_k(x, *, k_min, k_max, agg_client, minimum_cluster_size=None, ...)` evaluates a candidate range for elbow selection.
 
 `KMeansResults` includes centers, exact counts, local labels, inertia, iterations, and convergence/selection diagnostics. These are library results; callers decide which fitted statistics to release. The library default is one initialization; multi-start behavior is explicit.
+
+`cluster_counts_` contains final assignment counts. `center_support_counts_`
+contains the counts used in the last centroid update. After early stopping,
+these can differ: final assignments are recomputed against the returned centers,
+without an extra update beyond `maxiter`.
+
+`meets_minimum_cluster_size(floor)` requires nonempty input and verifies both sets
+of positive counts against the supplied floor. Counts remain exact library state;
+consumers own result-release policies.
+
+Passing `minimum_cluster_size` filters initializations before choosing the lowest
+inertia. `select_k` also skips k values with no eligible initialization. Empty
+centers are zero constants, so zero counts do not fail this condition. Without
+the optional floor, ordinary fitting and selection behavior is unchanged.
 
 ## Statistical method
 
@@ -49,10 +63,14 @@ For each requested initialization:
     update centers as sums / counts; reset empty clusters to zero
     repeat until center-update norm <= tol or maxiter is reached
     compute global inertia
-Keep the initialization with the lowest inertia.
+    retain the run only if its final and contributor counts meet an optional floor
+Keep the eligible initialization with the lowest inertia.
 Return fitted centers, exact counts, local assignments, and diagnostics.
 For select_k, repeat fitting over the candidate range and locate the elbow.
 ```
+
+With a supplied floor, `select_k` excludes k values with no eligible fit from
+both `models_by_k` and `inertia_by_k`. It preserves unrelated fitting failures.
 
 ## Numerical decisions
 
@@ -63,6 +81,20 @@ For select_k, repeat fitting over the candidate range and locate the elbow.
 - Squared Euclidean distance is used for assignment.
 - Empty clusters are reset to the origin.
 - Convergence uses the Frobenius norm of the center update.
+- Final labels and inertia refer to the returned centers. Those centers need not
+  be means of the final assignments after early stopping. Contributor counts
+  describe the last update, and all updates stay within the iteration budget.
+
+## Errors
+
+`NoEligibleKMeansModelError` is a `FedValueError`. Its reason is
+`KMEANS_NO_ELIGIBLE_INITIALIZATION` when no initialization qualifies (including
+empty global input with a supplied floor), or `KMEANS_NO_ELIGIBLE_MODEL` when
+no k in the requested range qualifies. Only this error is caught to skip k values.
+
+The optional floor must be a positive integer; booleans are rejected. Library
+code does not read deployment configuration or choose application error messages.
+Minimum cohort sizes do not constitute differential privacy.
 
 ## Reference comparison
 

@@ -129,6 +129,17 @@ _TRANSLATIONS = {
     FedErrorReason.KMEANS_INITIALIZATIONS_INVALID: (ValueError, KEEP_MESSAGE),
     FedErrorReason.KMEANS_INITIALIZATION_UNSUPPORTED: (ValueError, KEEP_MESSAGE),
     FedErrorReason.KMEANS_MIN_CLUSTERS_INVALID: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.KMEANS_MINIMUM_CLUSTER_SIZE_INVALID: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.KMEANS_NO_ELIGIBLE_INITIALIZATION: (
+        BadUserInput,
+        "No K-means initialization meets the minimum cluster size. "
+        "Choose a different k or a larger cohort and run K-means again.",
+    ),
+    FedErrorReason.KMEANS_NO_ELIGIBLE_MODEL: (
+        BadUserInput,
+        "No K-means model in the requested k range meets the minimum cluster size. "
+        "Choose another range or a larger cohort.",
+    ),
     FedErrorReason.LMM_INITIAL_VARIANCE_INVALID: (ValueError, KEEP_MESSAGE),
     FedErrorReason.LMM_ITERATION_RANGE_INVALID: (ValueError, KEEP_MESSAGE),
     FedErrorReason.LMM_OBSERVATIONS_INSUFFICIENT: (BadUserInput, KEEP_MESSAGE),
