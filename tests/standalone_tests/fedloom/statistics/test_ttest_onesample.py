@@ -3,9 +3,7 @@ import pandas as pd
 import pytest
 from statsmodels.stats.weightstats import DescrStatsW
 
-from exaflow.algorithms.fedloom.statistics.ttest_onesample import (
-    FederatedTTestOneSample,
-)
+from exaflow.algorithms.fedloom.statistics.ttest_onesample import TTestOneSample
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
@@ -114,7 +112,7 @@ class TestFederatedTTestOneSample(FederatedAlgorithmTest):
         }
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        ttest = FederatedTTestOneSample(NumpyAggregator(agg_client))
+        ttest = TTestOneSample(NumpyAggregator(agg_client))
         return ttest.compute(
             sample=X["value"],
             mu=kwargs["mu"],

@@ -7,9 +7,9 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOrdinalEncoder
-from exaflow.algorithms.fedloom.naive_bayes import FederatedCategoricalNB
-from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.feature_engineering import OrdinalEncoder
+from exaflow.algorithms.fedloom.naive_bayes import CategoricalNB
+from exaflow.algorithms.fedloom.pipeline import Pipeline
 
 
 class NaiveBayesCategoricalResult(BaseModel):
@@ -91,18 +91,18 @@ def local_step(
 ):
     y = data[y_var].to_numpy()
 
-    pipeline = FederatedPipeline(
+    pipeline = Pipeline(
         [
             (
                 "features",
-                FederatedOrdinalEncoder(
+                OrdinalEncoder(
                     categories=categories,
                     handle_unknown="error",
                 ),
             ),
             (
                 "model",
-                FederatedCategoricalNB(
+                CategoricalNB(
                     y_var=y_var,
                     x_vars=x_vars,
                     categories=categories,

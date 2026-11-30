@@ -8,7 +8,7 @@ baseline hazard unspecified.
 
 ## Library interface
 
-`FederatedClassicalCoxRegression(ties="breslow", tol=1e-6, max_iter=100, ridge=1e-8, max_step_norm=5.0, verbose=False).fit(X, y, *, agg_client, feature_names=None)` takes numeric features and a two-column target: follow-up time and binary event indicator. Constructor settings are keyword-only. The result exposes covariate estimates, hazard ratios, uncertainty, likelihood, and convergence information.
+`ClassicalCoxRegression(ties="breslow", tol=1e-6, max_iter=100, ridge=1e-8, max_step_norm=5.0, verbose=False).fit(X, y, *, agg_client, feature_names=None)` takes numeric features and a two-column target: follow-up time and binary event indicator. Constructor settings are keyword-only. The result exposes covariate estimates, hazard ratios, uncertainty, likelihood, and convergence information.
 
 ## Statistical method
 

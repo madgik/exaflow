@@ -6,19 +6,19 @@ import numpy as np
 
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedScorer
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Scorer
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import check_consistent_length
 from exaflow.algorithms.fedloom.validation import check_scalar
 
 
-class FederatedRegressionScorer(FederatedScorer):
+class RegressionScorer(Scorer):
     """Compute regression metrics using federated aggregation."""
 
     def score(
         self,
-        results: FederatedEstimatorResults,
+        results: EstimatorResults,
         X_test: np.ndarray,
         y_test: np.ndarray,
         *,
@@ -31,7 +31,7 @@ class FederatedRegressionScorer(FederatedScorer):
 
     def local(
         self,
-        results: FederatedEstimatorResults,
+        results: EstimatorResults,
         X_test: np.ndarray,
         y_test: np.ndarray,
     ) -> dict:

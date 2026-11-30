@@ -10,7 +10,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.statistics.descriptive_stats import (
-    FederatedDescriptiveStatistics,
+    DescriptiveStatistics,
 )
 from exaflow.column_names import DATASET_COL
 
@@ -190,7 +190,7 @@ def local_step(
         if isinstance(ds, pd.DataFrame):
             data[DATASET_VAR_NAME] = ds.iloc[:, 0]
 
-    descriptive_stats = FederatedDescriptiveStatistics(agg_client=agg_client)
+    descriptive_stats = DescriptiveStatistics(agg_client=agg_client)
     result = descriptive_stats.describe(
         data=data,
         numerical_vars=numerical_vars,

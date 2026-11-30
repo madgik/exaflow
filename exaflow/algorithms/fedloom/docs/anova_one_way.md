@@ -9,7 +9,7 @@ comparisons.
 
 ## Library interface
 
-`FederatedAnovaOneWay(agg_client, alpha=0.05).fit(groups, categories)` accepts one numerical iterable per aligned category. `alpha` is keyword-only. `fit` returns the estimator with `table_`, group summaries, and Tukey pairwise comparisons.
+`AnovaOneWay(agg_client, alpha=0.05).fit(groups, categories)` accepts one numerical iterable per aligned category. `alpha` is keyword-only. `fit` returns the estimator with `table_`, group summaries, and Tukey pairwise comparisons.
 
 ## Statistical method
 

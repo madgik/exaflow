@@ -14,7 +14,7 @@ from exaflow.algorithms.fedloom.validation import check_consistent_length
 from exaflow.algorithms.fedloom.validation import check_scalar
 
 
-class FederatedTTestPaired:
+class TTestPaired:
     """
     Federated paired t-test with aggregation-backed statistics.
 

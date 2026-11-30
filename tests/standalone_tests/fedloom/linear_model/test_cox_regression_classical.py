@@ -13,10 +13,10 @@ from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.linear_model.cox_regression_classical import (
-    FederatedClassicalCoxRegression,
+    ClassicalCoxRegression,
 )
 from exaflow.algorithms.fedloom.linear_model.cox_regression_stacked import (
-    FederatedStackedCoxRegression,
+    StackedCoxRegression,
 )
 from tests.standalone_tests.fedloom.linear_model._cox_case_utils import CASE_MATRIX
 from tests.standalone_tests.fedloom.linear_model._cox_case_utils import CoxCase
@@ -55,7 +55,7 @@ class TestFederatedClassicalCoxRegression(FederatedAlgorithmTest):
         t0 = perf_counter()
         y_survival = np.column_stack([times, events])
         stacked = (
-            FederatedStackedCoxRegression(time_grid_strategy="distinct_event_times")
+            StackedCoxRegression(time_grid_strategy="distinct_event_times")
             .fit(
                 X,
                 y_survival,
@@ -75,7 +75,7 @@ class TestFederatedClassicalCoxRegression(FederatedAlgorithmTest):
         y = np.asarray(y, dtype=float)
         times = y[:, 0]
         events = y[:, 1]
-        model = FederatedClassicalCoxRegression(ties="breslow")
+        model = ClassicalCoxRegression(ties="breslow")
         t0 = perf_counter()
         y_survival = np.column_stack([times, events])
         results = model.fit(X, y_survival, agg_client=agg_client)
@@ -228,7 +228,7 @@ def test_classical_cox_allows_worker_with_only_censored_rows():
     outputs = _simulate_federated_execution(
         2,
         lambda worker_id, agg_client: (
-            FederatedClassicalCoxRegression(ties="breslow")
+            ClassicalCoxRegression(ties="breslow")
             .fit(
                 X_worker0 if worker_id == 0 else X_worker1,
                 y_worker0 if worker_id == 0 else y_worker1,
@@ -252,9 +252,7 @@ def test_classical_cox_rejects_when_global_events_are_zero():
     with pytest.raises(FedError, match="observed event"):
         _simulate_federated_execution(
             2,
-            lambda worker_id, agg_client: FederatedClassicalCoxRegression(
-                ties="breslow"
-            ).fit(
+            lambda worker_id, agg_client: ClassicalCoxRegression(ties="breslow").fit(
                 X[:2] if worker_id == 0 else X[2:],
                 y[:2] if worker_id == 0 else y[2:],
                 agg_client=agg_client,
@@ -274,7 +272,7 @@ def test_classical_cox_rejects_nonfinite_risk_statistics(block, value):
     statistics[block][...] = value
 
     with pytest.raises(FedValueError) as exc_info:
-        FederatedClassicalCoxRegression._compute_breslow_loglik_score_info(
+        ClassicalCoxRegression._compute_breslow_loglik_score_info(
             beta=np.zeros(1),
             d=np.ones(1),
             e1=np.ones((1, 1)),
@@ -290,7 +288,7 @@ def test_classical_cox_reports_risk_statistic_overflow_from_finite_features():
 
     with np.errstate(over="ignore", invalid="ignore"):
         with pytest.raises(FedValueError) as exc_info:
-            FederatedClassicalCoxRegression().fit(X, y, agg_client=DummyAggClient())
+            ClassicalCoxRegression().fit(X, y, agg_client=DummyAggClient())
 
     assert exc_info.value.reason is FedErrorReason.COX_RISK_STATISTICS_NONFINITE
 
@@ -298,7 +296,7 @@ def test_classical_cox_reports_risk_statistic_overflow_from_finite_features():
 @pytest.mark.parametrize("s0", [0.0, -1.0])
 def test_classical_cox_keeps_nonpositive_finite_risk_sums_distinct(s0):
     with pytest.raises(FedValueError) as exc_info:
-        FederatedClassicalCoxRegression._compute_breslow_loglik_score_info(
+        ClassicalCoxRegression._compute_breslow_loglik_score_info(
             beta=np.zeros(1),
             d=np.ones(1),
             e1=np.ones((1, 1)),

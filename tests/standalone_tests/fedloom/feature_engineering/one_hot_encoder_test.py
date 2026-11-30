@@ -1,9 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from exaflow.algorithms.fedloom.feature_engineering.one_hot_encoder import (
-    FederatedOneHotEncoder,
-)
+from exaflow.algorithms.fedloom.feature_engineering.one_hot_encoder import OneHotEncoder
 
 
 class DummyAggClient:
@@ -23,7 +21,7 @@ def test_one_hot_encoder_union_and_feature_names():
     )
 
     agg_client = DummyAggClient(values_per_call=[["F", "M", "O"]])
-    encoder = FederatedOneHotEncoder()
+    encoder = OneHotEncoder()
     encoder.fit(
         agg_client=agg_client,
         data=data,

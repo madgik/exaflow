@@ -14,7 +14,7 @@ from exaflow.algorithms.fedloom.validation import check_dataframe
 from exaflow.algorithms.fedloom.validation import check_scalar
 
 
-class FederatedTTestIndependent:
+class TTestIndependent:
     """
     Federated Student's independent t-test with aggregation-backed statistics.
 

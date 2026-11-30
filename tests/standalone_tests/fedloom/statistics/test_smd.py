@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from exaflow.algorithms.fedloom.statistics.standardized_mean_difference import (
-    FederatedStandardizedMeanDifference,
+    StandardizedMeanDifference,
 )
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     FederatedAlgorithmTest,
@@ -46,7 +46,7 @@ class TestFederatedSMD(FederatedAlgorithmTest):
         return (mean1 - mean2) / pooled_sd
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        smd = FederatedStandardizedMeanDifference(agg_client)
+        smd = StandardizedMeanDifference(agg_client)
         return smd.compute(X, y)
 
     def compare(self, federated_output, centralized_output, **kwargs):

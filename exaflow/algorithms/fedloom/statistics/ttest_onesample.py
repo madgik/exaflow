@@ -13,7 +13,7 @@ from exaflow.algorithms.fedloom.validation import check_choice
 from exaflow.algorithms.fedloom.validation import check_scalar
 
 
-class FederatedTTestOneSample:
+class TTestOneSample:
     """
     Federated one-sample t-test with aggregation-backed statistics.
 

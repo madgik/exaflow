@@ -7,7 +7,7 @@ estimating class-conditional category probabilities.
 
 ## Library interface
 
-`FederatedCategoricalNB(y_var=..., x_vars=..., categories=...).fit(X, y, *, agg_client)` accepts ordinal-encoded features with aligned category lists. The result exposes `labels`, `class_count`, `category_count`, `class_log_prior`, `category_log_prob`, `nobs`, and prediction methods. Use the separate [ordinal encoder](ordinal_encoder.md) to prepare categories.
+`CategoricalNB(y_var=..., x_vars=..., categories=...).fit(X, y, *, agg_client)` accepts ordinal-encoded features with aligned category lists. The result exposes `labels`, `class_count`, `category_count`, `class_log_prior`, `category_log_prob`, `nobs`, and prediction methods. Use the separate [ordinal encoder](ordinal_encoder.md) to prepare categories.
 
 ## Statistical method
 

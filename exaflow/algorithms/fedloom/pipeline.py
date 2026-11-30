@@ -12,8 +12,8 @@ from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedTypeError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedTransformer
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Transformer
 from exaflow.algorithms.fedloom.validation import check_consistent_length
 from exaflow.algorithms.fedloom.validation import check_dataframe
 from exaflow.algorithms.fedloom.validation import check_named_steps
@@ -21,7 +21,7 @@ from exaflow.algorithms.fedloom.validation import check_named_steps
 PipelineStep = Tuple[str, object]
 
 
-class FederatedPipeline:
+class Pipeline:
     """Federated pipeline with sklearn-like fit/transform flow."""
 
     def __init__(self, steps: Iterable[PipelineStep]) -> None:
@@ -35,7 +35,7 @@ class FederatedPipeline:
         y: Optional[np.ndarray] = None,
         categorical_vars: List[str],
         numerical_vars: Optional[List[str]] = None,
-    ) -> FederatedEstimatorResults | "FederatedPipeline":
+    ) -> EstimatorResults | "Pipeline":
         check_dataframe(data)
         check_named_steps(self.steps)
         if y is not None:
@@ -47,7 +47,7 @@ class FederatedPipeline:
             return self
 
         for name, step in self.steps[:-1]:
-            if not isinstance(step, FederatedTransformer):
+            if not isinstance(step, Transformer):
                 raise FedTypeError(
                     FedErrorReason.PIPELINE_TRANSFORMER_REQUIRED,
                     name=name,
@@ -60,7 +60,7 @@ class FederatedPipeline:
             )
 
         last_name, last = self.steps[-1]
-        if isinstance(last, FederatedTransformer):
+        if isinstance(last, Transformer):
             last.fit(
                 agg_client=agg_client,
                 data=data,
@@ -90,10 +90,10 @@ class FederatedPipeline:
         num_vars = list(numerical_vars or [])
         cat_vars = list(categorical_vars)
         steps = self.steps
-        if steps and not isinstance(steps[-1][1], FederatedTransformer):
+        if steps and not isinstance(steps[-1][1], Transformer):
             steps = steps[:-1]
         for idx, (name, step) in enumerate(steps):
-            if not isinstance(step, FederatedTransformer):
+            if not isinstance(step, Transformer):
                 raise FedTypeError(
                     FedErrorReason.PIPELINE_TRANSFORMER_REQUIRED,
                     name=name,
@@ -137,7 +137,7 @@ class FederatedPipeline:
         numerical_vars: Optional[List[str]] = None,
     ) -> List[str]:
         for name, step in reversed(self.steps):
-            if isinstance(step, FederatedTransformer):
+            if isinstance(step, Transformer):
                 return step.get_feature_names_out(
                     categorical_vars=categorical_vars,
                     numerical_vars=numerical_vars,

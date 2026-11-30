@@ -7,7 +7,7 @@ from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.statistics.chi_squared import (
-    ChiSquared as FedChiSquared,
+    ChiSquared as FedloomChiSquared,
 )
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
@@ -94,7 +94,7 @@ def chi_squared_local_step(agg_client, data, metadata, factor, outcome):
     factor_categories = get_enum_codes(metadata, factor)
     outcome_categories = get_enum_codes(metadata, outcome)
     aggregator = NumpyAggregator(agg_client)
-    model = FedChiSquared(aggregator=aggregator)
+    model = FedloomChiSquared(aggregator=aggregator)
     res = model.compute(
         dataset=data,
         factor=factor,

@@ -30,6 +30,9 @@ explanations there instead of duplicating them in application documentation.
 
 ## Architecture and interfaces
 
+- Name classes for their statistical method or role, such as `PCA`, `KMeans`,
+  and `Estimator`. Consumers can use import aliases such as `FedloomPCA` when
+  another class in the same module has the same name.
 - Organize implementations by statistical domain: `statistics`, `linear_model`,
   `decomposition`, `naive_bayes`, `mixed_effects`, and `cluster`.
 - Encoders belong in `feature_engineering`; column composition and passthrough

@@ -11,7 +11,7 @@ prediction in the format expected by the selected scorer.
 
 ## Regression
 
-`FederatedRegressionScorer` returns `rmse`, `r2`, `mae`, and `f_stat`.
+`RegressionScorer` returns `rmse`, `r2`, `mae`, and `f_stat`.
 Let `p` be encoded predictor width excluding an estimator-added intercept;
 `n_train` and `n_test` are global training and test counts.
 
@@ -51,7 +51,7 @@ separate `REGRESSION_OUTCOME_VARIANCE_INVALID` diagnostic.
 
 ## Binary classification
 
-`FederatedClassificationScorer(thresholds=None)` aggregates `tp`, `fp`, `tn`,
+`ClassificationScorer(thresholds=None)` aggregates `tp`, `fp`, `tn`,
 `fn`, and threshold-specific counts. It returns these confusion counts plus
 `roc_tpr` and `roc_fpr` lists. Its threshold grid defaults to 101 values between
 0 and 1. ROC points are threshold-based, not an exact rank-based AUC.
@@ -60,7 +60,7 @@ precision, recall, and F score; zero denominators produce zero.
 
 ## Multiclass classification
 
-`FederatedMulticlassClassificationScorer(labels=None)` uses explicit labels or
+`MulticlassClassificationScorer(labels=None)` uses explicit labels or
 `results.labels`, aggregates an aligned class-by-class confusion matrix, and
 returns `confmat` as nested lists. Missing label configuration is an explicit
 failure. Rows with true or predicted labels outside the configured universe

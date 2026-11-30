@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQL
+from exaflow.algorithms.fedloom.sql.sql import SQL
 from exaflow.algorithms.fedloom.statistics.histogram import SimpleHistogram
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
@@ -62,7 +62,7 @@ class TestFederatedSQLHistogram(FederatedAlgorithmTest):
         return results
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        """Compute federated histograms per group using FederatedSQL."""
+        """Compute federated histograms per group using SQL."""
         num_bins = kwargs["num_bins"]
         aggregator = NumpyAggregator(agg_client)
         hist_algo = SimpleHistogram(aggregator)
@@ -71,7 +71,7 @@ class TestFederatedSQLHistogram(FederatedAlgorithmTest):
             return hist_algo.compute(x, num_bins=num_bins)
 
         results = (
-            FederatedSQL(X, aggregator)
+            SQL(X, aggregator)
             .group_by("group")
             .aggregate("hist", hist_func, "val")
             .run()

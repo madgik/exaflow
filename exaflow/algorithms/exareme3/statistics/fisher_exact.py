@@ -6,7 +6,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.statistics.fisher_exact import (
-    FisherExact as FedFisherExact,
+    FisherExact as FedloomFisherExact,
 )
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
@@ -90,7 +90,7 @@ def fisher_exact_local_step(agg_client, data, metadata, factor, outcome):
     outcome_categories = aggregator.fed_union(
         data[outcome].to_numpy(copy=False)
     ).tolist()
-    model = FedFisherExact(aggregator=aggregator)
+    model = FedloomFisherExact(aggregator=aggregator)
     res = model.compute(
         dataset=data,
         factor=factor,

@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-from exaflow.algorithms.fedloom.compose.passthrough import FederatedPassthrough
+from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
 
 
 class DummyAggClient:
@@ -15,7 +15,7 @@ def test_passthrough_handles_missing_and_empty():
             "age": np.array([10.0, 20.0], dtype=float),
         }
     )
-    transformer = FederatedPassthrough()
+    transformer = Passthrough()
     transformer.fit(
         agg_client=DummyAggClient(),
         data=data,

@@ -10,8 +10,8 @@ from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.mixed_effects.mixed_effects_utils import validate_inputs
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
 from exaflow.algorithms.fedloom.validation import BOOLEAN_RULE
 from exaflow.algorithms.fedloom.validation import ArrayPolicy
 from exaflow.algorithms.fedloom.validation import as_numeric_array
@@ -258,7 +258,7 @@ def _converged(
     return (dtheta_max < tol_theta) and (snorm < tol_score)
 
 
-class FederatedGLMMOrdinalResults(FederatedEstimatorResults):
+class GLMMOrdinalResults(EstimatorResults):
     nobs: int
 
     def __init__(
@@ -317,7 +317,7 @@ class FederatedGLMMOrdinalResults(FederatedEstimatorResults):
         if X.ndim == 1:
             X = X.reshape(-1, 1)
         if self.fit_intercept:
-            X = FederatedGLMMOrdinal._add_intercept(X)
+            X = GLMMOrdinal._add_intercept(X)
         check_feature_schema(X, n_features=self.params.size)
         eta = X @ self.params
         n = eta.shape[0]
@@ -415,7 +415,7 @@ def _suffix_sums(values: np.ndarray) -> np.ndarray:
     return np.flip(np.cumsum(np.flip(values)))
 
 
-class FederatedGLMMOrdinal(FederatedEstimator):
+class GLMMOrdinal(Estimator):
     _positive_parameters = (
         "max_iters",
         "tol_theta",
@@ -460,7 +460,7 @@ class FederatedGLMMOrdinal(FederatedEstimator):
         self.return_history = bool(return_history)
         self.mode_tol = float(mode_tol)
         self.mode_max_iter = int(mode_max_iter)
-        self.results: FederatedGLMMOrdinalResults | None = None
+        self.results: GLMMOrdinalResults | None = None
 
     @staticmethod
     def _add_intercept(X: np.ndarray) -> np.ndarray:
@@ -759,7 +759,7 @@ class FederatedGLMMOrdinal(FederatedEstimator):
         *,
         center_ids: np.ndarray,
         agg_client: AggregationClient,
-    ) -> FederatedGLMMOrdinalResults:
+    ) -> GLMMOrdinalResults:
         validate_parameters(
             vars(self), dict.fromkeys(("fit_intercept", "return_history"), BOOLEAN_RULE)
         )
@@ -928,7 +928,7 @@ class FederatedGLMMOrdinal(FederatedEstimator):
         k_params = theta.shape[0]
         aic = float(2.0 * k_params - 2.0 * objective)
         bic = float(np.log(max(n_obs, 1)) * k_params - 2.0 * objective)
-        results = FederatedGLMMOrdinalResults(
+        results = GLMMOrdinalResults(
             theta=theta,
             params=params,
             bse=bse,

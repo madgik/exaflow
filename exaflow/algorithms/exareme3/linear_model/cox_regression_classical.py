@@ -8,15 +8,13 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.linear_model.cox_regression_classical import (
-    FederatedClassicalCoxRegression,
+    ClassicalCoxRegression as FedloomClassicalCoxRegression,
 )
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
-    FederatedLogisticRegression,
+    LogisticRegression,
 )
 from exaflow.worker_communication import BadUserInput
 
@@ -189,12 +187,12 @@ def _to_binary_event_array(series, *, positive_class, agg_client) -> np.ndarray:
 
     global_levels = list(agg_client.union(non_null.tolist()))
     if positive_class is not None:
-        coerced = FederatedLogisticRegression.coerce_positive_class(
+        coerced = LogisticRegression.coerce_positive_class(
             series,
             positive_class,
         )
         coerced_global_levels = {
-            FederatedLogisticRegression.coerce_positive_class(series, level)
+            LogisticRegression.coerce_positive_class(series, level)
             for level in global_levels
         }
         if coerced not in coerced_global_levels:
@@ -234,8 +232,8 @@ def cox_regression_classical_local_step(
     categorical_vars,
     numerical_vars,
 ):
-    transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), categorical_vars)],
+    transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), categorical_vars)],
         remainder="passthrough",
     )
     transformer.fit(
@@ -262,7 +260,7 @@ def cox_regression_classical_local_step(
 
     y_survival = np.column_stack([times.astype(float), events.astype(float)])
 
-    model = FederatedClassicalCoxRegression(ties="breslow")
+    model = FedloomClassicalCoxRegression(ties="breslow")
     results = model.fit(
         X,
         y_survival,

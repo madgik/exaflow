@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.decomposition.pca import PCAReusablePreprocessing
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
-from exaflow.algorithms.fedloom.decomposition.pca import FederatedPCA
+from exaflow.algorithms.fedloom.decomposition.pca import PCA
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput
@@ -165,7 +165,7 @@ class PCAColumnCreator(PreprocessingStep):
             else self._source_variables
         )
         X_values = np.array(data.loc[:, source_variables], dtype=float, copy=True)
-        model = FederatedPCA(agg_client=agg_client, copy=False)
+        model = PCA(agg_client=agg_client, copy=False)
         scores = model.fit_transform(X_values)
         if scores is None or scores.ndim != 2:
             raise RuntimeError("PCA score execution did not return a valid matrix.")

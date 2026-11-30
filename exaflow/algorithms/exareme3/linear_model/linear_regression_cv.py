@@ -7,21 +7,19 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom import FederatedOLS
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom import OLS
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.model_selection.cross_validation.cross_validator import (
-    FederatedCrossValidator,
+    CrossValidator,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_regression import (
-    FederatedRegressionScorer,
+    RegressionScorer,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.splitter_kfold import (
-    FederatedKFoldSplitter,
+    KFoldSplitter,
 )
-from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.pipeline import Pipeline
 
 ALPHA = 0.05
 
@@ -175,25 +173,25 @@ def local_step(
 
     Returns identical global metrics from every worker.
     """
-    cv_pipeline = FederatedPipeline(
+    cv_pipeline = Pipeline(
         [
             (
                 "features",
-                FederatedColumnTransformer(
-                    [("cat", FederatedOneHotEncoder(), categorical_vars)],
+                ColumnTransformer(
+                    [("cat", OneHotEncoder(), categorical_vars)],
                     remainder="passthrough",
                 ),
             ),
-            ("model", FederatedOLS(fit_intercept=True)),
+            ("model", OLS(fit_intercept=True)),
         ]
     )
     y = data[y_var].astype(float).to_numpy()
 
-    splitter = FederatedKFoldSplitter(n_splits=n_splits, shuffle=False)
-    cross_validator = FederatedCrossValidator(
+    splitter = KFoldSplitter(n_splits=n_splits, shuffle=False)
+    cross_validator = CrossValidator(
         estimator=cv_pipeline,
         splitter=splitter,
-        scorer=FederatedRegressionScorer(),
+        scorer=RegressionScorer(),
     )
     metrics = cross_validator.evaluate(
         None,
@@ -205,8 +203,8 @@ def local_step(
     )
 
     # Get global feature names
-    feature_transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), categorical_vars)],
+    feature_transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), categorical_vars)],
         remainder="passthrough",
     )
     feature_transformer.fit(

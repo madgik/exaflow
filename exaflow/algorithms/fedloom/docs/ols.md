@@ -9,7 +9,7 @@ statistics, and information criteria.
 
 ## Library interface
 
-`FederatedOLS(fit_intercept=True).fit(X, y, *, agg_client)` accepts a numeric design matrix and outcome. The intercept flag is keyword-only. The fitted result exposes `params`, `bse`, `tvalues`, `pvalues`, `df_model`, `df_resid`, `rse`, `fvalue`, `f_pvalue`, `rsquared`, `rsquared_adj`, `ll`, `aic`, `bic`, `nobs`, residual sums, covariance information, and `predict(X)`. Categorical encoding is a separate component; see [column transformation](column_transformer.md) and [one-hot encoding](one_hot_encoder.md).
+`OLS(fit_intercept=True).fit(X, y, *, agg_client)` accepts a numeric design matrix and outcome. The intercept flag is keyword-only. The fitted result exposes `params`, `bse`, `tvalues`, `pvalues`, `df_model`, `df_resid`, `rse`, `fvalue`, `f_pvalue`, `rsquared`, `rsquared_adj`, `ll`, `aic`, `bic`, `nobs`, residual sums, covariance information, and `predict(X)`. Categorical encoding is a separate component; see [column transformation](column_transformer.md) and [one-hot encoding](one_hot_encoder.md).
 
 ## Statistical method
 

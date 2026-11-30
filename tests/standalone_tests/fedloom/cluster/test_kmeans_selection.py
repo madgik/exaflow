@@ -1,8 +1,8 @@
 import numpy as np
 import pytest
 
-from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeans
-from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeansResults
+from exaflow.algorithms.fedloom.cluster.kmeans import KMeans
+from exaflow.algorithms.fedloom.cluster.kmeans import KMeansResults
 from exaflow.algorithms.fedloom.exceptions import FedError
 from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
@@ -24,7 +24,7 @@ def test_kmeans_select_k_fits_models_for_k_range_and_keeps_best_model():
         ]
     )
 
-    selection = FederatedKMeans.select_k(
+    selection = KMeans.select_k(
         X,
         k_min=2,
         k_max=4,
@@ -38,7 +38,7 @@ def test_kmeans_select_k_fits_models_for_k_range_and_keeps_best_model():
     assert set(selection.models_by_k) == {2, 3, 4}
     assert set(selection.inertia_by_k) == {2, 3, 4}
     assert selection.selected_k in {2, 3, 4}
-    assert isinstance(selection.best_model, FederatedKMeansResults)
+    assert isinstance(selection.best_model, KMeansResults)
     assert selection.best_model is selection.models_by_k[selection.selected_k]
     assert selection.best_model.feature_names_ == ["age", "crp"]
 
@@ -46,7 +46,7 @@ def test_kmeans_select_k_fits_models_for_k_range_and_keeps_best_model():
 def test_kmeans_select_k_inertia_does_not_increase_across_k_range():
     X = np.array([[0.0], [0.1], [5.0], [5.1], [10.0], [10.1]])
 
-    selection = FederatedKMeans.select_k(
+    selection = KMeans.select_k(
         X,
         k_min=1,
         k_max=3,
@@ -61,7 +61,7 @@ def test_kmeans_select_k_inertia_does_not_increase_across_k_range():
 
 def test_kmeans_select_k_rejects_invalid_k_range():
     with pytest.raises(FedError, match="k_min"):
-        FederatedKMeans.select_k(
+        KMeans.select_k(
             np.array([[1.0]]),
             k_min=0,
             k_max=3,
@@ -69,7 +69,7 @@ def test_kmeans_select_k_rejects_invalid_k_range():
         )
 
     with pytest.raises(FedError, match="k_max"):
-        FederatedKMeans.select_k(
+        KMeans.select_k(
             np.array([[1.0]]),
             k_min=3,
             k_max=2,
@@ -78,7 +78,7 @@ def test_kmeans_select_k_rejects_invalid_k_range():
 
 
 def test_kmeans_select_k_warns_when_elbow_is_ambiguous_with_two_values():
-    selection = FederatedKMeans.select_k(
+    selection = KMeans.select_k(
         np.array([[0.0], [1.0], [2.0]]),
         k_min=1,
         k_max=2,

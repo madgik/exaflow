@@ -1,9 +1,9 @@
-from .kmeans import FederatedKMeans
-from .kmeans import FederatedKMeansResults
-from .kmeans import FederatedKMeansSelectionResults
+from .kmeans import KMeans
+from .kmeans import KMeansResults
+from .kmeans import KMeansSelectionResults
 
 __all__ = [
-    "FederatedKMeans",
-    "FederatedKMeansResults",
-    "FederatedKMeansSelectionResults",
+    "KMeans",
+    "KMeansResults",
+    "KMeansSelectionResults",
 ]

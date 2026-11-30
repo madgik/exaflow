@@ -10,13 +10,13 @@ import pandas as pd
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedScorer
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Scorer
 from exaflow.algorithms.fedloom.validation import check_consistent_length
 from exaflow.algorithms.fedloom.validation import check_dimensions
 
 
-class FederatedMulticlassClassificationScorer(FederatedScorer):
+class MulticlassClassificationScorer(Scorer):
     """Federated scorer for multiclass confusion matrices."""
 
     def __init__(self, *, labels: Optional[List[str]] = None) -> None:
@@ -24,7 +24,7 @@ class FederatedMulticlassClassificationScorer(FederatedScorer):
 
     def score(
         self,
-        results: FederatedEstimatorResults,
+        results: EstimatorResults,
         X_test: np.ndarray,
         y_test: np.ndarray,
         *,
@@ -37,7 +37,7 @@ class FederatedMulticlassClassificationScorer(FederatedScorer):
 
     def local(
         self,
-        results: FederatedEstimatorResults,
+        results: EstimatorResults,
         X_test: np.ndarray,
         y_test: np.ndarray,
     ) -> dict:

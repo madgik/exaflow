@@ -2,7 +2,7 @@
 
 Implementation: [pipeline.py](../pipeline.py).
 
-`FederatedPipeline(steps)` composes named transformer steps and an optional final
+`Pipeline(steps)` composes named transformer steps and an optional final
 estimator. `fit(agg_client=..., data=..., y=None, categorical_vars=..., numerical_vars=None)` fits transformers on the dataframe. With an estimator as
 the final step it transforms the data and returns the estimator's fitted
 results; a transformer-only or empty pipeline returns the pipeline itself.

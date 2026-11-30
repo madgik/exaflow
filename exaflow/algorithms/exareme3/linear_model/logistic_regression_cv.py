@@ -10,26 +10,24 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
-    FederatedLogisticRegression,
+    LogisticRegression,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.cross_validator import (
-    FederatedCrossValidator,
+    CrossValidator,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_classification import (
-    FederatedClassificationScorer,
+    ClassificationScorer,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_classification import (
     compute_classification_metrics_from_confmat,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.splitter_kfold import (
-    FederatedKFoldSplitter,
+    KFoldSplitter,
 )
-from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.pipeline import Pipeline
 
 
 class ConfusionMatrix(BaseModel):
@@ -253,19 +251,19 @@ def local_step(
     """
     n_splits = int(n_splits)
 
-    cv_pipeline = FederatedPipeline(
+    cv_pipeline = Pipeline(
         [
             (
                 "features",
-                FederatedColumnTransformer(
-                    [("cat", FederatedOneHotEncoder(), categorical_vars)],
+                ColumnTransformer(
+                    [("cat", OneHotEncoder(), categorical_vars)],
                     remainder="passthrough",
                 ),
             ),
-            ("model", FederatedLogisticRegression(fit_intercept=True)),
+            ("model", LogisticRegression(fit_intercept=True)),
         ]
     )
-    positive_class = FederatedLogisticRegression.coerce_positive_class(
+    positive_class = LogisticRegression.coerce_positive_class(
         data[y_var], positive_class
     )
     y = data[y_var].eq(positive_class).astype(float).to_numpy()
@@ -273,9 +271,9 @@ def local_step(
     # Fixed grid of thresholds for ROC approximation
     thresholds = np.linspace(0.0, 1.0, 101)
 
-    splitter = FederatedKFoldSplitter(n_splits=n_splits, shuffle=False)
-    scorer = FederatedClassificationScorer(thresholds=thresholds)
-    cross_validator = FederatedCrossValidator(
+    splitter = KFoldSplitter(n_splits=n_splits, shuffle=False)
+    scorer = ClassificationScorer(thresholds=thresholds)
+    cross_validator = CrossValidator(
         estimator=cv_pipeline,
         splitter=splitter,
         scorer=scorer,
@@ -291,8 +289,8 @@ def local_step(
     )
 
     # Get global feature names
-    feature_transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), categorical_vars)],
+    feature_transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), categorical_vars)],
         remainder="passthrough",
     )
     feature_transformer.fit(

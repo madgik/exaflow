@@ -27,8 +27,8 @@ from exaflow.algorithms.fedloom.mixed_effects.mixed_effects_utils import (
 )
 from exaflow.algorithms.fedloom.mixed_effects.mixed_effects_utils import validate_inputs
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
 from exaflow.algorithms.fedloom.validation import BOOLEAN_RULE
 from exaflow.algorithms.fedloom.validation import ArrayPolicy
 from exaflow.algorithms.fedloom.validation import as_numeric_array
@@ -41,7 +41,7 @@ from exaflow.algorithms.fedloom.validation import check_scalar
 from exaflow.algorithms.fedloom.validation import validate_parameters
 
 
-class FederatedGLMMBinaryResults(FederatedEstimatorResults):
+class GLMMBinaryResults(EstimatorResults):
     nobs: int
 
     def __init__(
@@ -92,7 +92,7 @@ class FederatedGLMMBinaryResults(FederatedEstimatorResults):
         if X.ndim == 1:
             X = X.reshape(-1, 1)
         if self.fit_intercept:
-            X = FederatedGLMMBinary._add_intercept(X)
+            X = GLMMBinary._add_intercept(X)
         check_feature_schema(X, n_features=self.params.size)
         eta = X @ self.params
         return logistic_sigmoid(eta)
@@ -277,7 +277,7 @@ def _wald_inference_from_hessian(
     return cov_params, bse, zvalues, pvalues, conf_low, conf_high
 
 
-class FederatedGLMMBinary(FederatedEstimator):
+class GLMMBinary(Estimator):
     _positive_parameters = (
         "max_iters",
         "tol_theta",
@@ -324,7 +324,7 @@ class FederatedGLMMBinary(FederatedEstimator):
         self.return_history = bool(return_history)
         self.mode_tol = float(mode_tol)
         self.mode_max_iter = int(mode_max_iter)
-        self.results: FederatedGLMMBinaryResults | None = None
+        self.results: GLMMBinaryResults | None = None
 
     @staticmethod
     def _add_intercept(X: np.ndarray) -> np.ndarray:
@@ -450,7 +450,7 @@ class FederatedGLMMBinary(FederatedEstimator):
         center_ids: np.ndarray,
         agg_client: AggregationClient,
         w: np.ndarray | None = None,
-    ) -> FederatedGLMMBinaryResults:
+    ) -> GLMMBinaryResults:
         validate_parameters(
             vars(self),
             dict.fromkeys(
@@ -583,7 +583,7 @@ class FederatedGLMMBinary(FederatedEstimator):
         k_params = theta.shape[0]
         aic = float(2.0 * k_params - 2.0 * ll_laplace)
         bic = float(np.log(max(n_obs, 1)) * k_params - 2.0 * ll_laplace)
-        results = FederatedGLMMBinaryResults(
+        results = GLMMBinaryResults(
             theta=theta,
             params=params,
             bse=bse,

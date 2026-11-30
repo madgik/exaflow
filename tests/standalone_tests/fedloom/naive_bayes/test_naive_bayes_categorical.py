@@ -4,7 +4,7 @@ import pytest
 from sklearn.naive_bayes import CategoricalNB
 from sklearn.preprocessing import OrdinalEncoder
 
-from exaflow.algorithms.fedloom.naive_bayes import FederatedCategoricalNB
+from exaflow.algorithms.fedloom.naive_bayes import CategoricalNB as FedloomCategoricalNB
 from tests.standalone_tests.fedloom.utils import FederatedAlgorithmTest
 
 TEST_CASES = [
@@ -133,7 +133,7 @@ class TestFederatedCategoricalNB(FederatedAlgorithmTest):
             dtype=int,
         )
         X_enc = encoder.fit_transform(X)
-        model = FederatedCategoricalNB(
+        model = FedloomCategoricalNB(
             y_var="y",
             x_vars=x_vars,
             categories=categories,

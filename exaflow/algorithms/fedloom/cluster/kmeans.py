@@ -9,7 +9,7 @@ import numpy as np
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils import to_numpy
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import as_scalar
 from exaflow.algorithms.fedloom.validation import check_dimensions
@@ -35,11 +35,11 @@ def assign_clusters(x, centers):
         raise FedValueError(FedErrorReason.KMEANS_FINITE_VALUES_REQUIRED)
     if not np.all(np.isfinite(centers)):
         raise FedValueError(FedErrorReason.KMEANS_CENTERS_FINITE_VALUES_REQUIRED)
-    return FederatedKMeans._assign_labels(X, centers).astype(int, copy=False)
+    return KMeans._assign_labels(X, centers).astype(int, copy=False)
 
 
 @dataclass
-class FederatedKMeansResults:
+class KMeansResults:
     n_obs_: int
     n_features_: int
     feature_names_: Optional[list[str]]
@@ -68,15 +68,15 @@ class FederatedKMeansResults:
 
 
 @dataclass
-class FederatedKMeansSelectionResults:
-    models_by_k: dict[int, FederatedKMeansResults]
+class KMeansSelectionResults:
+    models_by_k: dict[int, KMeansResults]
     inertia_by_k: dict[int, float]
     selected_k: int
-    best_model: FederatedKMeansResults
+    best_model: KMeansResults
     warning: Optional[str]
 
 
-class FederatedKMeans(FederatedEstimator):
+class KMeans(Estimator):
     """
     Federated K-means estimator exposing a sklearn-like `fit` interface.
 
@@ -227,7 +227,7 @@ class FederatedKMeans(FederatedEstimator):
             inertia_by_k[n_clusters] = float(model.inertia_)
 
         selected_k, warning = cls._select_k(inertia_by_k)
-        return FederatedKMeansSelectionResults(
+        return KMeansSelectionResults(
             models_by_k=models_by_k,
             inertia_by_k=inertia_by_k,
             selected_k=selected_k,
@@ -236,7 +236,7 @@ class FederatedKMeans(FederatedEstimator):
         )
 
     def _build_results(self):
-        return FederatedKMeansResults(
+        return KMeansResults(
             n_obs_=self.n_obs_,
             n_features_=self.n_features_,
             feature_names_=self.feature_names_,

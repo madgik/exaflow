@@ -2,7 +2,7 @@
 
 Implementation: [statistics/standardized_mean_difference.py](../statistics/standardized_mean_difference.py).
 
-`FederatedStandardizedMeanDifference` computes Cohen's d for independent groups from aggregated sufficient statistics. Raw observations remain local; only counts, sums, and squared deviations are combined.
+`StandardizedMeanDifference` computes Cohen's d for independent groups from aggregated sufficient statistics. Raw observations remain local; only counts, sums, and squared deviations are combined.
 
 ## Inputs
 

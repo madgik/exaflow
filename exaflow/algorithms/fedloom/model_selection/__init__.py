@@ -1,11 +1,11 @@
-from .cross_validation import FederatedClassificationScorer
-from .cross_validation import FederatedCrossValidator
-from .cross_validation import FederatedKFoldSplitter
-from .cross_validation import FederatedRegressionScorer
+from .cross_validation import ClassificationScorer
+from .cross_validation import CrossValidator
+from .cross_validation import KFoldSplitter
+from .cross_validation import RegressionScorer
 
 __all__ = [
-    "FederatedClassificationScorer",
-    "FederatedCrossValidator",
-    "FederatedKFoldSplitter",
-    "FederatedRegressionScorer",
+    "ClassificationScorer",
+    "CrossValidator",
+    "KFoldSplitter",
+    "RegressionScorer",
 ]

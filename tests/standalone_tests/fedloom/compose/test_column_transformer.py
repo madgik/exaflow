@@ -1,12 +1,10 @@
 import numpy as np
 import pandas as pd
 
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
 from exaflow.algorithms.fedloom.compose.column_transformer import make_column_selector
-from exaflow.algorithms.fedloom.compose.passthrough import FederatedPassthrough
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 
 
 class DummyAggClient:
@@ -26,8 +24,8 @@ def test_column_transformer_feature_names_and_shape():
     )
 
     agg_client = DummyAggClient(values_per_call=[["F", "M", "O"]])
-    transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), ["sex"])],
+    transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), ["sex"])],
         remainder="passthrough",
     )
     transformer.fit(
@@ -60,8 +58,8 @@ def test_column_transformer_handles_missing_and_prefix():
     )
 
     agg_client = DummyAggClient(values_per_call=[["F", "M"]])
-    transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), ["sex"])],
+    transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), ["sex"])],
         prefix_feature_names=True,
         remainder="passthrough",
     )
@@ -95,8 +93,8 @@ def test_column_transformer_remainder_rejects_categorical():
     )
 
     agg_client = DummyAggClient(values_per_call=[["F", "M"]])
-    transformer = FederatedColumnTransformer(
-        [("num", FederatedPassthrough(), ["age"])],
+    transformer = ColumnTransformer(
+        [("num", Passthrough(), ["age"])],
         remainder="passthrough",
     )
     try:
@@ -124,8 +122,8 @@ def test_column_transformer_selector_callable():
 
     agg_client = DummyAggClient(values_per_call=[["F", "M"]])
     selector = make_column_selector(dtype_include=["category", "object"])
-    transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), selector)],
+    transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), selector)],
         remainder="passthrough",
     )
     transformer.fit(
@@ -151,8 +149,8 @@ def test_column_transformer_selector_mask_and_indices():
     )
 
     agg_client = DummyAggClient(values_per_call=[])
-    transformer = FederatedColumnTransformer(
-        [("num", FederatedPassthrough(), [False, True])],
+    transformer = ColumnTransformer(
+        [("num", Passthrough(), [False, True])],
         remainder="drop",
     )
     transformer.fit(
@@ -168,8 +166,8 @@ def test_column_transformer_selector_mask_and_indices():
     )
     assert X.shape == (2, 1)
 
-    transformer_idx = FederatedColumnTransformer(
-        [("num", FederatedPassthrough(), [1])],
+    transformer_idx = ColumnTransformer(
+        [("num", Passthrough(), [1])],
         remainder="drop",
     )
     transformer_idx.fit(

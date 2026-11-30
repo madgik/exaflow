@@ -5,7 +5,7 @@ from scipy.stats import mannwhitneyu
 
 from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.fedloom.statistics.binned_mann_whitney_u_test import (
-    FederatedBinnedMannWhitneyUTest,
+    BinnedMannWhitneyUTest,
 )
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
@@ -109,7 +109,7 @@ def _compute_single_worker(sample_a, sample_b, **kwargs):
     def run(agg_client):
         try:
             agg = NumpyAggregator(agg_client)
-            test = FederatedBinnedMannWhitneyUTest(agg)
+            test = BinnedMannWhitneyUTest(agg)
             out["result"] = test.compute(sample_a, sample_b, **kwargs)
         except Exception as exc:  # noqa: BLE001
             out["error"] = exc
@@ -136,7 +136,7 @@ class TestFederatedBinnedMannWhitneyUTest(FederatedAlgorithmTest):
         sample_b = values[grouping.to_numpy() == "B"]
 
         aggregator = NumpyAggregator(agg_client)
-        test = FederatedBinnedMannWhitneyUTest(aggregator)
+        test = BinnedMannWhitneyUTest(aggregator)
         return test.compute(
             sample_a,
             sample_b,
@@ -231,7 +231,7 @@ class TestFederatedBinnedMannWhitneyUTest(FederatedAlgorithmTest):
 
             def run(agg_client):
                 agg = NumpyAggregator(agg_client)
-                test = FederatedBinnedMannWhitneyUTest(agg)
+                test = BinnedMannWhitneyUTest(agg)
                 out[0] = test.compute(a, b, alternative=alternative, num_bins=500)
 
             t = threading.Thread(
@@ -267,7 +267,7 @@ class TestFederatedBinnedMannWhitneyUTest(FederatedAlgorithmTest):
         def run(agg_client):
             try:
                 agg = NumpyAggregator(agg_client)
-                test = FederatedBinnedMannWhitneyUTest(agg)
+                test = BinnedMannWhitneyUTest(agg)
                 test.compute(
                     np.array([5.0] * 50, dtype=float),
                     np.array([5.0] * 50, dtype=float),

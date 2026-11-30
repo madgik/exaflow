@@ -1,15 +1,15 @@
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQL
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQLAfterAggregate
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQLAfterGroupBy
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQLAfterWhere
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQLResults
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQLStart
+from exaflow.algorithms.fedloom.sql.sql import SQL
+from exaflow.algorithms.fedloom.sql.sql import SQLAfterAggregate
+from exaflow.algorithms.fedloom.sql.sql import SQLAfterGroupBy
+from exaflow.algorithms.fedloom.sql.sql import SQLAfterWhere
+from exaflow.algorithms.fedloom.sql.sql import SQLResults
+from exaflow.algorithms.fedloom.sql.sql import SQLStart
 
 __all__ = [
-    "FederatedSQL",
-    "FederatedSQLStart",
-    "FederatedSQLAfterWhere",
-    "FederatedSQLAfterGroupBy",
-    "FederatedSQLAfterAggregate",
-    "FederatedSQLResults",
+    "SQL",
+    "SQLStart",
+    "SQLAfterWhere",
+    "SQLAfterGroupBy",
+    "SQLAfterAggregate",
+    "SQLResults",
 ]

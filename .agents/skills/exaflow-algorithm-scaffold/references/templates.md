@@ -27,7 +27,7 @@ Priority order:
   - `Algorithm` subclass
   - `get_specification()` with matching `name`
   - family-aware flat `x`/`y` input specifications
-  - local UDF placeholder (or Fedloom core call when scaffolded)
+  - local UDF placeholder (or Fedloom core call using a `Fedloom…` import alias when scaffolded)
 - Specification metadata:
   - Treat `label` as compact, standard UI menu copy. Avoid implementation
     details such as "federated", backend names, or helper names unless they are
@@ -112,7 +112,7 @@ Priority order:
 
 - Path: `exaflow/algorithms/fedloom/<family>/<algorithm>.py`
 - Contains:
-  - `Federated<Algorithm>` placeholder class
+  - Unprefixed algorithm class, for example `ExampleAlgorithm`
   - `compute()` placeholder to be replaced with real logic
 
 ### Standalone test

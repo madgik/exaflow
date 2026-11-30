@@ -7,7 +7,7 @@ import statsmodels.api as sm
 from statsmodels.formula.api import ols
 from statsmodels.stats.libqsturng import psturng
 
-from exaflow.algorithms.fedloom.statistics.anova_oneway import FederatedAnovaOneWay
+from exaflow.algorithms.fedloom.statistics.anova_oneway import AnovaOneWay
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     FederatedAlgorithmTest,
 )
@@ -364,7 +364,7 @@ class TestFederatedAnovaOneWay(FederatedAlgorithmTest):
     # Override splitting because inputs are a list of per-category groups.
     # We need each worker to receive the same group list, but with each group
     # containing only that worker's slice, matching the federated aggregation
-    # assumptions in FederatedAnovaOneWay.
+    # assumptions in AnovaOneWay.
     def _split_inputs(self, X, y, n_workers: int):
         groups = X
         per_group_splits = [np.array_split(g, n_workers) for g in groups]
@@ -450,7 +450,7 @@ class TestFederatedAnovaOneWay(FederatedAlgorithmTest):
         }
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        model = FederatedAnovaOneWay(agg_client=agg_client)
+        model = AnovaOneWay(agg_client=agg_client)
         model.fit(groups=X, categories=kwargs["categories"])
         return model
 

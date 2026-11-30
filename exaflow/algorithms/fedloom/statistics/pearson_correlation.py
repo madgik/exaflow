@@ -31,7 +31,7 @@ class PearsonCorrelationResult:
         self.ci_lo = ci_lo
 
 
-class FederatedPearsonCorrelation:
+class PearsonCorrelation:
     """
     Statsmodels-style Pearson correlation backed by federated aggregation.
 

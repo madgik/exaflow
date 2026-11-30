@@ -152,7 +152,7 @@ class WinsorizationHelper:
         return lower_count, upper_count
 
 
-class FederatedOutlierReport:
+class OutlierReport:
     """Local per-group outlier report using winsorization bounds."""
 
     def report(

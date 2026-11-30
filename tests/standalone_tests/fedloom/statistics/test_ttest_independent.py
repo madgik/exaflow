@@ -4,9 +4,7 @@ import pytest
 from statsmodels.stats.weightstats import CompareMeans
 from statsmodels.stats.weightstats import DescrStatsW
 
-from exaflow.algorithms.fedloom.statistics.ttest_independent import (
-    FederatedTTestIndependent,
-)
+from exaflow.algorithms.fedloom.statistics.ttest_independent import TTestIndependent
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
@@ -150,7 +148,7 @@ class TestFederatedTTestIndependent(FederatedAlgorithmTest):
         }
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        ttest = FederatedTTestIndependent(NumpyAggregator(agg_client))
+        ttest = TTestIndependent(NumpyAggregator(agg_client))
         return ttest.compute(
             data=X,
             group_var="group",

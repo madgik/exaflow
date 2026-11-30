@@ -16,7 +16,7 @@ from exaflow.algorithms.fedloom.statistics.standardized_mean_difference import (
     RESULT_COLUMNS,
 )
 from exaflow.algorithms.fedloom.statistics.standardized_mean_difference import (
-    FederatedStandardizedMeanDifference,
+    StandardizedMeanDifference as FedloomStandardizedMeanDifference,
 )
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.worker import config as worker_config
@@ -171,7 +171,7 @@ class TestFederatedSMDGroup(FederatedAlgorithmTest):
         return pd.DataFrame(results, columns=RESULT_COLUMNS)
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        smd = FederatedStandardizedMeanDifference(agg_client)
+        smd = FedloomStandardizedMeanDifference(agg_client)
         return smd.pairwise_by_group(
             data=X,
             value_var="value",
@@ -285,7 +285,7 @@ def test_grouping_column_does_not_collide_with_internal_statistics(group_var):
         }
     )
 
-    result = FederatedStandardizedMeanDifference(
+    result = FedloomStandardizedMeanDifference(
         _ProductionShapedAggregationClient()
     ).pairwise_by_group(
         data=data,

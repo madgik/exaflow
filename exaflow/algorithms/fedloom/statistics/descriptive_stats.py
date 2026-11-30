@@ -5,19 +5,17 @@ from typing import List
 
 import pandas as pd
 
+from exaflow.algorithms.fedloom.statistics.describe import Describe
 from exaflow.algorithms.fedloom.statistics.describe import DescribeResult
-from exaflow.algorithms.fedloom.statistics.describe import FederatedDescribe
-from exaflow.algorithms.fedloom.statistics.histogram import FederatedGroupedHistogram
+from exaflow.algorithms.fedloom.statistics.histogram import GroupedHistogram
 from exaflow.algorithms.fedloom.statistics.histogram import HistogramResult
-from exaflow.algorithms.fedloom.statistics.pearson_correlation import (
-    FederatedPearsonCorrelation,
-)
+from exaflow.algorithms.fedloom.statistics.pearson_correlation import PearsonCorrelation
 from exaflow.algorithms.fedloom.statistics.pearson_correlation import (
     PearsonCorrelationResult,
 )
 
 
-class FederatedDescriptiveStatistics:
+class DescriptiveStatistics:
     """
     Statsmodels-style descriptive interface backed by federated primitives.
 
@@ -40,9 +38,9 @@ class FederatedDescriptiveStatistics:
 
     def __init__(self, agg_client):
         self.agg_client = agg_client
-        self._describe = FederatedDescribe(agg_client)
-        self._hist = FederatedGroupedHistogram(agg_client)
-        self._pearson = FederatedPearsonCorrelation(agg_client)
+        self._describe = Describe(agg_client)
+        self._hist = GroupedHistogram(agg_client)
+        self._pearson = PearsonCorrelation(agg_client)
 
     def describe(
         self,

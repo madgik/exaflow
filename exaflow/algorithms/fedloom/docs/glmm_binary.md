@@ -2,7 +2,7 @@
 
 Implementation: [mixed_effects/glmm_binary.py](../mixed_effects/glmm_binary.py).
 
-`FederatedGLMMBinary(...).fit(X, y, *, center_ids, agg_client, w=None)` accepts
+`GLMMBinary(...).fit(X, y, *, center_ids, agg_client, w=None)` accepts
 numeric features, binary outcomes encoded as 0/1, local group ids, and optional
 row weights. The default includes an intercept.
 
@@ -39,7 +39,7 @@ Compute covariance, Wald inference, approximate likelihood, and diagnostics.
 
 ## Results and limitations
 
-`FederatedGLMMBinaryResults` contains `theta`, fixed-effect `params`, `bse`,
+`GLMMBinaryResults` contains `theta`, fixed-effect `params`, `bse`,
 `zvalues`, `pvalues`, `conf_int_low`, `conf_int_high`, `cov_params`,
 `sigma_u2`, `ll_laplace`, `aic`, `bic`, `nobs`, `n_groups`, `converged`,
 and `n_iter`. `return_history=True` retains iteration history. `predict(X)`

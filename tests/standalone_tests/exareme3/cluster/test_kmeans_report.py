@@ -13,7 +13,7 @@ from exaflow.algorithms.exareme3.cluster.kmeans import (
 from exaflow.algorithms.exareme3.cluster.kmeans_cluster_creator import (
     KMeansClusterCreator,
 )
-from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeans
+from exaflow.algorithms.fedloom.cluster.kmeans import KMeans as FedloomKMeans
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
@@ -26,7 +26,7 @@ def _fit_model():
     client = SimulatedAggClient(
         worker_id=0, coordinator=AggregationCoordinator(n_workers=1)
     )
-    return FederatedKMeans(n_clusters=2, random_state=3, tol=1e-8).fit(
+    return FedloomKMeans(n_clusters=2, random_state=3, tol=1e-8).fit(
         data, agg_client=client, feature_names=["age", "crp"]
     )
 

@@ -5,33 +5,27 @@ import pandas as pd
 import pytest
 
 from exaflow.algorithms.fedloom.exceptions import FedError
-from exaflow.algorithms.fedloom.statistics.anova_oneway import FederatedAnovaOneWay
-from exaflow.algorithms.fedloom.statistics.anova_twoway import FederatedAnovaTwoWay
+from exaflow.algorithms.fedloom.statistics.anova_oneway import AnovaOneWay
+from exaflow.algorithms.fedloom.statistics.anova_twoway import AnovaTwoWay
 from exaflow.algorithms.fedloom.statistics.binned_mann_whitney_u_test import (
-    FederatedBinnedMannWhitneyUTest,
+    BinnedMannWhitneyUTest,
 )
 from exaflow.algorithms.fedloom.statistics.cross_tabular_table import CrossTabTable
-from exaflow.algorithms.fedloom.statistics.describe import FederatedDescribe
+from exaflow.algorithms.fedloom.statistics.describe import Describe
 from exaflow.algorithms.fedloom.statistics.histogram import CategoricalHistogram
 from exaflow.algorithms.fedloom.statistics.histogram import SimpleHistogram
 from exaflow.algorithms.fedloom.statistics.histogram import WilkinsonHistogram
-from exaflow.algorithms.fedloom.statistics.pearson_correlation import (
-    FederatedPearsonCorrelation,
-)
+from exaflow.algorithms.fedloom.statistics.pearson_correlation import PearsonCorrelation
 from exaflow.algorithms.fedloom.statistics.percentile import Percentile
 from exaflow.algorithms.fedloom.statistics.primitive_statistics import (
     PrimitiveStatistics,
 )
 from exaflow.algorithms.fedloom.statistics.standardized_mean_difference import (
-    FederatedStandardizedMeanDifference,
+    StandardizedMeanDifference,
 )
-from exaflow.algorithms.fedloom.statistics.ttest_independent import (
-    FederatedTTestIndependent,
-)
-from exaflow.algorithms.fedloom.statistics.ttest_onesample import (
-    FederatedTTestOneSample,
-)
-from exaflow.algorithms.fedloom.statistics.ttest_paired import FederatedTTestPaired
+from exaflow.algorithms.fedloom.statistics.ttest_independent import TTestIndependent
+from exaflow.algorithms.fedloom.statistics.ttest_onesample import TTestOneSample
+from exaflow.algorithms.fedloom.statistics.ttest_paired import TTestPaired
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
@@ -41,14 +35,12 @@ def compute_ttest(kind, client, **parameters):
     settings = {"alpha": 0.05, "alternative": "two-sided", **parameters}
     aggregator = NumpyAggregator(client)
     if kind == "one":
-        return FederatedTTestOneSample(aggregator).compute(
-            sample=[1, 2], mu=0, **settings
-        )
+        return TTestOneSample(aggregator).compute(sample=[1, 2], mu=0, **settings)
     if kind == "paired":
-        return FederatedTTestPaired(aggregator).compute(
+        return TTestPaired(aggregator).compute(
             sample_x=[1, 2], sample_y=[2, 3], **settings
         )
-    return FederatedTTestIndependent(aggregator).compute(
+    return TTestIndependent(aggregator).compute(
         data=pd.DataFrame({"group": [0, 1], "value": [1, 2]}),
         group_var="group",
         value_var="value",
@@ -124,14 +116,14 @@ def test_percentile_probability_errors_remain_local(q):
 def test_oneway_group_labels_match_before_aggregation():
     client = Mock()
     with pytest.raises(FedError, match="category label"):
-        FederatedAnovaOneWay(client).fit([[1, 2]], ["a", "b"])
+        AnovaOneWay(client).fit([[1, 2]], ["a", "b"])
     assert client.mock_calls == []
 
 
 def test_twoway_ss_type_is_checked_before_model_fitting():
     client = Mock()
     with pytest.raises(FedError, match="sstype"):
-        FederatedAnovaTwoWay(client, sstype=3).fit(
+        AnovaTwoWay(client, sstype=3).fit(
             data=pd.DataFrame({"y": [1], "a": [0], "b": [0]}),
             y="y",
             x1="a",
@@ -148,7 +140,7 @@ def test_twoway_ss_type_is_checked_before_model_fitting():
 def test_binned_test_parameters_fail_without_collectives(parameters):
     aggregator = Mock()
     with pytest.raises(FedError):
-        FederatedBinnedMannWhitneyUTest(aggregator).compute(
+        BinnedMannWhitneyUTest(aggregator).compute(
             np.array([1]), np.array([2]), **parameters
         )
     assert aggregator.mock_calls == []
@@ -173,7 +165,7 @@ def test_cross_tab_checks_columns_without_changing_category_policy():
 def test_pearson_checks_alpha_before_aggregation():
     client = Mock()
     with pytest.raises(FedError, match="alpha"):
-        FederatedPearsonCorrelation(client).corrcoef(
+        PearsonCorrelation(client).corrcoef(
             data=pd.DataFrame({"a": [1]}), x_vars=["a"], y_vars=["a"], alpha=np.inf
         )
     assert client.mock_calls == []
@@ -186,7 +178,7 @@ def test_pearson_checks_alpha_before_aggregation():
 def test_describe_checks_frame_without_aggregating(data, message):
     client = Mock()
     with pytest.raises(FedError, match=message):
-        FederatedDescribe(client).describe(
+        Describe(client).describe(
             data=data,
             numerical_vars=[],
             nominal_vars=[],
@@ -200,7 +192,7 @@ def test_describe_checks_frame_without_aggregating(data, message):
 def test_smd_group_columns_are_checked_before_sql_execution():
     client = Mock()
     with pytest.raises(FedError, match="required columns"):
-        FederatedStandardizedMeanDifference(client).pairwise_by_group(
+        StandardizedMeanDifference(client).pairwise_by_group(
             data=pd.DataFrame({"x": [1]}), value_var="x", group_var="missing"
         )
     assert client.mock_calls == []
@@ -213,7 +205,7 @@ def test_unconverted_boolean_options_are_checked_before_aggregation(kind):
         if kind == "percentile":
             Percentile(aggregator).compute(pd.Series([1, 2]), 0.5, is_integer="false")
         elif kind == "binned":
-            FederatedBinnedMannWhitneyUTest(aggregator).compute(
+            BinnedMannWhitneyUTest(aggregator).compute(
                 np.array([1]), np.array([2]), use_continuity="false"
             )
         else:

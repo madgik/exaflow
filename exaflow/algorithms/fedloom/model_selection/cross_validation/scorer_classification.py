@@ -3,15 +3,15 @@ from __future__ import annotations
 import numpy as np
 
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedScorer
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Scorer
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import check_binary_target
 from exaflow.algorithms.fedloom.validation import check_consistent_length
 from exaflow.algorithms.fedloom.validation import check_dimensions
 
 
-class FederatedClassificationScorer(FederatedScorer):
+class ClassificationScorer(Scorer):
     """Federated scorer for classification metrics and ROC curves."""
 
     def __init__(self, *, thresholds: np.ndarray | None = None) -> None:
@@ -22,7 +22,7 @@ class FederatedClassificationScorer(FederatedScorer):
 
     def score(
         self,
-        results: FederatedEstimatorResults,
+        results: EstimatorResults,
         X_test: np.ndarray,
         y_test: np.ndarray,
         *,
@@ -35,7 +35,7 @@ class FederatedClassificationScorer(FederatedScorer):
 
     def local(
         self,
-        results: FederatedEstimatorResults,
+        results: EstimatorResults,
         X_test: np.ndarray,
         y_test: np.ndarray,
     ) -> dict:

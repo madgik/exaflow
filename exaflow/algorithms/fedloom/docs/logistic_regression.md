@@ -6,7 +6,7 @@ Binary logistic regression estimates a probability from a numeric design matrix 
 
 ## Library interface
 
-`FederatedLogisticRegression(fit_intercept=True).fit(X, y, *, agg_client)` requires numeric features and outcomes already encoded as `0` or `1`. The intercept flag is keyword-only. The result exposes `params`, `stderr`, `z_scores`, `pvalues`, `lower_ci`, `upper_ci`, `ll`, `ll0`, `r_squared_cs`, `r_squared_mcf`, `aic`, `bic`, degrees of freedom, and `predict(X)` probabilities. Iteration limit 50, tolerance `1e-4`, and significance level `0.05` are module constants, not constructor options. Encoding belongs to separate [one-hot](one_hot_encoder.md) and [column transformation](column_transformer.md) components.
+`LogisticRegression(fit_intercept=True).fit(X, y, *, agg_client)` requires numeric features and outcomes already encoded as `0` or `1`. The intercept flag is keyword-only. The result exposes `params`, `stderr`, `z_scores`, `pvalues`, `lower_ci`, `upper_ci`, `ll`, `ll0`, `r_squared_cs`, `r_squared_mcf`, `aic`, `bic`, degrees of freedom, and `predict(X)` probabilities. Iteration limit 50, tolerance `1e-4`, and significance level `0.05` are module constants, not constructor options. Encoding belongs to separate [one-hot](one_hot_encoder.md) and [column transformation](column_transformer.md) components.
 
 ## Statistical method
 

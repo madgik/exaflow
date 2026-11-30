@@ -284,7 +284,7 @@ class HistogramResult:
         }
 
 
-class FederatedGroupedHistogram:
+class GroupedHistogram:
     """
     Improved federated histogram using discovery-based categorization.
 

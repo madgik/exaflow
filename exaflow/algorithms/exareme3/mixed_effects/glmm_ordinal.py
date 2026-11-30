@@ -12,11 +12,9 @@ from exaflow.algorithms.exareme3.mixed_effects.mixed_effects_common import (
 )
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
-from exaflow.algorithms.fedloom.mixed_effects import FederatedGLMMOrdinal
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
+from exaflow.algorithms.fedloom.mixed_effects import GLMMOrdinal as FedloomGLMMOrdinal
 
 
 class GLMMOrdinalResult(BaseModel):
@@ -203,8 +201,8 @@ def glmm_ordinal_local_step(
     categorical_vars,
     numerical_vars,
 ):
-    transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), categorical_vars)],
+    transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), categorical_vars)],
         remainder="passthrough",
     )
     transformer.fit(
@@ -220,7 +218,7 @@ def glmm_ordinal_local_step(
         categorical_vars=categorical_vars,
         numerical_vars=numerical_vars,
     )
-    model = FederatedGLMMOrdinal(K=len(category_order), fit_intercept=True)
+    model = FedloomGLMMOrdinal(K=len(category_order), fit_intercept=True)
     results = model.fit(
         X,
         y,

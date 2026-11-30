@@ -17,7 +17,7 @@ from exaflow.algorithms.fedloom.validation import check_sample_counts
 from exaflow.algorithms.fedloom.validation import check_scalar
 
 
-class FederatedAnovaOneWay:
+class AnovaOneWay:
     """
     Federated one-way ANOVA with a statsmodels-like interface.
 

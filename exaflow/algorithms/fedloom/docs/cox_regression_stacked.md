@@ -9,7 +9,7 @@ classification-style model summaries from the stacked fit.
 
 ## Library interface
 
-`FederatedStackedCoxRegression(time_grid_strategy="distinct_event_times", n_time_bins=10).fit(X, y, *, agg_client, feature_names=None)` takes numeric features and a two-column target: follow-up time and binary event indicator. Constructor settings are keyword-only. Results contain covariate coefficients and approximate hazard ratios; nuisance time-bin coefficients are not covariate effects.
+`StackedCoxRegression(time_grid_strategy="distinct_event_times", n_time_bins=10).fit(X, y, *, agg_client, feature_names=None)` takes numeric features and a two-column target: follow-up time and binary event indicator. Constructor settings are keyword-only. Results contain covariate coefficients and approximate hazard ratios; nuisance time-bin coefficients are not covariate effects.
 
 ## Statistical method
 

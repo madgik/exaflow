@@ -14,10 +14,10 @@ from exaflow.algorithms.exareme3.linear_model.linear_regression_cv import (
     LinearRegressionCV,
 )
 from exaflow.algorithms.exareme3.linear_model.linear_regression_cv import local_step
-from exaflow.algorithms.fedloom import FederatedOLS
-from exaflow.algorithms.fedloom.model_selection import FederatedCrossValidator
-from exaflow.algorithms.fedloom.model_selection import FederatedKFoldSplitter
-from exaflow.algorithms.fedloom.model_selection import FederatedRegressionScorer
+from exaflow.algorithms.fedloom import OLS
+from exaflow.algorithms.fedloom.model_selection import CrossValidator
+from exaflow.algorithms.fedloom.model_selection import KFoldSplitter
+from exaflow.algorithms.fedloom.model_selection import RegressionScorer
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     _simulate_federated_execution,
@@ -43,10 +43,10 @@ def test_cv_matches_reference_with_identical_local_folds(n_workers, categorical)
             return local_step(
                 agg_client, part, "y", ["group", "x"], ["group"], ["x"], 5
             )
-        return FederatedCrossValidator(
-            estimator=FederatedOLS(),
-            splitter=FederatedKFoldSplitter(5),
-            scorer=FederatedRegressionScorer(),
+        return CrossValidator(
+            estimator=OLS(),
+            splitter=KFoldSplitter(5),
+            scorer=RegressionScorer(),
         ).evaluate(part[["x"]].to_numpy(), part.y.to_numpy(), agg_client=agg_client)
 
     outputs = _simulate_federated_execution(n_workers, worker)

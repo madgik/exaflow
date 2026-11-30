@@ -3,54 +3,44 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeans
-from exaflow.algorithms.fedloom.decomposition.pca import FederatedPCA
+from exaflow.algorithms.fedloom.cluster.kmeans import KMeans
+from exaflow.algorithms.fedloom.decomposition.pca import PCA
 from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.fedloom.linear_model.cox_regression_classical import (
-    FederatedClassicalCoxRegression,
+    ClassicalCoxRegression,
 )
 from exaflow.algorithms.fedloom.linear_model.cox_regression_classical import (
-    FederatedClassicalCoxRegressionResults,
+    ClassicalCoxRegressionResults,
 )
 from exaflow.algorithms.fedloom.linear_model.cox_regression_stacked import (
-    FederatedStackedCoxRegression,
+    StackedCoxRegression,
 )
 from exaflow.algorithms.fedloom.linear_model.cox_regression_stacked import (
-    FederatedStackedCoxRegressionResults,
+    StackedCoxRegressionResults,
 )
-from exaflow.algorithms.fedloom.linear_model.ols import FederatedOLS
-from exaflow.algorithms.fedloom.linear_model.ols import FederatedOLSResults
-from exaflow.algorithms.fedloom.mixed_effects.glmm_binary import FederatedGLMMBinary
-from exaflow.algorithms.fedloom.mixed_effects.glmm_binary import (
-    FederatedGLMMBinaryResults,
-)
-from exaflow.algorithms.fedloom.mixed_effects.glmm_ordinal import FederatedGLMMOrdinal
-from exaflow.algorithms.fedloom.mixed_effects.glmm_ordinal import (
-    FederatedGLMMOrdinalResults,
-)
-from exaflow.algorithms.fedloom.mixed_effects.lmm import FederatedLMM
-from exaflow.algorithms.fedloom.mixed_effects.lmm import FederatedLMMResults
-from exaflow.algorithms.fedloom.naive_bayes.naive_bayes_categorical import (
-    FederatedCategoricalNB,
-)
-from exaflow.algorithms.fedloom.naive_bayes.naive_bayes_gaussian import (
-    FederatedGaussianNB,
-)
+from exaflow.algorithms.fedloom.linear_model.ols import OLS
+from exaflow.algorithms.fedloom.linear_model.ols import OLSResults
+from exaflow.algorithms.fedloom.mixed_effects.glmm_binary import GLMMBinary
+from exaflow.algorithms.fedloom.mixed_effects.glmm_binary import GLMMBinaryResults
+from exaflow.algorithms.fedloom.mixed_effects.glmm_ordinal import GLMMOrdinal
+from exaflow.algorithms.fedloom.mixed_effects.glmm_ordinal import GLMMOrdinalResults
+from exaflow.algorithms.fedloom.mixed_effects.lmm import LMM
+from exaflow.algorithms.fedloom.mixed_effects.lmm import LMMResults
+from exaflow.algorithms.fedloom.naive_bayes.naive_bayes_categorical import CategoricalNB
+from exaflow.algorithms.fedloom.naive_bayes.naive_bayes_gaussian import GaussianNB
 
 
 @pytest.mark.parametrize(
     "factory",
     [
-        FederatedOLS,
-        FederatedClassicalCoxRegression,
-        FederatedStackedCoxRegression,
-        FederatedGLMMBinary,
-        FederatedLMM,
-        lambda: FederatedGLMMOrdinal(K=2),
-        lambda: FederatedGaussianNB(x_vars=["x"], labels=[0, 1]),
-        lambda: FederatedCategoricalNB(
-            y_var="y", x_vars=["x"], categories={"x": ["a", "b"]}
-        ),
+        OLS,
+        ClassicalCoxRegression,
+        StackedCoxRegression,
+        GLMMBinary,
+        LMM,
+        lambda: GLMMOrdinal(K=2),
+        lambda: GaussianNB(x_vars=["x"], labels=[0, 1]),
+        lambda: CategoricalNB(y_var="y", x_vars=["x"], categories={"x": ["a", "b"]}),
     ],
 )
 def test_model_row_mismatch_fails_without_aggregation(factory):
@@ -58,14 +48,12 @@ def test_model_row_mismatch_fails_without_aggregation(factory):
     client = Mock()
     y = (
         np.array([[1, 0], [2, 1]])
-        if isinstance(
-            model, (FederatedClassicalCoxRegression, FederatedStackedCoxRegression)
-        )
+        if isinstance(model, (ClassicalCoxRegression, StackedCoxRegression))
         else np.array([0, 1])
     )
     kwargs = (
         {"center_ids": np.array([0])}
-        if isinstance(model, (FederatedLMM, FederatedGLMMBinary, FederatedGLMMOrdinal))
+        if isinstance(model, (LMM, GLMMBinary, GLMMOrdinal))
         else {}
     )
     with pytest.raises(FedError):
@@ -76,19 +64,19 @@ def test_model_row_mismatch_fails_without_aggregation(factory):
 @pytest.mark.parametrize(
     "factory, parameter, value",
     [
-        (FederatedOLS, "fit_intercept", "false"),
-        (FederatedClassicalCoxRegression, "tol", np.nan),
-        (FederatedClassicalCoxRegression, "max_iter", 2.5),
-        (FederatedStackedCoxRegression, "time_grid_strategy", "private-value"),
-        (FederatedLMM, "min_iter", 1000),
-        (FederatedLMM, "upper_bound", np.nan),
-        (FederatedGLMMBinary, "mode_tol", 0),
-        (FederatedGLMMBinary, "clip_log_sigma_bounds", (1, 0)),
-        (lambda: FederatedGLMMOrdinal(K=2), "K", 2.5),
-        (lambda: FederatedGLMMOrdinal(K=2), "max_step_norm", np.inf),
-        (lambda: FederatedKMeans(n_clusters=2), "n_init", 1.5),
-        (lambda: FederatedKMeans(n_clusters=2), "tol", np.nan),
-        (lambda: FederatedGaussianNB(x_vars=["x"], labels=[0, 1]), "var_smoothing", -1),
+        (OLS, "fit_intercept", "false"),
+        (ClassicalCoxRegression, "tol", np.nan),
+        (ClassicalCoxRegression, "max_iter", 2.5),
+        (StackedCoxRegression, "time_grid_strategy", "private-value"),
+        (LMM, "min_iter", 1000),
+        (LMM, "upper_bound", np.nan),
+        (GLMMBinary, "mode_tol", 0),
+        (GLMMBinary, "clip_log_sigma_bounds", (1, 0)),
+        (lambda: GLMMOrdinal(K=2), "K", 2.5),
+        (lambda: GLMMOrdinal(K=2), "max_step_norm", np.inf),
+        (lambda: KMeans(n_clusters=2), "n_init", 1.5),
+        (lambda: KMeans(n_clusters=2), "tol", np.nan),
+        (lambda: GaussianNB(x_vars=["x"], labels=[0, 1]), "var_smoothing", -1),
     ],
 )
 def test_mutated_parameters_are_checked_before_aggregation(factory, parameter, value):
@@ -97,14 +85,12 @@ def test_mutated_parameters_are_checked_before_aggregation(factory, parameter, v
     client = Mock()
     kwargs = (
         {"center_ids": np.array([0, 0])}
-        if isinstance(model, (FederatedLMM, FederatedGLMMBinary, FederatedGLMMOrdinal))
+        if isinstance(model, (LMM, GLMMBinary, GLMMOrdinal))
         else {}
     )
     y = (
         np.array([[1, 0], [2, 1]])
-        if isinstance(
-            model, (FederatedClassicalCoxRegression, FederatedStackedCoxRegression)
-        )
+        if isinstance(model, (ClassicalCoxRegression, StackedCoxRegression))
         else np.array([0, 1])
     )
     with pytest.raises(FedError) as error:
@@ -113,9 +99,7 @@ def test_mutated_parameters_are_checked_before_aggregation(factory, parameter, v
     assert client.mock_calls == []
 
 
-@pytest.mark.parametrize(
-    "factory", [FederatedLMM, FederatedGLMMBinary, lambda: FederatedGLMMOrdinal(K=2)]
-)
+@pytest.mark.parametrize("factory", [LMM, GLMMBinary, lambda: GLMMOrdinal(K=2)])
 def test_mixed_effects_scalar_features_fail_as_input_errors(factory):
     client = Mock()
     with pytest.raises(FedError):
@@ -123,9 +107,7 @@ def test_mixed_effects_scalar_features_fail_as_input_errors(factory):
     assert client.mock_calls == []
 
 
-@pytest.mark.parametrize(
-    "factory", [FederatedClassicalCoxRegression, FederatedStackedCoxRegression]
-)
+@pytest.mark.parametrize("factory", [ClassicalCoxRegression, StackedCoxRegression])
 def test_survival_feature_names_are_checked_before_aggregation(factory):
     client = Mock()
     with pytest.raises(FedError, match="feature name"):
@@ -138,12 +120,12 @@ def test_survival_feature_names_are_checked_before_aggregation(factory):
 @pytest.mark.parametrize(
     "result_type",
     [
-        FederatedOLSResults,
-        FederatedClassicalCoxRegressionResults,
-        FederatedStackedCoxRegressionResults,
-        FederatedLMMResults,
-        FederatedGLMMBinaryResults,
-        FederatedGLMMOrdinalResults,
+        OLSResults,
+        ClassicalCoxRegressionResults,
+        StackedCoxRegressionResults,
+        LMMResults,
+        GLMMBinaryResults,
+        GLMMOrdinalResults,
     ],
 )
 def test_prediction_checks_effective_feature_count(result_type):
@@ -160,30 +142,30 @@ def test_prediction_checks_effective_feature_count(result_type):
 def test_pca_validates_before_aggregation(features):
     client = Mock()
     with pytest.raises(FedError):
-        FederatedPCA(client).fit(features)
+        PCA(client).fit(features)
     assert client.mock_calls == []
 
 
 def test_pca_checks_fitted_state_before_transformation():
     with pytest.raises(FedError, match="not fitted"):
-        FederatedPCA(Mock()).transform([[1]])
+        PCA(Mock()).transform([[1]])
 
 
 def test_pca_checks_existing_global_count_before_dividing():
     client = Mock()
     client.sum.side_effect = [np.array([1.0]), np.array([1.0]), np.array([1.0])]
     with pytest.raises(FedError, match="at least 2"):
-        FederatedPCA(client).fit([[1.0]])
+        PCA(client).fit([[1.0]])
     assert client.sum.call_count == 3
 
 
 @pytest.mark.parametrize(
     "factory, kwargs, attribute, expected",
     [
-        (FederatedKMeans, {"n_clusters": "2"}, "n_clusters", 2),
-        (FederatedClassicalCoxRegression, {"max_iter": 3.9}, "max_iter", 3),
-        (FederatedGLMMBinary, {"fit_intercept": 1}, "fit_intercept", True),
-        (FederatedGLMMOrdinal, {"K": 2.9}, "K", 2),
+        (KMeans, {"n_clusters": "2"}, "n_clusters", 2),
+        (ClassicalCoxRegression, {"max_iter": 3.9}, "max_iter", 3),
+        (GLMMBinary, {"fit_intercept": 1}, "fit_intercept", True),
+        (GLMMOrdinal, {"K": 2.9}, "K", 2),
     ],
 )
 def test_constructor_conversions_remain_algorithm_specific(
@@ -195,9 +177,9 @@ def test_constructor_conversions_remain_algorithm_specific(
 @pytest.mark.parametrize(
     "factory, parameter",
     [
-        (FederatedLMM, "fit_intercept"),
-        (FederatedGLMMBinary, "return_history"),
-        (lambda: FederatedGLMMOrdinal(K=2), "fit_intercept"),
+        (LMM, "fit_intercept"),
+        (GLMMBinary, "return_history"),
+        (lambda: GLMMOrdinal(K=2), "fit_intercept"),
     ],
 )
 def test_mutated_boolean_parameters_are_rejected_locally(factory, parameter):
@@ -212,14 +194,14 @@ def test_mutated_boolean_parameters_are_rejected_locally(factory, parameter):
 @pytest.mark.parametrize(
     "factory, settings",
     [
-        (FederatedGLMMBinary, {"clip_log_sigma_bounds": None}),
-        (FederatedGLMMBinary, {"clip_log_sigma_bounds": (-np.inf, np.inf)}),
-        (FederatedGLMMBinary, {"clip_log_sigma_bounds": (0, 0)}),
+        (GLMMBinary, {"clip_log_sigma_bounds": None}),
+        (GLMMBinary, {"clip_log_sigma_bounds": (-np.inf, np.inf)}),
+        (GLMMBinary, {"clip_log_sigma_bounds": (0, 0)}),
         (
-            lambda **kwargs: FederatedGLMMOrdinal(K=2, **kwargs),
+            lambda **kwargs: GLMMOrdinal(K=2, **kwargs),
             {"clip_log_sigma_bounds": (-np.inf, np.inf)},
         ),
-        (FederatedLMM, {"upper_bound": np.inf}),
+        (LMM, {"upper_bound": np.inf}),
     ],
 )
 def test_existing_unbounded_and_fixed_variance_settings_pass_validation(
@@ -236,10 +218,8 @@ def test_existing_unbounded_and_fixed_variance_settings_pass_validation(
 @pytest.mark.parametrize(
     "factory",
     [
-        lambda: FederatedGaussianNB(x_vars=["x"], labels=["a", "b"]),
-        lambda: FederatedCategoricalNB(
-            y_var="y", x_vars=["x"], categories={"x": ["a", "b"]}
-        ),
+        lambda: GaussianNB(x_vars=["x"], labels=["a", "b"]),
+        lambda: CategoricalNB(y_var="y", x_vars=["x"], categories={"x": ["a", "b"]}),
     ],
 )
 def test_ragged_class_labels_are_safe_local_input_errors(factory):
@@ -252,9 +232,7 @@ def test_ragged_class_labels_are_safe_local_input_errors(factory):
 
 def test_ragged_encoded_features_are_safe_local_input_errors():
     client = Mock()
-    model = FederatedCategoricalNB(
-        y_var="y", x_vars=["x"], categories={"x": ["a", "b"]}
-    )
+    model = CategoricalNB(y_var="y", x_vars=["x"], categories={"x": ["a", "b"]})
     with pytest.raises(FedError, match="rectangular"):
         model.fit([[0], [0, 1]], [0, 1], agg_client=client)
     assert client.mock_calls == []

@@ -20,7 +20,7 @@ from exaflow.algorithms.fedloom.exceptions import FedStateError
 from exaflow.algorithms.fedloom.exceptions import FedTypeError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.model_selection.cross_validation.splitter_kfold import (
-    FederatedKFoldSplitter,
+    KFoldSplitter,
 )
 from exaflow.worker.exareme3.udf import udf_service
 from exaflow.worker_communication import AnalysisExecutionError
@@ -422,7 +422,7 @@ def test_fold_error_translates_without_logging_local_count(
     )
 
     def udf(data):
-        return list(FederatedKFoldSplitter(n_splits=8).split_indices(len(data)))
+        return list(KFoldSplitter(n_splits=8).split_indices(len(data)))
 
     monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 1)
     monkeypatch.setattr(udf_service, "_get_udf_or_raise", lambda _: udf)

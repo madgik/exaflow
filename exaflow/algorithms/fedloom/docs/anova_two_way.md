@@ -15,7 +15,7 @@ interaction, and residuals.
 
 ## Library interface
 
-`FederatedAnovaTwoWay(agg_client, sstype=2).fit(data=..., y=..., x1=..., x2=..., levels_a=..., levels_b=...)` accepts a dataframe and the same ordered factor levels at every participant. Constructor `sstype` is keyword-only; a fit-time `sstype` can override it. `fit` returns the estimator with `terms_`, `sum_sq_`, `df_`, `f_stat_`, and `f_pvalue_` arrays.
+`AnovaTwoWay(agg_client, sstype=2).fit(data=..., y=..., x1=..., x2=..., levels_a=..., levels_b=...)` accepts a dataframe and the same ordered factor levels at every participant. Constructor `sstype` is keyword-only; a fit-time `sstype` can override it. `fit` returns the estimator with `terms_`, `sum_sq_`, `df_`, `f_stat_`, and `f_pvalue_` arrays.
 
 ## Statistical method
 

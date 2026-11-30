@@ -10,7 +10,9 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.outliers.outlier_winsorizer import OutlierWinsorizer
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.outliers.outlier_report import FederatedOutlierReport
+from exaflow.algorithms.fedloom.outliers.outlier_report import (
+    OutlierReport as FedloomOutlierReport,
+)
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierStrategy
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierTail
 from exaflow.algorithms.fedloom.outliers.outlier_report import WinsorizationHelper
@@ -215,7 +217,7 @@ def local_step(data, rules):
         )[variable]
         for variable, payload in rules.items()
     }
-    report = FederatedOutlierReport()
+    report = FedloomOutlierReport()
     records = report.report(
         data=data,
         rules=typed_rules,

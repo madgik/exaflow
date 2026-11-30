@@ -32,8 +32,8 @@ from exaflow.algorithms.fedloom.mixed_effects.mixed_effects_utils import (
 )
 from exaflow.algorithms.fedloom.mixed_effects.mixed_effects_utils import validate_inputs
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
 from exaflow.algorithms.fedloom.validation import BOOLEAN_RULE
 from exaflow.algorithms.fedloom.validation import ArrayPolicy
 from exaflow.algorithms.fedloom.validation import as_numeric_array
@@ -47,7 +47,7 @@ from exaflow.algorithms.fedloom.validation import validate_parameters
 ALPHA = 0.05
 
 
-class FederatedLMMResults(FederatedEstimatorResults):
+class LMMResults(EstimatorResults):
     nobs: int
 
     def __init__(
@@ -102,7 +102,7 @@ class FederatedLMMResults(FederatedEstimatorResults):
         if X.ndim == 1:
             X = X.reshape(-1, 1)
         if self.fit_intercept:
-            X = FederatedLMM._add_intercept(X)
+            X = LMM._add_intercept(X)
         check_feature_schema(X, n_features=self.params.size)
         return X @ self.params
 
@@ -287,7 +287,7 @@ def _prepare_cluster_stats(
     return cluster_stats, cluster_sizes, cluster_sums
 
 
-class FederatedLMM(FederatedEstimator):
+class LMM(Estimator):
     _positive_parameters = (
         "max_iter",
         "min_iter",
@@ -348,7 +348,7 @@ class FederatedLMM(FederatedEstimator):
         self.init_sigma_u2 = float(init_sigma_u2)
         self.use_rough_init = bool(use_rough_init)
         self.return_history = bool(return_history)
-        self.results: FederatedLMMResults | None = None
+        self.results: LMMResults | None = None
 
     @staticmethod
     def _add_intercept(X: np.ndarray) -> np.ndarray:
@@ -588,7 +588,7 @@ class FederatedLMM(FederatedEstimator):
         center_ids: np.ndarray,
         agg_client: AggregationClient,
         w: np.ndarray | None = None,
-    ) -> FederatedLMMResults:
+    ) -> LMMResults:
         validate_parameters(
             vars(self),
             dict.fromkeys(
@@ -779,7 +779,7 @@ class FederatedLMM(FederatedEstimator):
         aic = float(2.0 * k_params - 2.0 * final_profile.ll_reml)
         bic = float(np.log(max(n_obs, 1)) * k_params - 2.0 * final_profile.ll_reml)
 
-        results = FederatedLMMResults(
+        results = LMMResults(
             params=beta,
             bse=bse,
             tvalues=tvalues,

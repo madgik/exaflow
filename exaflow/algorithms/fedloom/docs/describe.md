@@ -6,7 +6,7 @@ Numerical and nominal summaries are computed per caller-defined group and across
 
 ## Library interface
 
-`FederatedDescribe(agg_client).describe(data=..., numerical_vars=..., nominal_vars=..., min_row_count=..., nominal_levels=..., group_column=..., integer_vars=None)` returns `DescribeResult(recs, global_recs)`. Callers supply the grouping column, category levels, and reporting threshold. Records identify a `variable` and `group`; the combined records have `group=None`. Report payloads contain counts and numerical summaries or category counts; suppressed payloads are `None`.
+`Describe(agg_client).describe(data=..., numerical_vars=..., nominal_vars=..., min_row_count=..., nominal_levels=..., group_column=..., integer_vars=None)` returns `DescribeResult(recs, global_recs)`. Callers supply the grouping column, category levels, and reporting threshold. Records identify a `variable` and `group`; the combined records have `group=None`. Report payloads contain counts and numerical summaries or category counts; suppressed payloads are `None`.
 
 ## Statistical method
 

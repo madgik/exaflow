@@ -8,7 +8,7 @@ error, and Cohen's d.
 
 ## Library interface
 
-`FederatedTTestOneSample(aggregator).compute(sample=..., mu=..., alpha=..., alternative=...)` tests a numerical sample against `mu`. The result dictionary contains the t statistic, degrees of freedom, p-value, mean difference, standard error, confidence bounds, and Cohen's d. `alternative` is `two-sided`, `greater`, or `less`.
+`TTestOneSample(aggregator).compute(sample=..., mu=..., alpha=..., alternative=...)` tests a numerical sample against `mu`. The result dictionary contains the t statistic, degrees of freedom, p-value, mean difference, standard error, confidence bounds, and Cohen's d. `alternative` is `two-sided`, `greater`, or `less`.
 
 ## Statistical method
 

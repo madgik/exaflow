@@ -4,7 +4,7 @@ import pytest
 import statsmodels.formula.api as smf
 
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
-    FederatedLogisticRegression,
+    LogisticRegression,
 )
 from tests.standalone_tests.fedloom.utils import FederatedAlgorithmTest
 
@@ -972,7 +972,7 @@ class TestFederatedLogisticRegression(FederatedAlgorithmTest):
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
         X = np.asarray(X, dtype=float)
         y = np.asarray(y, dtype=float)
-        model = FederatedLogisticRegression(fit_intercept=True)
+        model = LogisticRegression(fit_intercept=True)
         results = model.fit(X, y, agg_client=agg_client)
         return results.summary()
 

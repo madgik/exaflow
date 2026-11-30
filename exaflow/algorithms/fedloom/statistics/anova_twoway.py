@@ -10,12 +10,12 @@ import scipy.stats as st
 
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
-from exaflow.algorithms.fedloom.linear_model.ols import FederatedOLS
+from exaflow.algorithms.fedloom.linear_model.ols import OLS
 from exaflow.algorithms.fedloom.validation import check_choice
 from exaflow.algorithms.fedloom.validation import check_dataframe
 
 
-class FederatedAnovaTwoWay:
+class AnovaTwoWay:
     """
     Federated two-way ANOVA with a statsmodels-like interface.
 
@@ -141,7 +141,7 @@ class FederatedAnovaTwoWay:
         }
 
         def _fit_model(X: np.ndarray):
-            model = FederatedOLS()
+            model = OLS()
             model.fit(X, y_vector, agg_client=self.agg_client)
             return {
                 "rss": float(model.rss),

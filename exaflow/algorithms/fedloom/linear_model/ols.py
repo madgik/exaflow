@@ -4,8 +4,8 @@ import numpy as np
 from scipy import stats
 
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
 from exaflow.algorithms.fedloom.validation import BOOLEAN_RULE
 from exaflow.algorithms.fedloom.validation import ArrayPolicy
 from exaflow.algorithms.fedloom.validation import as_numeric_array
@@ -18,7 +18,7 @@ from exaflow.algorithms.fedloom.validation import validate_parameters
 ALPHA = 0.05
 
 
-class FederatedOLSResults(FederatedEstimatorResults):
+class OLSResults(EstimatorResults):
     """Container for fitted federated OLS statistics."""
 
     nobs: int
@@ -79,7 +79,7 @@ class FederatedOLSResults(FederatedEstimatorResults):
             X, policy=ArrayPolicy(dimensions=(1, 2)), input_name="Prediction features"
         )
         if self.fit_intercept:
-            X = FederatedOLS._add_intercept(X)
+            X = OLS._add_intercept(X)
         check_feature_schema(X, n_features=self.params.size)
         coeff = self.params.reshape(-1, 1)
         return X @ coeff
@@ -94,12 +94,12 @@ class FederatedOLSResults(FederatedEstimatorResults):
         return np.stack([lower, upper], axis=1)
 
 
-class FederatedOLS(FederatedEstimator):
+class OLS(Estimator):
     """Federated Ordinary Least Squares with statsmodels-like results."""
 
     def __init__(self, *, fit_intercept: bool = True):
         self.fit_intercept = fit_intercept
-        self.results: FederatedOLSResults | None = None
+        self.results: OLSResults | None = None
         self.params = np.array([], dtype=float)
         self.bse = np.array([], dtype=float)
         self.tvalues = np.array([], dtype=float)
@@ -128,7 +128,7 @@ class FederatedOLS(FederatedEstimator):
         y: np.ndarray,
         *,
         agg_client: AggregationClient,
-    ) -> FederatedOLSResults:
+    ) -> OLSResults:
         """
         Unlike statsmodels’ OLS, we call fit with X/y, since the federated
         aggregate client will recompute sufficient statistics every time
@@ -179,7 +179,7 @@ class FederatedOLS(FederatedEstimator):
 
         cov_params = xTx_inv * (summary["rse"] ** 2)
 
-        results = FederatedOLSResults(
+        results = OLSResults(
             params=params,
             bse=std_err,
             tvalues=t_stats,

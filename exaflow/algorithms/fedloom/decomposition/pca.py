@@ -47,7 +47,7 @@ def canonicalize_component_signs(components):
     return canonicalized
 
 
-class FederatedPCA:
+class PCA:
     """Federated PCA via aggregated moments and eigendecomposition."""
 
     def __init__(self, agg_client, *, copy: bool = False):

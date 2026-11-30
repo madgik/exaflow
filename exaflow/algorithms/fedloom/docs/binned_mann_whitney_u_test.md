@@ -18,7 +18,7 @@ the approach of `scipy.stats.mannwhitneyu` with `method='asymptotic'`.
 
 ## Library interface
 
-`FederatedBinnedMannWhitneyUTest(aggregator).compute(x, y, alternative="two-sided", use_continuity=True, num_bins=40)` compares two numerical arrays. The result contains `u_stat`, `z_score`, `p_value`, `n1`, and `n2`. Histogram ranks make this an approximation. Nonfinite values are removed by the test. Callers split the two groups before invoking it.
+`BinnedMannWhitneyUTest(aggregator).compute(x, y, alternative="two-sided", use_continuity=True, num_bins=40)` compares two numerical arrays. The result contains `u_stat`, `z_score`, `p_value`, `n1`, and `n2`. Histogram ranks make this an approximation. Nonfinite values are removed by the test. Callers split the two groups before invoking it.
 
 ## Statistical method
 

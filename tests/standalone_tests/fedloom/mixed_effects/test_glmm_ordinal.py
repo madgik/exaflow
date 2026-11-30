@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from exaflow.algorithms.fedloom.exceptions import FedError
-from exaflow.algorithms.fedloom.mixed_effects import FederatedGLMMOrdinal
+from exaflow.algorithms.fedloom.mixed_effects import GLMMOrdinal
 from exaflow.algorithms.fedloom.mixed_effects.glmm_ordinal import (
     _prepare_ordinal_clusters,
 )
@@ -131,7 +131,7 @@ def _centralized_fit_for_case(case: GLMMCase):
     X, y, center_ids = synth_glmm_ordinal_case(case)
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-    model = FederatedGLMMOrdinal(
+    model = GLMMOrdinal(
         **build_ordinal_model_kwargs(fit_intercept=case.fit_intercept, K=case.K)
     )
     return model.fit(X, y, center_ids=center_ids, agg_client=agg_client)
@@ -155,7 +155,7 @@ class TestFederatedGLMMOrdinal(FederatedAlgorithmTest):
         return _centralized_fit_for_case(kwargs["case"])
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        model = FederatedGLMMOrdinal(**kwargs["model_kwargs"])
+        model = GLMMOrdinal(**kwargs["model_kwargs"])
         return model.fit(
             np.asarray(X["X"], dtype=float),
             np.asarray(y, dtype=int),
@@ -231,7 +231,7 @@ def run_federated_fit(
             agg_client = SimulatedAggClient(
                 worker_id=worker_id, coordinator=coordinator
             )
-            model = FederatedGLMMOrdinal(**model_kwargs)
+            model = GLMMOrdinal(**model_kwargs)
             results[worker_id] = model.fit(
                 X[idx],
                 y[idx],
@@ -293,7 +293,7 @@ def test_glmm_ordinal_result_invariants_and_predict():
 def test_glmm_ordinal_laplace_gradient_matches_finite_difference():
     case = CASE_MATRIX[0]
     X, y, center_ids = synth_glmm_ordinal_case(case)
-    model = FederatedGLMMOrdinal(K=case.K, fit_intercept=case.fit_intercept)
+    model = GLMMOrdinal(K=case.K, fit_intercept=case.fit_intercept)
     x_design = np.asarray(X, dtype=float)
     if case.fit_intercept:
         x_design = model._add_intercept(x_design)
@@ -352,7 +352,7 @@ def test_glmm_ordinal_invalid_inputs_raise():
     X, y, center_ids = synth_glmm_ordinal_case(case)
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-    model = FederatedGLMMOrdinal(K=case.K)
+    model = GLMMOrdinal(K=case.K)
 
     y_bad = y.copy()
     y_bad[0] = 9
@@ -375,4 +375,4 @@ def test_glmm_ordinal_invalid_inputs_raise():
         )
 
     with pytest.raises(FedError):
-        FederatedGLMMOrdinal(K=1)
+        GLMMOrdinal(K=1)

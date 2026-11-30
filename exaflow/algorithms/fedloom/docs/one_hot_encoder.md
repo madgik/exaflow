@@ -1,10 +1,10 @@
-## One-Hot Encoder (FederatedOneHotEncoder)
+## One-Hot Encoder (OneHotEncoder)
 
 Implementation: [feature_engineering/one_hot_encoder.py](../feature_engineering/one_hot_encoder.py).
 
 ### Name
 
-**One-Hot Encoder (FederatedOneHotEncoder)**
+**One-Hot Encoder (OneHotEncoder)**
 
 ### Type
 

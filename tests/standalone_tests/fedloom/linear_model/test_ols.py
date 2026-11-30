@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 import statsmodels.api as sm
 
-from exaflow.algorithms.fedloom.linear_model.ols import FederatedOLS
+from exaflow.algorithms.fedloom.linear_model.ols import OLS
 from tests.standalone_tests.fedloom.utils import FederatedAlgorithmTest
 from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
@@ -413,7 +413,7 @@ TEST_CASES = [
 
 class TestOLSFederatedAlgorithm(FederatedAlgorithmTest):
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        model = FederatedOLS(fit_intercept=True)
+        model = OLS(fit_intercept=True)
         model.fit(X, y, agg_client=agg_client)
         return model
 
@@ -441,7 +441,7 @@ class TestOLSFederatedAlgorithm(FederatedAlgorithmTest):
 
 
 def test_ols_f_stat_is_nan_for_intercept_only_model():
-    model = FederatedOLS(fit_intercept=True)
+    model = OLS(fit_intercept=True)
 
     result = model.fit(
         np.empty((4, 0), dtype=float),
@@ -454,7 +454,7 @@ def test_ols_f_stat_is_nan_for_intercept_only_model():
 
 
 def test_ols_f_stat_is_infinite_for_perfect_nonconstant_fit():
-    model = FederatedOLS(fit_intercept=True)
+    model = OLS(fit_intercept=True)
 
     result = model.fit(
         np.array([[0.0], [1.0], [2.0]], dtype=float),
@@ -467,7 +467,7 @@ def test_ols_f_stat_is_infinite_for_perfect_nonconstant_fit():
 
 
 def test_ols_f_stat_is_nan_for_perfect_constant_target_fit():
-    model = FederatedOLS(fit_intercept=True)
+    model = OLS(fit_intercept=True)
 
     result = model.fit(
         np.array([[0.0], [1.0], [2.0]], dtype=float),
@@ -480,7 +480,7 @@ def test_ols_f_stat_is_nan_for_perfect_constant_target_fit():
 
 
 def test_ols_f_stat_stays_finite_for_small_scale_non_perfect_fit():
-    model = FederatedOLS(fit_intercept=True)
+    model = OLS(fit_intercept=True)
 
     result = model.fit(
         np.array([[0.0], [1.0], [2.0], [3.0]], dtype=float),
@@ -506,7 +506,7 @@ def test_ols_tss_large_offset():
 
     outputs = _simulate_federated_execution(
         n_workers,
-        lambda worker_id, agg_client: FederatedOLS(fit_intercept=True).fit(
+        lambda worker_id, agg_client: OLS(fit_intercept=True).fit(
             X[parts[worker_id]], y[parts[worker_id]], agg_client=agg_client
         ),
     )

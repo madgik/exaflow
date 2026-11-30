@@ -1,10 +1,10 @@
-## Passthrough (FederatedPassthrough)
+## Passthrough (Passthrough)
 
 Implementation: [compose/passthrough.py](../compose/passthrough.py).
 
 ### Name
 
-**Passthrough (FederatedPassthrough)**
+**Passthrough (Passthrough)**
 
 ### Type
 

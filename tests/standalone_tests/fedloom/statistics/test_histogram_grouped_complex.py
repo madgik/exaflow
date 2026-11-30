@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQL
+from exaflow.algorithms.fedloom.sql.sql import SQL
 from exaflow.algorithms.fedloom.statistics.histogram import CategoricalHistogram
 from exaflow.algorithms.fedloom.statistics.histogram import SimpleHistogram
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
@@ -15,7 +15,7 @@ from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
 
 class TestFederatedSQLComplexHistograms(FederatedAlgorithmTest):
     """
-    Comprehensive test suite for FederatedSQL with both numerical and categorical histograms,
+    Comprehensive test suite for SQL with both numerical and categorical histograms,
     handling missing groups and missing categories across workers.
     """
 
@@ -71,7 +71,7 @@ class TestFederatedSQLComplexHistograms(FederatedAlgorithmTest):
         cat_hist = CategoricalHistogram(aggregator)
 
         results = (
-            FederatedSQL(X, aggregator)
+            SQL(X, aggregator)
             .group_by("group")
             .aggregate(
                 "num_hist",

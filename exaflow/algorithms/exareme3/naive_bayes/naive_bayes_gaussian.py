@@ -6,7 +6,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.naive_bayes import FederatedGaussianNB
+from exaflow.algorithms.fedloom.naive_bayes import GaussianNB
 
 
 class NaiveBayesGaussianResult(BaseModel):
@@ -86,7 +86,7 @@ def local_step(
     X = data[x_vars].to_numpy(dtype=float, copy=False)
     y = data[y_var].to_numpy()
 
-    model = FederatedGaussianNB(
+    model = GaussianNB(
         x_vars=x_vars,
         labels=labels,
     )

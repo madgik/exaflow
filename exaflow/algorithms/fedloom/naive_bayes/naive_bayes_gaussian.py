@@ -9,8 +9,8 @@ from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedStateError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
 from exaflow.algorithms.fedloom.validation import ArrayPolicy
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import as_scalar
@@ -24,7 +24,7 @@ from exaflow.algorithms.fedloom.validation import check_scalar
 VAR_SMOOTHING = 1e-9
 
 
-class FederatedGaussianNBResults(FederatedEstimatorResults):
+class GaussianNBResults(EstimatorResults):
     """Results container for federated Gaussian Naive Bayes."""
 
     nobs: int
@@ -82,7 +82,7 @@ class FederatedGaussianNBResults(FederatedEstimatorResults):
         return labels_arr[idx]
 
 
-class FederatedGaussianNB(FederatedEstimator):
+class GaussianNB(Estimator):
     """Federated Gaussian Naive Bayes with sklearn-like interface."""
 
     def __init__(
@@ -95,7 +95,7 @@ class FederatedGaussianNB(FederatedEstimator):
         self.x_vars = list(x_vars)
         self.labels = list(labels)
         self.var_smoothing = as_scalar(var_smoothing, float, name="var_smoothing")
-        self.results: FederatedGaussianNBResults | None = None
+        self.results: GaussianNBResults | None = None
 
     def fit(
         self,
@@ -103,7 +103,7 @@ class FederatedGaussianNB(FederatedEstimator):
         y: np.ndarray,
         *,
         agg_client: AggregationClient,
-    ) -> FederatedGaussianNBResults:
+    ) -> GaussianNBResults:
         check_scalar(self.var_smoothing, name="var_smoothing", minimum=0)
         X_enc, y_arr = _ensure_training_data(X, y, self.x_vars)
         n_classes = len(self.labels)
@@ -128,7 +128,7 @@ class FederatedGaussianNB(FederatedEstimator):
         sums_sq_global = np.asarray(agg_client.sum(sums_sq_local), dtype=float)
 
         if counts_global.size == 0:
-            results = FederatedGaussianNBResults(
+            results = GaussianNBResults(
                 x_vars=self.x_vars,
                 labels=[],
                 theta=np.zeros((0, n_features), dtype=float),
@@ -146,7 +146,7 @@ class FederatedGaussianNB(FederatedEstimator):
 
         keep_mask = class_count_full > 0
         if not np.any(keep_mask):
-            results = FederatedGaussianNBResults(
+            results = GaussianNBResults(
                 x_vars=self.x_vars,
                 labels=[],
                 theta=np.zeros((0, n_features), dtype=float),
@@ -184,7 +184,7 @@ class FederatedGaussianNB(FederatedEstimator):
         labels_arr = np.asarray(self.labels, dtype=object)
         labels = labels_arr[keep_mask].tolist()
 
-        results = FederatedGaussianNBResults(
+        results = GaussianNBResults(
             x_vars=self.x_vars,
             labels=labels,
             theta=means.astype(float, copy=False),
