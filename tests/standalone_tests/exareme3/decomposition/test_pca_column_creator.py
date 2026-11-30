@@ -8,7 +8,7 @@ from exaflow.algorithms.exareme3.decomposition.pca import PCAReusablePreprocessi
 from exaflow.algorithms.exareme3.decomposition.pca_column_creator import (
     PCAColumnCreator,
 )
-from exaflow.algorithms.fedloom.decomposition.pca import FederatedPCA
+from exaflow.algorithms.fedloom.decomposition.pca import PCA
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput
@@ -107,7 +107,7 @@ def _agg_client():
 )
 def test_invalid_pca_output_is_an_internal_error(monkeypatch, scores, message):
     creator = _validate(_creator(["PC1"]))
-    monkeypatch.setattr(FederatedPCA, "fit_transform", lambda self, X: scores)
+    monkeypatch.setattr(PCA, "fit_transform", lambda self, X: scores)
 
     with pytest.raises(RuntimeError, match=message):
         creator.transform_data(data=_data(), agg_client=_agg_client())
@@ -148,7 +148,7 @@ def test_creator_scores_match_a_single_pca_fit_and_transform():
     pd.testing.assert_frame_equal(transformed[VARIABLES], data)
 
     reference_input = data.loc[:, VARIABLES].to_numpy(dtype=float, copy=True)
-    reference_model = FederatedPCA(agg_client=_agg_client(), copy=True)
+    reference_model = PCA(agg_client=_agg_client(), copy=True)
     reference_model.fit(reference_input)
     expected_scores = reference_model.transform(reference_input)
 
@@ -185,7 +185,7 @@ def test_creator_resolves_reordered_recipe_components_by_identifier():
     )
 
     reference_input = data.loc[:, VARIABLES].to_numpy(dtype=float, copy=True)
-    reference_model = FederatedPCA(agg_client=_agg_client(), copy=True)
+    reference_model = PCA(agg_client=_agg_client(), copy=True)
     reference_model.fit(reference_input)
     expected_scores = reference_model.transform(reference_input)
 

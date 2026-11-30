@@ -13,7 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from typing import Iterable
 
 from algorithm_layout import FEDLOOM_FAMILIES
+from algorithm_layout import fedloom_class_name
 from algorithm_layout import runtime_module_path
+from algorithm_layout import snake_to_pascal
 
 REPORT_FIELDS = (
     "algorithm",
@@ -405,14 +407,6 @@ def snake_to_title(name: str) -> str:
     return " ".join(part.capitalize() for part in name.split("_"))
 
 
-def snake_to_pascal(name: str) -> str:
-    return "".join(part.capitalize() for part in name.split("_"))
-
-
-def federated_symbol_for_algorithm(algorithm: str) -> str:
-    return f"Federated{snake_to_pascal(algorithm)}"
-
-
 def infer_family_from_algorithm(algorithm: str) -> str | None:
     if algorithm in FEDLOOM_FAMILIES:
         return FEDLOOM_FAMILIES[algorithm]
@@ -484,7 +478,8 @@ def algorithm_template(
 ) -> str:
     class_name = snake_to_pascal(algorithm)
     result_class = f"{class_name}Result"
-    federated_symbol = federated_symbol_for_algorithm(algorithm)
+    core_class = fedloom_class_name(algorithm)
+    core_alias = f"Fedloom{core_class}"
 
     imports = [
         "from pydantic import BaseModel",
@@ -497,7 +492,8 @@ def algorithm_template(
 
     if include_fedloom_core and family:
         imports.append(
-            f"from exaflow.algorithms.fedloom.{family}.{algorithm} import {federated_symbol}"
+            f"from exaflow.algorithms.fedloom.{family}.{algorithm} "
+            f"import {core_class} as {core_alias}"
         )
 
     y_literal = _input_spec_literal(profile.y, key="y")
@@ -508,7 +504,7 @@ def algorithm_template(
     )
 
     local_step_logic = (
-        f"    estimator = {federated_symbol}(agg_client=agg_client)\n"
+        f"    estimator = {core_alias}(agg_client=agg_client)\n"
         "    return estimator.compute(\n"
         "        data=data,\n"
         "        target_var=target_var,\n"
@@ -574,13 +570,13 @@ def local_step(
 
 
 def fedloom_core_template(algorithm: str) -> str:
-    federated_symbol = federated_symbol_for_algorithm(algorithm)
+    core_class = fedloom_class_name(algorithm)
     return f'''from __future__ import annotations
 
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
 
 
-class {federated_symbol}:
+class {core_class}:
     """Fedloom core placeholder for `{algorithm}`."""
 
     def __init__(self, agg_client: AggregationClient | None = None):
@@ -1177,7 +1173,7 @@ def run_for_algorithm(
 
     if with_registration:
         family_init_path = family_path / "__init__.py"
-        federated_symbol = federated_symbol_for_algorithm(algorithm)
+        core_class = fedloom_class_name(algorithm)
 
         patch_text_file(
             report,
@@ -1189,13 +1185,13 @@ def run_for_algorithm(
             patcher=lambda content: (
                 *_upsert_symbol_in_init(
                     content,
-                    import_line=f"from .{algorithm} import {federated_symbol}",
-                    symbol=federated_symbol,
+                    import_line=f"from .{algorithm} import {core_class}",
+                    symbol=core_class,
                 ),
                 "Family __init__.py updated with import and __all__ entry.",
             ),
             missing_content="",
-            next_action=f"Add import and __all__ entry for {federated_symbol}.",
+            next_action=f"Add import and __all__ entry for {core_class}.",
         )
 
         root_fedloom_init = (
@@ -1212,10 +1208,9 @@ def run_for_algorithm(
                 *_upsert_symbol_in_init(
                     content,
                     import_line=(
-                        f"from exaflow.algorithms.fedloom.{family} "
-                        f"import {federated_symbol}"
+                        f"from exaflow.algorithms.fedloom.{family} import {core_class}"
                     ),
-                    symbol=federated_symbol,
+                    symbol=core_class,
                 ),
                 "Fedloom root __init__.py updated with import and __all__ entry.",
             ),

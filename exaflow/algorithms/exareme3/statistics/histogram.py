@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom import FederatedDescriptiveStatistics
+from exaflow.algorithms.fedloom import DescriptiveStatistics
 
 HistogramBin = Union[float, str]
 
@@ -177,7 +177,7 @@ def local_step(
 
     metadata_subset = {var: metadata[var] for var in {y_var, *x_vars}}
     min_row_count = worker_config.privacy.minimum_row_count
-    descriptive_stats = FederatedDescriptiveStatistics(agg_client=agg_client)
+    descriptive_stats = DescriptiveStatistics(agg_client=agg_client)
     result = descriptive_stats.hist(
         data=data,
         y_var=y_var,

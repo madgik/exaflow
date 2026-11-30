@@ -6,7 +6,9 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.statistics.anova_twoway import FederatedAnovaTwoWay
+from exaflow.algorithms.fedloom.statistics.anova_twoway import (
+    AnovaTwoWay as FedloomAnovaTwoWay,
+)
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
@@ -112,7 +114,7 @@ def local_step(agg_client, data, x1, x2, y, sstype):
     levels_a = aggregator.fed_union(data[x1].to_numpy(copy=False)).tolist()
     levels_b = aggregator.fed_union(data[x2].to_numpy(copy=False)).tolist()
 
-    model = FederatedAnovaTwoWay(agg_client=agg_client, sstype=sstype)
+    model = FedloomAnovaTwoWay(agg_client=agg_client, sstype=sstype)
     model.fit(
         data=data,
         y=y,

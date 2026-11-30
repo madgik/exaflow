@@ -5,14 +5,12 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
-    FederatedLogisticRegression,
+    LogisticRegression as FedloomLogisticRegression,
 )
-from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.pipeline import Pipeline
 
 
 class LogisticRegressionSummary(BaseModel):
@@ -163,17 +161,17 @@ def local_step(
     categorical_vars,
     numerical_vars,
 ):
-    transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), categorical_vars)],
+    transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), categorical_vars)],
         remainder="passthrough",
     )
-    pipeline = FederatedPipeline(
+    pipeline = Pipeline(
         [
             ("features", transformer),
-            ("model", FederatedLogisticRegression(fit_intercept=True)),
+            ("model", FedloomLogisticRegression(fit_intercept=True)),
         ]
     )
-    positive_class = FederatedLogisticRegression.coerce_positive_class(
+    positive_class = FedloomLogisticRegression.coerce_positive_class(
         data[y_var], positive_class
     )
     y = data[y_var].eq(positive_class).to_numpy(dtype=float, copy=False)

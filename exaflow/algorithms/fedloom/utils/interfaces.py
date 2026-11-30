@@ -11,7 +11,7 @@ import pandas as pd
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
 
 
-class FederatedEstimatorResults(Protocol):
+class EstimatorResults(Protocol):
     """Results-centric interface returned by federated estimators."""
 
     nobs: int
@@ -20,7 +20,7 @@ class FederatedEstimatorResults(Protocol):
 
 
 @runtime_checkable
-class FederatedEstimator(Protocol):
+class Estimator(Protocol):
     """Estimator interface that fits on federated data."""
 
     def fit(
@@ -29,10 +29,10 @@ class FederatedEstimator(Protocol):
         y: Optional[np.ndarray] = None,
         *,
         agg_client: AggregationClient,
-    ) -> FederatedEstimatorResults: ...
+    ) -> EstimatorResults: ...
 
 
-class FederatedSplitter(Protocol):
+class Splitter(Protocol):
     """Data splitter interface (e.g., KFold)."""
 
     def split(
@@ -40,12 +40,12 @@ class FederatedSplitter(Protocol):
     ) -> Iterable[tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]]: ...
 
 
-class FederatedScorer(Protocol):
+class Scorer(Protocol):
     """Scorer interface for federated CV."""
 
     def score(
         self,
-        results: FederatedEstimatorResults,
+        results: EstimatorResults,
         X_test: np.ndarray,
         y_test: np.ndarray,
         *,
@@ -56,7 +56,7 @@ class FederatedScorer(Protocol):
 
     def local(
         self,
-        results: FederatedEstimatorResults,
+        results: EstimatorResults,
         X_test: np.ndarray,
         y_test: np.ndarray,
     ) -> dict: ...
@@ -72,7 +72,7 @@ class FederatedScorer(Protocol):
 
 
 @runtime_checkable
-class FederatedTransformer(Protocol):
+class Transformer(Protocol):
     """Transformer interface for federated feature preparation."""
 
     def fit(

@@ -9,14 +9,12 @@ from exaflow.algorithms.exareme3.mixed_effects.mixed_effects_common import (
 )
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
-    FederatedLogisticRegression,
+    LogisticRegression,
 )
-from exaflow.algorithms.fedloom.mixed_effects import FederatedGLMMBinary
+from exaflow.algorithms.fedloom.mixed_effects import GLMMBinary as FedloomGLMMBinary
 
 
 class GLMMBinaryResult(BaseModel):
@@ -190,8 +188,8 @@ def glmm_binary_local_step(
     categorical_vars,
     numerical_vars,
 ):
-    transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), categorical_vars)],
+    transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), categorical_vars)],
         remainder="passthrough",
     )
     transformer.fit(
@@ -200,7 +198,7 @@ def glmm_binary_local_step(
         categorical_vars=categorical_vars,
         numerical_vars=numerical_vars,
     )
-    positive_class = FederatedLogisticRegression.coerce_positive_class(
+    positive_class = LogisticRegression.coerce_positive_class(
         data[y_var], positive_class
     )
     y = data[y_var].eq(positive_class).to_numpy(dtype=float, copy=False)
@@ -210,7 +208,7 @@ def glmm_binary_local_step(
         categorical_vars=categorical_vars,
         numerical_vars=numerical_vars,
     )
-    model = FederatedGLMMBinary(fit_intercept=True)
+    model = FedloomGLMMBinary(fit_intercept=True)
     results = model.fit(
         X,
         y,

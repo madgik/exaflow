@@ -1,3 +1,3 @@
-from .outlier_report import FederatedOutlierReport
+from .outlier_report import OutlierReport
 
-__all__ = ["FederatedOutlierReport"]
+__all__ = ["OutlierReport"]

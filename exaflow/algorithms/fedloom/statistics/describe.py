@@ -24,7 +24,7 @@ class DescribeResult:
         self.global_recs = global_recs
 
 
-class FederatedDescribe:
+class Describe:
     """
     Federated descriptive statistics algorithm.
 

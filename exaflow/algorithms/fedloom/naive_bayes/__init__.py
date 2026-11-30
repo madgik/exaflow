@@ -1,4 +1,4 @@
-from .naive_bayes_categorical import FederatedCategoricalNB
-from .naive_bayes_gaussian import FederatedGaussianNB
+from .naive_bayes_categorical import CategoricalNB
+from .naive_bayes_gaussian import GaussianNB
 
-__all__ = ["FederatedCategoricalNB", "FederatedGaussianNB"]
+__all__ = ["CategoricalNB", "GaussianNB"]

@@ -4,7 +4,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.statistics.binned_mann_whitney_u_test import (
-    FederatedBinnedMannWhitneyUTest,
+    BinnedMannWhitneyUTest as FedloomBinnedMannWhitneyUTest,
 )
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
@@ -157,7 +157,7 @@ def local_step(
     sample_b = np.asarray(values[grouping == group_b], dtype=float).reshape(-1)
 
     aggregator = NumpyAggregator(agg_client)
-    test = FederatedBinnedMannWhitneyUTest(aggregator)
+    test = FedloomBinnedMannWhitneyUTest(aggregator)
     return test.compute(
         sample_a,
         sample_b,

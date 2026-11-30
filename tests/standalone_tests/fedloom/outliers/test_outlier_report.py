@@ -9,7 +9,9 @@ from exaflow.algorithms.exareme3.outliers.outlier_report import OutlierReport
 from exaflow.algorithms.exareme3.outliers.outlier_report import local_step
 from exaflow.algorithms.fedloom.exceptions import FedObservationError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
-from exaflow.algorithms.fedloom.outliers.outlier_report import FederatedOutlierReport
+from exaflow.algorithms.fedloom.outliers.outlier_report import (
+    OutlierReport as FedloomOutlierReport,
+)
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierRule
 from exaflow.algorithms.fedloom.outliers.outlier_report import WinsorizationHelper
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
@@ -164,7 +166,7 @@ def test_report_respects_tail_selection(tail, lower_count, upper_count, total_co
             "v": [-100.0, 10.0, 11.0, 12.0, 13.0, 14.0, 100.0],
         }
     )
-    report = FederatedOutlierReport()
+    report = FedloomOutlierReport()
 
     records = report.report(
         data=data,
@@ -186,7 +188,7 @@ def test_report_masks_small_non_zero_counts_and_total():
             "v": [-100.0, 10.0, 11.0, 12.0, 13.0, 14.0, 100.0],
         }
     )
-    report = FederatedOutlierReport()
+    report = FedloomOutlierReport()
 
     records = report.report(
         data=data,
@@ -204,7 +206,7 @@ def test_report_masks_small_non_zero_counts_and_total():
 
 def test_report_keeps_zero_counts_visible():
     data = pd.DataFrame({"dataset": ["d1"] * 5, "v": [10, 11, 12, 13, 14]})
-    report = FederatedOutlierReport()
+    report = FedloomOutlierReport()
 
     records = report.report(
         data=data,
@@ -222,7 +224,7 @@ def test_report_keeps_zero_counts_visible():
 
 def test_report_requires_minimum_observations():
     data = pd.DataFrame({"dataset": ["d1", "d1"], "v": [1.0, 2.0]})
-    report = FederatedOutlierReport()
+    report = FedloomOutlierReport()
 
     with pytest.raises(FedObservationError, match="Insufficient non-missing data"):
         report.report(
@@ -255,7 +257,7 @@ def test_exareme3_report_preserves_dataset_labels(monkeypatch):
 
 def test_report_rejects_missing_group_column():
     with pytest.raises(FedValueError, match="required columns"):
-        FederatedOutlierReport().report(
+        FedloomOutlierReport().report(
             data=pd.DataFrame({"v": [1.0, 2.0]}),
             rules={"v": OutlierRule("v", "iqr", "both", 1.5)},
             min_row_count=1,
@@ -270,7 +272,7 @@ def test_report_returns_local_group_records_without_describe_fields():
             "v": [1.0, 2.0, 100.0, 10.0, 11.0, 12.0],
         }
     )
-    report = FederatedOutlierReport()
+    report = FedloomOutlierReport()
 
     records = report.report(
         data=data,

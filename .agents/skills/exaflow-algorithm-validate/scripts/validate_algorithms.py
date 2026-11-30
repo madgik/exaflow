@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from typing import Iterable
 
+from algorithm_layout import fedloom_class_name
 from algorithm_layout import runtime_import_path
 from algorithm_layout import runtime_module_path
 
@@ -734,10 +735,6 @@ def find_fedloom_core_paths(repo_root: Path, algorithm: str) -> list[Path]:
     return sorted(pattern.glob(f"*/{algorithm}.py"))
 
 
-def federated_symbol_for_algorithm(algorithm: str) -> str:
-    return "Federated" + "".join(part.capitalize() for part in algorithm.split("_"))
-
-
 def check_fixture_content(
     algorithm: str,
     report: list[ReportEntry],
@@ -851,6 +848,12 @@ def check_fixture_content(
     )
 
 
+def _contains_token(content: str, token: str) -> bool:
+    if token.isidentifier():
+        return re.search(rf"\b{re.escape(token)}\b", content) is not None
+    return token in content
+
+
 def _check_token_in_file(
     report: list[ReportEntry],
     *,
@@ -877,7 +880,7 @@ def _check_token_in_file(
         return
 
     content = path.read_text(encoding="utf-8")
-    if token in content:
+    if _contains_token(content, token):
         register(
             report,
             algorithm=algorithm,
@@ -947,7 +950,7 @@ def check_new_algorithm_integration(
 
     core_path = core_paths[0]
     family = core_path.parent.name
-    symbol = federated_symbol_for_algorithm(algorithm)
+    symbol = fedloom_class_name(algorithm)
 
     register(
         report,
@@ -1217,7 +1220,7 @@ def check_touched_registration_files(
         core_paths = find_fedloom_core_paths(repo_root, algorithm)
         if len(core_paths) == 1:
             family = core_paths[0].parent.name
-            symbol = federated_symbol_for_algorithm(algorithm)
+            symbol = fedloom_class_name(algorithm)
             family_init = f"exaflow/algorithms/fedloom/{family}/__init__.py"
             expected_tokens.setdefault(family_init, set()).add(symbol)
             expected_tokens["exaflow/algorithms/fedloom/__init__.py"].add(symbol)
@@ -1273,7 +1276,7 @@ def check_touched_registration_files(
 
         content = path.read_text(encoding="utf-8")
         for token in sorted(tokens):
-            if token in content:
+            if _contains_token(content, token):
                 register(
                     report,
                     algorithm="*",

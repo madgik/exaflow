@@ -1,12 +1,10 @@
 import numpy as np
 import pandas as pd
 
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
-from exaflow.algorithms.fedloom.linear_model.ols import FederatedOLS
-from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
+from exaflow.algorithms.fedloom.linear_model.ols import OLS
+from exaflow.algorithms.fedloom.pipeline import Pipeline
 from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 
 
@@ -19,14 +17,14 @@ def test_pipeline_fit_transform_and_estimator():
     )
 
     agg_client = DummyAggClient()
-    column_transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), ["sex"])],
+    column_transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), ["sex"])],
         remainder="passthrough",
     )
-    pipeline = FederatedPipeline(
+    pipeline = Pipeline(
         [
             ("features", column_transformer),
-            ("model", FederatedOLS(fit_intercept=True)),
+            ("model", OLS(fit_intercept=True)),
         ]
     )
     y = np.array([1.0, 2.0, 3.0], dtype=float)
@@ -56,11 +54,11 @@ def test_pipeline_transformers_only():
     )
 
     agg_client = DummyAggClient()
-    column_transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), ["sex"])],
+    column_transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), ["sex"])],
         remainder="passthrough",
     )
-    pipeline = FederatedPipeline([("features", column_transformer)])
+    pipeline = Pipeline([("features", column_transformer)])
     pipeline.fit(
         agg_client=agg_client,
         data=data,

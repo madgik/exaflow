@@ -10,7 +10,7 @@ import statsmodels.api as sm
 from statsmodels.tools.sm_exceptions import ConvergenceWarning
 
 from exaflow.algorithms.fedloom.exceptions import FedError
-from exaflow.algorithms.fedloom.mixed_effects import FederatedLMM
+from exaflow.algorithms.fedloom.mixed_effects import LMM
 from exaflow.algorithms.fedloom.mixed_effects.lmm import _LMMRemlAggregator
 from tests.standalone_tests.fedloom.utils import FederatedAlgorithmTest
 from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
@@ -326,7 +326,7 @@ def run_federated_fit(
             agg_client = SimulatedAggClient(
                 worker_id=worker_id, coordinator=coordinator
             )
-            model = FederatedLMM(**model_kwargs)
+            model = LMM(**model_kwargs)
             results[worker_id] = model.fit(
                 X[idx],
                 y[idx],
@@ -490,7 +490,7 @@ class TestFederatedLMM(FederatedAlgorithmTest):
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
         case: LMMCase = kwargs["case"]
-        model = FederatedLMM(
+        model = LMM(
             fit_intercept=case.fit_intercept,
             **kwargs["model_kwargs"],
         )
@@ -588,13 +588,13 @@ def test_lmm_invalid_inputs_raise():
     X, y, center_ids = synth_lmm_case(case)
 
     with pytest.raises(FedError):
-        FederatedLMM(init_sigma2=-1.0)
+        LMM(init_sigma2=-1.0)
     with pytest.raises(FedError):
-        FederatedLMM(init_sigma2=1e-8, lower_bound=1e-6)
+        LMM(init_sigma2=1e-8, lower_bound=1e-6)
 
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-    model = FederatedLMM()
+    model = LMM()
     with pytest.raises(FedError):
         model.fit(
             X,

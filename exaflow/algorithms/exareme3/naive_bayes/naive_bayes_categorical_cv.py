@@ -10,15 +10,11 @@ from exaflow.algorithms.exareme3.naive_bayes.naive_bayes_common import (
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOrdinalEncoder
+from exaflow.algorithms.fedloom.feature_engineering import OrdinalEncoder
+from exaflow.algorithms.fedloom.model_selection.cross_validation import CrossValidator
+from exaflow.algorithms.fedloom.model_selection.cross_validation import KFoldSplitter
 from exaflow.algorithms.fedloom.model_selection.cross_validation import (
-    FederatedCrossValidator,
-)
-from exaflow.algorithms.fedloom.model_selection.cross_validation import (
-    FederatedKFoldSplitter,
-)
-from exaflow.algorithms.fedloom.model_selection.cross_validation import (
-    FederatedMulticlassClassificationScorer,
+    MulticlassClassificationScorer,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_multiclass import (
     multiclass_classification_metrics,
@@ -26,8 +22,8 @@ from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_multicla
 from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_multiclass import (
     multiclass_classification_summary,
 )
-from exaflow.algorithms.fedloom.naive_bayes import FederatedCategoricalNB
-from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.naive_bayes import CategoricalNB
+from exaflow.algorithms.fedloom.pipeline import Pipeline
 
 
 class NaiveBayesCategorical(Algorithm):
@@ -147,19 +143,19 @@ def local_step(
     data_valid = data.loc[valid_mask]
     y = data_valid[y_var].to_numpy()
 
-    splitter = FederatedKFoldSplitter(n_splits=n_splits, shuffle=False)
-    estimator = FederatedPipeline(
+    splitter = KFoldSplitter(n_splits=n_splits, shuffle=False)
+    estimator = Pipeline(
         [
             (
                 "features",
-                FederatedOrdinalEncoder(
+                OrdinalEncoder(
                     categories=categories,
                     handle_unknown="error",
                 ),
             ),
             (
                 "model",
-                FederatedCategoricalNB(
+                CategoricalNB(
                     y_var=y_var,
                     x_vars=x_vars,
                     categories=categories,
@@ -167,8 +163,8 @@ def local_step(
             ),
         ]
     )
-    scorer = FederatedMulticlassClassificationScorer(labels=labels)
-    cross_validator = FederatedCrossValidator(
+    scorer = MulticlassClassificationScorer(labels=labels)
+    cross_validator = CrossValidator(
         estimator=estimator,
         splitter=splitter,
         scorer=scorer,

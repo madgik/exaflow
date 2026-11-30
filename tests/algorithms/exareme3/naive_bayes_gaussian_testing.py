@@ -8,7 +8,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.naive_bayes import FederatedGaussianNB
+from exaflow.algorithms.fedloom.naive_bayes import GaussianNB
 from exaflow.worker_communication import BadUserInput
 
 ALGNAME_PRED = "test_nb_gaussian_predict"
@@ -88,7 +88,7 @@ def gaussian_nb_predict_udf(
     X = df[x_vars].to_numpy(dtype=float, copy=False)
     y = df[y_var].to_numpy()
 
-    model = FederatedGaussianNB(x_vars=x_vars, labels=labels)
+    model = GaussianNB(x_vars=x_vars, labels=labels)
     results = model.fit(X, y, agg_client=agg_client)
 
     if df.shape[0] == 0 or results.nobs == 0 or not results.labels:

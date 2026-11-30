@@ -13,7 +13,7 @@ from pydantic import Field
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.decomposition.pca import FederatedPCA
+from exaflow.algorithms.fedloom.decomposition.pca import PCA as FedloomPCA
 
 
 class PCAComponent(BaseModel):
@@ -101,12 +101,12 @@ class PCA(Algorithm):
 @exareme3_udf(with_aggregation_server=True)
 def local_step(agg_client, data, y_vars):
     X_values = np.array(data.loc[:, y_vars], dtype=float, copy=True)
-    model = FederatedPCA(agg_client=agg_client)
+    model = FedloomPCA(agg_client=agg_client)
     model.fit(X_values)
     return model_result_payload(model)
 
 
-def model_result_payload(model: FederatedPCA) -> Dict[str, Any]:
+def model_result_payload(model: FedloomPCA) -> Dict[str, Any]:
     return {
         "n_obs": model.n_samples_seen_,
         "eigenvalues": model.explained_variance_.tolist(),

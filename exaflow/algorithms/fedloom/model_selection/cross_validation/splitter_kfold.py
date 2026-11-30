@@ -9,13 +9,13 @@ from sklearn.utils import check_random_state
 
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedSplitter
+from exaflow.algorithms.fedloom.utils.interfaces import Splitter
 from exaflow.algorithms.fedloom.validation import as_scalar
 from exaflow.algorithms.fedloom.validation import check_consistent_length
 from exaflow.algorithms.fedloom.validation import check_scalar
 
 
-class FederatedKFoldSplitter(FederatedSplitter):
+class KFoldSplitter(Splitter):
     """Deterministic K-Fold splitter with reusable buffers."""
 
     def __init__(

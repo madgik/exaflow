@@ -2,7 +2,7 @@
 
 Implementation: [mixed_effects/lmm.py](../mixed_effects/lmm.py).
 
-`FederatedLMM(...).fit(X, y, *, center_ids, agg_client, w=None)` fits a
+`LMM(...).fit(X, y, *, center_ids, agg_client, w=None)` fits a
 Gaussian random-intercept model. `X` is numerical, `y` is continuous, and
 `center_ids` identifies local groups. Optional weights must align with rows.
 The default includes an intercept (`fit_intercept=True`).
@@ -36,7 +36,7 @@ Return the results object without transferring observation-level data.
 
 ## Results and limitations
 
-`FederatedLMMResults` exposes `params`, `bse`, `tvalues`, `pvalues`,
+`LMMResults` exposes `params`, `bse`, `tvalues`, `pvalues`,
 `conf_int_low`, `conf_int_high`, `cov_params`, `sigma2`, `sigma_u2`,
 `nobs`, `n_groups`, degrees of freedom, `ll_reml`, `aic`, `bic`,
 `converged`, and `n_iter`. `return_history=True` retains optimization history.

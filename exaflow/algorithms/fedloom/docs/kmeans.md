@@ -6,9 +6,9 @@ K-means partitions numeric observations using squared Euclidean distance and agg
 
 ## Library interface
 
-`FederatedKMeans(n_clusters=..., init_method="random_range", n_init=1, tol=1e-4, maxiter=100, random_state=123).fit(x, y=None, *, agg_client, feature_names=None)` fits numerical features. Constructor settings are keyword-only. `select_k(x, *, k_min, k_max, agg_client, ...)` evaluates a candidate range for elbow selection.
+`KMeans(n_clusters=..., init_method="random_range", n_init=1, tol=1e-4, maxiter=100, random_state=123).fit(x, y=None, *, agg_client, feature_names=None)` fits numerical features. Constructor settings are keyword-only. `select_k(x, *, k_min, k_max, agg_client, ...)` evaluates a candidate range for elbow selection.
 
-`FederatedKMeansResults` includes centers, exact counts, local labels, inertia, iterations, and convergence/selection diagnostics. These are library results; callers decide which fitted statistics to release. The library default is one initialization; multi-start behavior is explicit.
+`KMeansResults` includes centers, exact counts, local labels, inertia, iterations, and convergence/selection diagnostics. These are library results; callers decide which fitted statistics to release. The library default is one initialization; multi-start behavior is explicit.
 
 ## Statistical method
 

@@ -7,7 +7,7 @@ import pytest
 from exaflow.algorithms.exareme3.utils.error_translation import _TRANSLATIONS
 from exaflow.algorithms.exareme3.utils.error_translation import KEEP_MESSAGE
 from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
-from exaflow.algorithms.fedloom.decomposition.pca import FederatedPCA
+from exaflow.algorithms.fedloom.decomposition.pca import PCA
 from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedObservationError
@@ -15,14 +15,12 @@ from exaflow.algorithms.fedloom.exceptions import FedStateError
 from exaflow.algorithms.fedloom.exceptions import FedTypeError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
-    FederatedLogisticRegression,
+    LogisticRegression,
 )
-from exaflow.algorithms.fedloom.model_selection.cross_validation import (
-    FederatedKFoldSplitter,
-)
-from exaflow.algorithms.fedloom.statistics.anova_oneway import FederatedAnovaOneWay
+from exaflow.algorithms.fedloom.model_selection.cross_validation import KFoldSplitter
+from exaflow.algorithms.fedloom.statistics.anova_oneway import AnovaOneWay
 from exaflow.algorithms.fedloom.statistics.binned_mann_whitney_u_test import (
-    FederatedBinnedMannWhitneyUTest,
+    BinnedMannWhitneyUTest,
 )
 from exaflow.algorithms.fedloom.statistics.cross_tabular_table import CrossTabTable
 from exaflow.algorithms.fedloom.statistics.fisher_exact import FisherExact
@@ -82,14 +80,14 @@ def test_reason_determines_application_exception():
     "operation, reason, message",
     [
         pytest.param(
-            lambda: FederatedKFoldSplitter(n_splits=3).split_indices(2),
+            lambda: KFoldSplitter(n_splits=3).split_indices(2),
             FedErrorReason.INSUFFICIENT_FOLD_SAMPLES,
             "There are too few usable observations for the requested number of folds. "
             "Reduce the number of folds or adjust the filters.",
             id="fold_samples",
         ),
         pytest.param(
-            lambda: FederatedAnovaOneWay(DummyAggClient()).fit(
+            lambda: AnovaOneWay(DummyAggClient()).fit(
                 groups=[np.arange(3)], categories=["A"]
             ),
             FedErrorReason.INSUFFICIENT_ANOVA_LEVELS,
@@ -98,7 +96,7 @@ def test_reason_determines_application_exception():
             id="anova_levels",
         ),
         pytest.param(
-            lambda: FederatedAnovaOneWay(DummyAggClient()).fit(
+            lambda: AnovaOneWay(DummyAggClient()).fit(
                 groups=[np.arange(3), np.array([])], categories=["A", "B"]
             ),
             FedErrorReason.INSUFFICIENT_ANOVA_LEVELS,
@@ -107,7 +105,7 @@ def test_reason_determines_application_exception():
             id="anova_levels_after_aggregation",
         ),
         pytest.param(
-            lambda: FederatedAnovaOneWay(DummyAggClient()).fit(
+            lambda: AnovaOneWay(DummyAggClient()).fit(
                 groups=[np.array([1]), np.array([2])], categories=["A", "B"]
             ),
             FedErrorReason.INSUFFICIENT_OBSERVATIONS,
@@ -116,7 +114,7 @@ def test_reason_determines_application_exception():
             id="anova_samples",
         ),
         pytest.param(
-            lambda: FederatedPCA(DummyAggClient()).fit(np.array([[1.0, 2.0]])),
+            lambda: PCA(DummyAggClient()).fit(np.array([[1.0, 2.0]])),
             FedErrorReason.INSUFFICIENT_OBSERVATIONS,
             "There are too few usable observations for this analysis. "
             "Adjust the filters or select additional data.",
@@ -135,9 +133,9 @@ def test_reason_determines_application_exception():
             id="empty_contingency_table",
         ),
         pytest.param(
-            lambda: FederatedBinnedMannWhitneyUTest(
-                NumpyAggregator(DummyAggClient())
-            ).compute(np.ones(3), np.ones(3)),
+            lambda: BinnedMannWhitneyUTest(NumpyAggregator(DummyAggClient())).compute(
+                np.ones(3), np.ones(3)
+            ),
             FedErrorReason.ZERO_RANK_VARIATION,
             "The Mann–Whitney U test could not estimate enough variation in the ranks "
             "to calculate a p-value. Check that the selected values vary.",
@@ -315,7 +313,7 @@ def test_diagnostic_details_preserve_counts_and_message():
 
 def test_logistic_sample_count_message_passes_through():
     with pytest.raises(FedError) as exc_info:
-        FederatedLogisticRegression._handle_logreg_errors(nobs=2, p=2, y_sum=1)
+        LogisticRegression._handle_logreg_errors(nobs=2, p=2, y_sum=1)
 
     assert exc_info.value.reason is FedErrorReason.INSUFFICIENT_SAMPLE_COUNT
     assert translate_fedloom_error(exc_info.value).message == (

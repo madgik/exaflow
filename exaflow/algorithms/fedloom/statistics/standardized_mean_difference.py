@@ -9,7 +9,7 @@ from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedObservationError
 from exaflow.algorithms.fedloom.exceptions import FedTypeError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
-from exaflow.algorithms.fedloom.sql import FederatedSQL
+from exaflow.algorithms.fedloom.sql import SQL
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
@@ -33,7 +33,7 @@ _MEAN_COLUMN = "__smd_mean"
 _VARIANCE_COLUMN = "__smd_variance"
 
 
-class FederatedStandardizedMeanDifference:
+class StandardizedMeanDifference:
     """Compute Cohen's d from aggregated sufficient statistics."""
 
     def __init__(self, agg_client):
@@ -78,7 +78,7 @@ class FederatedStandardizedMeanDifference:
             return self._sample_variance(values, count, mean)
 
         statistics = (
-            FederatedSQL(data, self.aggregator)
+            SQL(data, self.aggregator)
             .group_by(group_var)
             .aggregate(_COUNT_COLUMN, self.aggregator.global_count, value_var)
             .aggregate(_MEAN_COLUMN, self.aggregator.global_avg, value_var)

@@ -10,14 +10,14 @@ import pandas as pd
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedTransformer
+from exaflow.algorithms.fedloom.utils.interfaces import Transformer
 from exaflow.algorithms.fedloom.validation import as_scalar
 from exaflow.algorithms.fedloom.validation import check_category_order
 from exaflow.algorithms.fedloom.validation import check_choice
 from exaflow.algorithms.fedloom.validation import check_dataframe
 
 
-class FederatedOrdinalEncoder(FederatedTransformer):
+class OrdinalEncoder(Transformer):
     """
     Ordinal encoder for federated categorical features that enforces a fixed
     category ordering from metadata.

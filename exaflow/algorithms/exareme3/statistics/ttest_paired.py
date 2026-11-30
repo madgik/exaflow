@@ -3,7 +3,9 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.statistics.ttest_paired import FederatedTTestPaired
+from exaflow.algorithms.fedloom.statistics.ttest_paired import (
+    TTestPaired as FedloomTTestPaired,
+)
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
@@ -121,7 +123,7 @@ def local_step(agg_client, data, x_var, y_var, alpha, alternative):
     sample_x = data[x_var].to_numpy(dtype=float, copy=False)
     sample_y = data[y_var].to_numpy(dtype=float, copy=False)
 
-    ttest = FederatedTTestPaired(aggregator=NumpyAggregator(agg_client))
+    ttest = FedloomTTestPaired(aggregator=NumpyAggregator(agg_client))
     return ttest.compute(
         sample_x=sample_x,
         sample_y=sample_y,

@@ -8,7 +8,7 @@ confidence interval, standard error, and Cohen's d for the paired differences.
 
 ## Library interface
 
-`FederatedTTestPaired(aggregator).compute(sample_x=..., sample_y=..., alpha=..., alternative=...)` requires aligned paired numerical arrays. The result dictionary contains the t statistic, degrees of freedom, p-value, mean paired difference, standard error, confidence bounds, and Cohen's d. `alternative` is `two-sided`, `greater`, or `less`.
+`TTestPaired(aggregator).compute(sample_x=..., sample_y=..., alpha=..., alternative=...)` requires aligned paired numerical arrays. The result dictionary contains the t statistic, degrees of freedom, p-value, mean paired difference, standard error, confidence bounds, and Cohen's d. `alternative` is `two-sided`, `greater`, or `less`.
 
 ## Statistical method
 

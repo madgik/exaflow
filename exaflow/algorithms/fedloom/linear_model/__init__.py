@@ -1,11 +1,11 @@
-from .cox_regression_classical import FederatedClassicalCoxRegression
-from .cox_regression_stacked import FederatedStackedCoxRegression
-from .logistic_regression import FederatedLogisticRegression
-from .ols import FederatedOLS
+from .cox_regression_classical import ClassicalCoxRegression
+from .cox_regression_stacked import StackedCoxRegression
+from .logistic_regression import LogisticRegression
+from .ols import OLS
 
 __all__ = [
-    "FederatedClassicalCoxRegression",
-    "FederatedLogisticRegression",
-    "FederatedOLS",
-    "FederatedStackedCoxRegression",
+    "ClassicalCoxRegression",
+    "LogisticRegression",
+    "OLS",
+    "StackedCoxRegression",
 ]

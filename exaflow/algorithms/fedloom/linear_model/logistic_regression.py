@@ -10,8 +10,8 @@ from scipy.special import xlogy
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
 from exaflow.algorithms.fedloom.validation import BOOLEAN_RULE
 from exaflow.algorithms.fedloom.validation import ArrayPolicy
 from exaflow.algorithms.fedloom.validation import as_numeric_array
@@ -30,7 +30,7 @@ NO_INTERCEPT_FEATURE_POLICY = ArrayPolicy(dimensions=(0, 1, 2))
 TARGET_POLICY = ArrayPolicy(dimensions=(2,))
 
 
-class FederatedLogisticRegressionResults(FederatedEstimatorResults):
+class LogisticRegressionResults(EstimatorResults):
     """Container for fitted federated logistic regression statistics."""
 
     nobs: int
@@ -82,7 +82,7 @@ class FederatedLogisticRegressionResults(FederatedEstimatorResults):
             return np.zeros((X.shape[0],), dtype=float)
         X = check_array(X, policy=FEATURE_POLICY, input_name="Prediction features")
         if self.fit_intercept:
-            X = FederatedLogisticRegression._add_intercept(X)
+            X = LogisticRegression._add_intercept(X)
         check_feature_schema(X, n_features=self.params.size)
         logits = X @ self.params.reshape(-1, 1)
         return expit(logits).reshape(-1)
@@ -107,7 +107,7 @@ class FederatedLogisticRegressionResults(FederatedEstimatorResults):
         }
 
 
-class FederatedLogisticRegression(FederatedEstimator):
+class LogisticRegression(Estimator):
     """Federated logistic regression with statsmodels-like results."""
 
     _parameter_constraints = MappingProxyType(
@@ -118,7 +118,7 @@ class FederatedLogisticRegression(FederatedEstimator):
 
     def __init__(self, *, fit_intercept: bool = True) -> None:
         self.fit_intercept = fit_intercept
-        self.results: FederatedLogisticRegressionResults | None = None
+        self.results: LogisticRegressionResults | None = None
         self.params = np.array([], dtype=float)
         self.hessian_inverse = np.zeros((0, 0), dtype=float)
         self.ll = float("nan")
@@ -131,7 +131,7 @@ class FederatedLogisticRegression(FederatedEstimator):
         y: np.ndarray,
         *,
         agg_client: AggregationClient,
-    ) -> FederatedLogisticRegressionResults:
+    ) -> LogisticRegressionResults:
         X, y = self._validate_fit_inputs(X, y)
         stats_dict = self._collect_stats(X, y, agg_client)
         coefficients = np.asarray(stats_dict["coefficients"], dtype=float)
@@ -149,7 +149,7 @@ class FederatedLogisticRegression(FederatedEstimator):
             alpha=ALPHA,
         )
 
-        results = FederatedLogisticRegressionResults(
+        results = LogisticRegressionResults(
             params=summary["coefficients"],
             hessian_inverse=hessian_inverse,
             ll=summary["ll"],

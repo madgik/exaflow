@@ -9,11 +9,11 @@ import numpy as np
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
-    FederatedLogisticRegression,
+    LogisticRegression,
 )
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
 from exaflow.algorithms.fedloom.validation import ArrayPolicy
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import check_array
@@ -52,7 +52,7 @@ def _grouped_last_indices(size: int, n_groups: int) -> np.ndarray:
 
 
 @dataclass(frozen=True)
-class FederatedStackedCoxRegressionResults(FederatedEstimatorResults):
+class StackedCoxRegressionResults(EstimatorResults):
     params: np.ndarray
     hazard_ratios: np.ndarray
     std_err: np.ndarray
@@ -118,7 +118,7 @@ class FederatedStackedCoxRegressionResults(FederatedEstimatorResults):
         }
 
 
-class FederatedStackedCoxRegression(FederatedEstimator):
+class StackedCoxRegression(Estimator):
     """
     Cox-like survival model fitted via survival stacking and federated logistic
     regression.
@@ -144,7 +144,7 @@ class FederatedStackedCoxRegression(FederatedEstimator):
         )
         self.time_grid_strategy = time_grid_strategy
         self.n_time_bins = int(n_time_bins)
-        self.results: FederatedStackedCoxRegressionResults | None = None
+        self.results: StackedCoxRegressionResults | None = None
 
     def fit(
         self,
@@ -153,7 +153,7 @@ class FederatedStackedCoxRegression(FederatedEstimator):
         *,
         agg_client: AggregationClient,
         feature_names: Sequence[str] | None = None,
-    ) -> FederatedStackedCoxRegressionResults:
+    ) -> StackedCoxRegressionResults:
         check_choice(
             self.time_grid_strategy,
             ALLOWED_TIME_GRID_STRATEGIES,
@@ -206,7 +206,7 @@ class FederatedStackedCoxRegression(FederatedEstimator):
             ).reshape(-1)[0]
         )
 
-        logit = FederatedLogisticRegression(fit_intercept=False)
+        logit = LogisticRegression(fit_intercept=False)
         logit_results = logit.fit(
             stacked_X,
             stacked_y.astype(float),
@@ -226,7 +226,7 @@ class FederatedStackedCoxRegression(FederatedEstimator):
         hr_lower_ci = _safe_exp(lower_ci)
         hr_upper_ci = _safe_exp(upper_ci)
 
-        results = FederatedStackedCoxRegressionResults(
+        results = StackedCoxRegressionResults(
             params=coefficients,
             hazard_ratios=hazard_ratios,
             std_err=std_err,

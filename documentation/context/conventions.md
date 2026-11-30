@@ -150,7 +150,7 @@ reason's translation and HTTP 461, because it can skip a worker. Neither visible
 analysis category skips workers or turns a failed analysis into a warning result.
 
 Translation is handled by the shared worker UDF service and controller strategy.
-They catch `FedError` and use `raise translate_federated_error(exc) from exc`,
+They catch `FedError` and use `raise translate_fedloom_error(exc) from exc`,
 preserving cleanup. Algorithm wrappers generally should not add their own
 translation catches. Application exceptions live in `worker_communication`.
 Worker gRPC carries `BadUserInput` as `INVALID_ARGUMENT`, `InsufficientDataError`

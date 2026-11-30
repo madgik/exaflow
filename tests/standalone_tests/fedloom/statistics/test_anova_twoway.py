@@ -4,7 +4,7 @@ import pytest
 import statsmodels.api as sm
 from statsmodels.formula.api import ols
 
-from exaflow.algorithms.fedloom.statistics.anova_twoway import FederatedAnovaTwoWay
+from exaflow.algorithms.fedloom.statistics.anova_twoway import AnovaTwoWay
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     FederatedAlgorithmTest,
 )
@@ -1082,7 +1082,7 @@ class TestFederatedAnovaTwoWay(FederatedAlgorithmTest):
         return aov
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        model = FederatedAnovaTwoWay(agg_client=agg_client, sstype=kwargs["sstype"])
+        model = AnovaTwoWay(agg_client=agg_client, sstype=kwargs["sstype"])
         model.fit(
             data=X,
             y="y",

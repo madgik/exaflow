@@ -6,7 +6,7 @@ from sklearn.metrics import mean_absolute_error
 from sklearn.metrics import mean_squared_error
 from sklearn.metrics import r2_score
 
-from exaflow.algorithms.fedloom.model_selection import FederatedRegressionScorer
+from exaflow.algorithms.fedloom.model_selection import RegressionScorer
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     _simulate_federated_execution,
 )
@@ -20,7 +20,7 @@ def score(y, predictions, *, n_workers=1, p=1, n_train=20):
     def worker(worker_id, agg_client):
         idx = indices[worker_id]
         results = SimpleNamespace(predict=lambda X: predictions[idx])
-        return FederatedRegressionScorer().score(
+        return RegressionScorer().score(
             results,
             np.empty((len(idx), p)),
             y[idx],

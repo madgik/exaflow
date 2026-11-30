@@ -7,7 +7,7 @@ each feature as Gaussian within each class.
 
 ## Library interface
 
-`FederatedGaussianNB(x_vars=..., labels=..., var_smoothing=1e-9).fit(X, y, *, agg_client)` takes numerical features and aligned class labels. The result exposes `theta`, `var`, `class_count`, `class_prior`, `nobs`, and prediction methods. Variance smoothing is configurable at the library level.
+`GaussianNB(x_vars=..., labels=..., var_smoothing=1e-9).fit(X, y, *, agg_client)` takes numerical features and aligned class labels. The result exposes `theta`, `var`, `class_count`, `class_prior`, `nobs`, and prediction methods. Variance smoothing is configurable at the library level.
 
 ## Statistical method
 

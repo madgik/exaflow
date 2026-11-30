@@ -11,10 +11,10 @@ from exaflow.algorithms.exareme3.linear_model.cox_regression_stacked import (
 )
 from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.fedloom.linear_model.cox_regression_stacked import (
-    FederatedStackedCoxRegression,
+    StackedCoxRegression,
 )
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
-    FederatedLogisticRegression,
+    LogisticRegression,
 )
 from tests.standalone_tests.fedloom.linear_model._cox_case_utils import CASE_MATRIX
 from tests.standalone_tests.fedloom.linear_model._cox_case_utils import CoxCase
@@ -37,7 +37,7 @@ def _fit_centralized_stacking(
     events: np.ndarray,
 ) -> dict:
     t0 = perf_counter()
-    max_time_bins = FederatedStackedCoxRegression._recommended_max_time_bins(
+    max_time_bins = StackedCoxRegression._recommended_max_time_bins(
         n_events=int(events.sum()),
         n_covariates=X.shape[1],
     )
@@ -47,7 +47,7 @@ def _fit_centralized_stacking(
         max_time_bins=max_time_bins,
     )
     if np.isclose(event_times[0], 0.0):
-        stacked_X, stacked_y = FederatedStackedCoxRegression.stack(
+        stacked_X, stacked_y = StackedCoxRegression.stack(
             X=X,
             times=times,
             events=events,
@@ -60,7 +60,7 @@ def _fit_centralized_stacking(
             events=events,
             event_times=event_times,
         )
-    fit = FederatedLogisticRegression(fit_intercept=False).fit(
+    fit = LogisticRegression(fit_intercept=False).fit(
         stacked_X,
         stacked_y.astype(float),
         agg_client=DummyAggClient(),
@@ -193,7 +193,7 @@ class TestFederatedStackedCoxRegression(FederatedAlgorithmTest):
         y = np.asarray(y, dtype=float)
         times = y[:, 0]
         events = y[:, 1]
-        model = FederatedStackedCoxRegression(time_grid_strategy="distinct_event_times")
+        model = StackedCoxRegression(time_grid_strategy="distinct_event_times")
         t0 = perf_counter()
         y_survival = np.column_stack([times, events])
         results = model.fit(X, y_survival, agg_client=agg_client)
@@ -411,7 +411,7 @@ def test_distinct_event_time_stacking_skips_pre_event_interval():
     events = np.array([1.0, 0.0, 1.0], dtype=float)
     event_times = np.array([2.0, 5.0], dtype=float)
 
-    stacked_X, stacked_y = FederatedStackedCoxRegression.stack(
+    stacked_X, stacked_y = StackedCoxRegression.stack(
         X=X,
         times=times,
         events=events,
@@ -428,7 +428,7 @@ def test_distinct_event_time_stacking_accepts_global_times_not_seen_locally():
     events = np.array([1.0, 0.0, 0.0], dtype=float)
     event_times = np.array([2.0, 3.0], dtype=float)
 
-    stacked_X, stacked_y = FederatedStackedCoxRegression.stack(
+    stacked_X, stacked_y = StackedCoxRegression.stack(
         X=X,
         times=times,
         events=events,
@@ -445,7 +445,7 @@ def test_distinct_event_time_stacking_accepts_global_times_beyond_local_max():
     events = np.array([1.0, 0.0, 0.0], dtype=float)
     event_times = np.array([2.0, 6.0], dtype=float)
 
-    stacked_X, stacked_y = FederatedStackedCoxRegression.stack(
+    stacked_X, stacked_y = StackedCoxRegression.stack(
         X=X,
         times=times,
         events=events,
@@ -466,7 +466,7 @@ def test_stacked_cox_allows_worker_with_only_censored_rows():
     outputs = _simulate_federated_execution(
         2,
         lambda worker_id, agg_client: (
-            FederatedStackedCoxRegression(time_grid_strategy="distinct_event_times")
+            StackedCoxRegression(time_grid_strategy="distinct_event_times")
             .fit(
                 X_worker0 if worker_id == 0 else X_worker1,
                 y_worker0 if worker_id == 0 else y_worker1,
@@ -490,7 +490,7 @@ def test_stacked_cox_rejects_when_global_events_are_zero():
     with pytest.raises(FedError, match="observed event"):
         _simulate_federated_execution(
             2,
-            lambda worker_id, agg_client: FederatedStackedCoxRegression(
+            lambda worker_id, agg_client: StackedCoxRegression(
                 time_grid_strategy="distinct_event_times"
             ).fit(
                 X[:2] if worker_id == 0 else X[2:],
@@ -506,7 +506,7 @@ def test_stacked_cox_rejects_zero_covariates_after_encoding():
     y = np.array([[2.0, 1.0], [5.0, 0.0], [7.0, 1.0], [8.0, 0.0]], dtype=float)
 
     with pytest.raises(FedError, match="at least one covariate"):
-        FederatedStackedCoxRegression(time_grid_strategy="distinct_event_times").fit(
+        StackedCoxRegression(time_grid_strategy="distinct_event_times").fit(
             X,
             y,
             agg_client=DummyAggClient(),

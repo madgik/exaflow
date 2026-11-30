@@ -4,7 +4,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.statistics.ttest_onesample import (
-    FederatedTTestOneSample,
+    TTestOneSample as FedloomTTestOneSample,
 )
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
@@ -130,7 +130,7 @@ class TTestOneSample(Algorithm):
 def local_step(agg_client, data, y_var, alpha, alternative, mu):
     sample = data[y_var].to_numpy(dtype=float, copy=False)
 
-    ttest = FederatedTTestOneSample(aggregator=NumpyAggregator(agg_client))
+    ttest = FedloomTTestOneSample(aggregator=NumpyAggregator(agg_client))
     return ttest.compute(
         sample=sample,
         mu=mu,

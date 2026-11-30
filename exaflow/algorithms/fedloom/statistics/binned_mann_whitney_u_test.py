@@ -18,7 +18,7 @@ from exaflow.algorithms.fedloom.validation import check_scalar
 from exaflow.algorithms.fedloom.validation import validate_parameters
 
 
-class FederatedBinnedMannWhitneyUTest:
+class BinnedMannWhitneyUTest:
     """
     Federated histogram-based Mann-Whitney U test.
 

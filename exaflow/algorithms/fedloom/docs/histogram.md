@@ -8,7 +8,7 @@ Numerical and categorical histogram primitives aggregate aligned local counts. A
 
 `SimpleHistogram(aggregator).compute(x, num_bins, *, bounds=None)` and `WilkinsonHistogram(aggregator).compute(x, num_bins, *, min_step=0.0)` return `(counts, edges)`. `CategoricalHistogram(aggregator).compute(x)` returns aligned counts and labels. These primitives use `NumpyAggregator`.
 
-`FederatedGroupedHistogram(agg_client).histogram(data=..., y_var=..., x_vars=..., metadata=..., bins=20, histogram_type="wilkinson", is_integer=False, min_row_count=...)` returns `HistogramResult(bins, counts, grouped)`. The grouped facade takes caller-supplied column metadata and a suppression threshold. Its default strategy is Wilkinson.
+`GroupedHistogram(agg_client).histogram(data=..., y_var=..., x_vars=..., metadata=..., bins=20, histogram_type="wilkinson", is_integer=False, min_row_count=...)` returns `HistogramResult(bins, counts, grouped)`. The grouped facade takes caller-supplied column metadata and a suppression threshold. Its default strategy is Wilkinson.
 
 ## Statistical method
 
@@ -70,7 +70,7 @@ Return bins, base counts, and grouped counts.
   the requested value is treated as a hint for selecting readable boundaries.
 - Category and group metadata enumerations preserve their declared order.
 - Counts lower than the minimum row-count threshold are returned as `null`.
-- The primitives return exact aggregate counts for their chosen bins. Suppression belongs to `FederatedGroupedHistogram` and uses its explicit `min_row_count` argument.
+- The primitives return exact aggregate counts for their chosen bins. Suppression belongs to `GroupedHistogram` and uses its explicit `min_row_count` argument.
 
 ## Reference comparison
 

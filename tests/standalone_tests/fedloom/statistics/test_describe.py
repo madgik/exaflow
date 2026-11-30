@@ -7,7 +7,7 @@ from statsmodels.stats.weightstats import DescrStatsW
 
 from exaflow.algorithms.exareme3.statistics.describe import local_step
 from exaflow.algorithms.fedloom.statistics.descriptive_stats import (
-    FederatedDescriptiveStatistics,
+    DescriptiveStatistics,
 )
 from tests.standalone_tests.fedloom.utils import FederatedAlgorithmTest
 from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
@@ -37,7 +37,7 @@ def test_exareme3_describe_preserves_dataset_labels(monkeypatch):
 
 def test_global_quartiles_exclude_small_groups_with_matching_display_labels():
     client = SimulatedAggClient(worker_id=0, coordinator=AggregationCoordinator(1))
-    result = FederatedDescriptiveStatistics(agg_client=client).describe(
+    result = DescriptiveStatistics(agg_client=client).describe(
         data=pd.DataFrame({"cohort": [1, 1, "1"], "value": [5.0, 5.0, 1000.0]}),
         numerical_vars=["value"],
         nominal_vars=[],
@@ -378,9 +378,7 @@ class TestFederatedDescriptiveStatistics(FederatedAlgorithmTest):
             assert self._outputs_equal(baseline, _normalize(output))
 
     def compute_centralized_result(self, X, y, **kwargs):
-        describe = FederatedDescriptiveStatistics(
-            agg_client=kwargs["centralized_agg_client"]
-        )
+        describe = DescriptiveStatistics(agg_client=kwargs["centralized_agg_client"])
         mode = kwargs["mode"]
         describe_data = X if mode == "featurewise" else X.dropna()
         return describe.describe(
@@ -393,7 +391,7 @@ class TestFederatedDescriptiveStatistics(FederatedAlgorithmTest):
         )
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        describe = FederatedDescriptiveStatistics(agg_client=agg_client)
+        describe = DescriptiveStatistics(agg_client=agg_client)
         mode = kwargs["mode"]
         describe_data = X if mode == "featurewise" else X.dropna()
         return describe.describe(
@@ -561,7 +559,7 @@ def test_global_numerical_summary_with_all_missing_dataset():
         }
     )
     client = SimulatedAggClient(worker_id=0, coordinator=AggregationCoordinator(1))
-    result = FederatedDescriptiveStatistics(agg_client=client).describe(
+    result = DescriptiveStatistics(agg_client=client).describe(
         data=df,
         numerical_vars=["value"],
         nominal_vars=[],

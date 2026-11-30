@@ -6,12 +6,10 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
-from exaflow.algorithms.fedloom.linear_model.ols import FederatedOLS
-from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
+from exaflow.algorithms.fedloom.linear_model.ols import OLS
+from exaflow.algorithms.fedloom.pipeline import Pipeline
 
 
 class LinearRegressionResult(BaseModel):
@@ -191,14 +189,14 @@ def local_step(
     categorical_vars,
     numerical_vars,
 ):
-    transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), categorical_vars)],
+    transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), categorical_vars)],
         remainder="passthrough",
     )
-    pipeline = FederatedPipeline(
+    pipeline = Pipeline(
         [
             ("features", transformer),
-            ("model", FederatedOLS(fit_intercept=True)),
+            ("model", OLS(fit_intercept=True)),
         ]
     )
     y = data[y_var].to_numpy(dtype=float, copy=False)

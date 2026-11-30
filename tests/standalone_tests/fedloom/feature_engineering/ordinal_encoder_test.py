@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from exaflow.algorithms.fedloom.feature_engineering.ordinal_encoder import (
-    FederatedOrdinalEncoder,
+    OrdinalEncoder,
 )
 
 
@@ -16,7 +16,7 @@ def test_ordinal_encoder_strict_unknown_raises():
     data = pd.DataFrame({"sex": np.array(["M", "F"], dtype=object)})
     categories = {"sex": ["F", "M"]}
 
-    encoder = FederatedOrdinalEncoder(
+    encoder = OrdinalEncoder(
         categories=categories,
         handle_unknown="error",
     )
@@ -39,7 +39,7 @@ def test_ordinal_encoder_unknown_maps_to_default():
     data = pd.DataFrame({"sex": np.array(["M", "F"], dtype=object)})
     categories = {"sex": ["F", "M"]}
 
-    encoder = FederatedOrdinalEncoder(
+    encoder = OrdinalEncoder(
         categories=categories,
         handle_unknown="ignore",
         unknown_value=-1,
@@ -62,7 +62,7 @@ def test_ordinal_encoder_missing_column_uses_unknown_value():
     data = pd.DataFrame({"sex": np.array(["M", "F"], dtype=object)})
     categories = {"sex": ["F", "M"]}
 
-    encoder = FederatedOrdinalEncoder(categories=categories)
+    encoder = OrdinalEncoder(categories=categories)
     encoder.fit(
         agg_client=DummyAggClient(),
         data=data,

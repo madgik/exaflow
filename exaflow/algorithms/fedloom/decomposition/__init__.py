@@ -1,3 +1,3 @@
-from .pca import FederatedPCA
+from .pca import PCA
 
-__all__ = ["FederatedPCA"]
+__all__ = ["PCA"]

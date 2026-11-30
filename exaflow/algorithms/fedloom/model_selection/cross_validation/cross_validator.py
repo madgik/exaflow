@@ -7,22 +7,22 @@ from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedTypeError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedScorer
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedSplitter
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import Scorer
+from exaflow.algorithms.fedloom.utils.interfaces import Splitter
 from exaflow.algorithms.fedloom.validation import check_consistent_length
 from exaflow.algorithms.fedloom.validation import check_dataframe
 
 
-class FederatedCrossValidator:
+class CrossValidator:
     """Meta-estimator that runs federated cross-validation."""
 
     def __init__(
         self,
         *,
-        estimator: FederatedEstimator,
-        splitter: FederatedSplitter,
-        scorer: FederatedScorer,
+        estimator: Estimator,
+        splitter: Splitter,
+        scorer: Scorer,
     ) -> None:
         self.estimator = estimator
         self.splitter = splitter

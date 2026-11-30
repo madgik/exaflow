@@ -14,7 +14,7 @@ from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.cluster.kmeans import INIT_MULTI_START_RANDOM_RANGE
 from exaflow.algorithms.fedloom.cluster.kmeans import INIT_RANDOM_RANGE
-from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeans
+from exaflow.algorithms.fedloom.cluster.kmeans import KMeans as FedloomKMeans
 
 K_SELECTION_MANUAL = "manual"
 K_SELECTION_ELBOW = "elbow"
@@ -357,7 +357,7 @@ def local_step(
         data=X,
     )
     if k_selection == K_SELECTION_MANUAL:
-        model = FederatedKMeans(
+        model = FedloomKMeans(
             n_clusters=n_clusters,
             init_method=init_method,
             n_init=n_init,
@@ -367,7 +367,7 @@ def local_step(
         ).fit(X, agg_client=agg_client, feature_names=variables)
         elbow = None
     elif k_selection == K_SELECTION_ELBOW:
-        selection = FederatedKMeans.select_k(
+        selection = FedloomKMeans.select_k(
             X,
             k_min=k_min,
             k_max=k_max,

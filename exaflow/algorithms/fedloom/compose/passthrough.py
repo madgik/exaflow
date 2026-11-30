@@ -7,12 +7,12 @@ import numpy as np
 import pandas as pd
 
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedTransformer
+from exaflow.algorithms.fedloom.utils.interfaces import Transformer
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import check_dataframe
 
 
-class FederatedPassthrough(FederatedTransformer):
+class Passthrough(Transformer):
     """Pass-through transformer for selected columns."""
 
     def fit(

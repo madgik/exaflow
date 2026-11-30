@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom import FederatedDescriptiveStatistics
+from exaflow.algorithms.fedloom import DescriptiveStatistics
 
 
 class PearsonResult(BaseModel):
@@ -130,7 +130,7 @@ def _format_result_matrices(
 
 @exareme3_udf(with_aggregation_server=True)
 def local_step(agg_client, data, y_vars, x_vars, alpha):
-    stats = FederatedDescriptiveStatistics(agg_client=agg_client)
+    stats = DescriptiveStatistics(agg_client=agg_client)
     corrcoef = stats.corrcoef(
         data=data,
         x_vars=x_vars,

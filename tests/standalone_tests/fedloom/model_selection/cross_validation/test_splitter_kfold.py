@@ -3,12 +3,12 @@ import pytest
 
 from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.fedloom.model_selection.cross_validation.splitter_kfold import (
-    FederatedKFoldSplitter,
+    KFoldSplitter,
 )
 
 
 def test_kfold_splitter_zero_rows_raises():
-    splitter = FederatedKFoldSplitter(n_splits=2)
+    splitter = KFoldSplitter(n_splits=2)
     X = np.empty((0, 2), dtype=float)
     y = np.empty((0,), dtype=float)
 

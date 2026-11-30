@@ -2,7 +2,7 @@
 
 Implementation: [model_selection/cross_validation/cross_validator.py](../model_selection/cross_validation/cross_validator.py).
 
-`FederatedCrossValidator(estimator=..., splitter=..., scorer=...).evaluate(X, y, *, data=None, categorical_vars=None, numerical_vars=None, agg_client=...)`
+`CrossValidator(estimator=..., splitter=..., scorer=...).evaluate(X, y, *, data=None, categorical_vars=None, numerical_vars=None, agg_client=...)`
 coordinates fitting and scoring. It returns a dictionary of per-fold metric
 lists, including global training `n_obs`; it does not summarize or serialize
 those lists for a consuming application.

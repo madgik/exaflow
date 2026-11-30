@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from exaflow.algorithms.fedloom.cluster.kmeans import INIT_MULTI_START_RANDOM_RANGE
-from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeans
-from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeansResults
+from exaflow.algorithms.fedloom.cluster.kmeans import KMeans
+from exaflow.algorithms.fedloom.cluster.kmeans import KMeansResults
 from exaflow.algorithms.fedloom.cluster.kmeans import assign_clusters
 from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
@@ -82,9 +82,7 @@ TEST_CASES = [
 
 class TestFederatedKMeans(FederatedAlgorithmTest):
     def _outputs_equal(self, left, right):
-        if isinstance(left, FederatedKMeansResults) and isinstance(
-            right, FederatedKMeansResults
-        ):
+        if isinstance(left, KMeansResults) and isinstance(right, KMeansResults):
             left_vars = {
                 key: value for key, value in vars(left).items() if key != "labels_"
             }
@@ -98,7 +96,7 @@ class TestFederatedKMeans(FederatedAlgorithmTest):
         n_clusters = kwargs["n_clusters"]
         random_state = kwargs["random_state"]
         agg_client = kwargs["centralized_agg_client"]
-        model = FederatedKMeans(
+        model = KMeans(
             n_clusters=n_clusters,
             random_state=random_state,
         )
@@ -107,7 +105,7 @@ class TestFederatedKMeans(FederatedAlgorithmTest):
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
         n_clusters = kwargs["n_clusters"]
         random_state = kwargs["random_state"]
-        model = FederatedKMeans(
+        model = KMeans(
             n_clusters=n_clusters,
             random_state=random_state,
         )
@@ -205,7 +203,7 @@ def test_kmeans_exposes_internal_fit_state_for_reporting_and_preprocessing():
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
 
-    result = FederatedKMeans(
+    result = KMeans(
         n_clusters=2,
         random_state=3,
         maxiter=100,
@@ -232,7 +230,7 @@ def test_kmeans_exposes_internal_fit_state_for_reporting_and_preprocessing():
 
 def test_kmeans_final_statistics_match_returned_centers_when_not_converged():
     X = np.random.RandomState(1).uniform(0, 10, (12, 1))
-    model = FederatedKMeans(
+    model = KMeans(
         n_clusters=3,
         maxiter=1,
         tol=0,
@@ -272,7 +270,7 @@ def test_kmeans_tracks_empty_clusters_without_exposing_fake_count():
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
 
-    model = FederatedKMeans(
+    model = KMeans(
         n_clusters=4,
         random_state=6,
         maxiter=10,
@@ -286,7 +284,7 @@ def test_kmeans_tracks_empty_clusters_without_exposing_fake_count():
 
 def test_empty_kmeans_results_predict_no_labels():
     agg_client = _agg_client()
-    result = FederatedKMeans(n_clusters=2).fit(
+    result = KMeans(n_clusters=2).fit(
         np.empty((0, 2)),
         agg_client=agg_client,
     )
@@ -307,7 +305,7 @@ def test_kmeans_final_counts_match_final_labels_after_last_iteration():
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
 
-    model = FederatedKMeans(
+    model = KMeans(
         n_clusters=3,
         random_state=12,
         maxiter=1,
@@ -329,7 +327,7 @@ def test_kmeans_fit_returns_results_with_local_labels():
     X = np.array([[0.0], [0.1], [5.0], [5.1]])
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-    result = FederatedKMeans(
+    result = KMeans(
         n_clusters=2,
         random_state=5,
     ).fit(X, agg_client=agg_client)
@@ -353,7 +351,7 @@ def test_kmeans_rejects_non_finite_values():
     X = np.array([[0.0, 1.0], [np.nan, 2.0]])
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-    model = FederatedKMeans(
+    model = KMeans(
         n_clusters=2,
         random_state=5,
     )
@@ -396,7 +394,7 @@ def test_kmeans_coordinates_non_finite_validation_across_workers():
             coordinator=coordinator,
         )
         with pytest.raises(FedError, match="requires finite numerical values"):
-            FederatedKMeans(
+            KMeans(
                 n_clusters=2,
                 random_state=5,
             ).fit(partitions[worker_id], agg_client=agg_client)
@@ -419,7 +417,7 @@ def test_kmeans_coordinates_non_finite_validation_across_workers():
 def test_kmeans_rejects_invalid_hyperparameters(params, error):
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-    model = FederatedKMeans(**params)
+    model = KMeans(**params)
 
     with pytest.raises(FedError, match=error):
         model.fit(np.array([[0.0], [1.0]]), agg_client=agg_client)
@@ -439,7 +437,7 @@ def test_kmeans_multi_start_keeps_lowest_inertia_initialization():
     for init_idx in range(n_init):
         coordinator = AggregationCoordinator(n_workers=1)
         agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-        model = FederatedKMeans(
+        model = KMeans(
             n_clusters=3,
             random_state=random_state + init_idx,
             maxiter=100,
@@ -449,7 +447,7 @@ def test_kmeans_multi_start_keeps_lowest_inertia_initialization():
 
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-    multi_start = FederatedKMeans(
+    multi_start = KMeans(
         n_clusters=3,
         init_method=INIT_MULTI_START_RANDOM_RANGE,
         n_init=n_init,
@@ -486,7 +484,7 @@ def _agg_client():
 
 
 def _fit_replay_model(X, *, init_method="random_range", n_init=1, random_state=17):
-    return FederatedKMeans(
+    return KMeans(
         n_clusters=3,
         init_method=init_method,
         n_init=n_init,
@@ -528,7 +526,7 @@ def test_kmeans_multi_start_fit_is_replayable_with_stable_cluster_ids():
 
 
 def test_kmeans_random_state_uses_incremented_seed_for_each_start():
-    model = FederatedKMeans(
+    model = KMeans(
         n_clusters=3,
         init_method=INIT_MULTI_START_RANDOM_RANGE,
         n_init=3,
@@ -554,7 +552,7 @@ def test_kmeans_random_state_uses_incremented_seed_for_each_start():
 
 def test_kmeans_elbow_result_can_be_replayed_manually():
     X = _replay_data()
-    selection = FederatedKMeans.select_k(
+    selection = KMeans.select_k(
         X,
         k_min=2,
         k_max=4,
@@ -566,7 +564,7 @@ def test_kmeans_elbow_result_can_be_replayed_manually():
         maxiter=100,
         feature_names=["x", "y"],
     )
-    replay = FederatedKMeans(
+    replay = KMeans(
         n_clusters=selection.selected_k,
         init_method=INIT_MULTI_START_RANDOM_RANGE,
         n_init=3,

@@ -1,13 +1,13 @@
-from .cross_validator import FederatedCrossValidator
-from .scorer_classification import FederatedClassificationScorer
-from .scorer_multiclass import FederatedMulticlassClassificationScorer
-from .scorer_regression import FederatedRegressionScorer
-from .splitter_kfold import FederatedKFoldSplitter
+from .cross_validator import CrossValidator
+from .scorer_classification import ClassificationScorer
+from .scorer_multiclass import MulticlassClassificationScorer
+from .scorer_regression import RegressionScorer
+from .splitter_kfold import KFoldSplitter
 
 __all__ = [
-    "FederatedCrossValidator",
-    "FederatedRegressionScorer",
-    "FederatedClassificationScorer",
-    "FederatedMulticlassClassificationScorer",
-    "FederatedKFoldSplitter",
+    "CrossValidator",
+    "RegressionScorer",
+    "ClassificationScorer",
+    "MulticlassClassificationScorer",
+    "KFoldSplitter",
 ]

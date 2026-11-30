@@ -4,7 +4,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.statistics.standardized_mean_difference import (
-    FederatedStandardizedMeanDifference,
+    StandardizedMeanDifference as FedloomStandardizedMeanDifference,
 )
 from exaflow.worker_communication import InsufficientDataError
 
@@ -88,7 +88,7 @@ class StandardizedMeanDifference(Algorithm):
 def local_step(agg_client, data, group_var, value_var):
     from exaflow.worker import config as worker_config
 
-    estimator = FederatedStandardizedMeanDifference(agg_client=agg_client)
+    estimator = FedloomStandardizedMeanDifference(agg_client=agg_client)
     result = estimator.pairwise_by_group(
         data=data,
         value_var=value_var,

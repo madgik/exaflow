@@ -8,7 +8,7 @@ requested variable pairs.
 
 ## Library interface
 
-`FederatedPearsonCorrelation(agg_client).corrcoef(data=..., x_vars=..., y_vars=..., alpha=...)` returns `PearsonCorrelationResult(n_obs, correlations, p_values, ci_hi, ci_lo)`. Callers supply numerical columns, the two variable lists, and the significance level.
+`PearsonCorrelation(agg_client).corrcoef(data=..., x_vars=..., y_vars=..., alpha=...)` returns `PearsonCorrelationResult(n_obs, correlations, p_values, ci_hi, ci_lo)`. Callers supply numerical columns, the two variable lists, and the significance level.
 
 ## Statistical method
 

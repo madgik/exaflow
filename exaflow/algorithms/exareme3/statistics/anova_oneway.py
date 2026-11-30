@@ -7,7 +7,9 @@ from pydantic import BaseModel
 
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.statistics.anova_oneway import FederatedAnovaOneWay
+from exaflow.algorithms.fedloom.statistics.anova_oneway import (
+    AnovaOneWay as FedloomAnovaOneWay,
+)
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
@@ -161,7 +163,7 @@ def local_step(agg_client, data, x_var, y_var):
         mask = x_col == category
         groups.append(y_col[mask].to_numpy(dtype=float, copy=False))
 
-    model = FederatedAnovaOneWay(agg_client=agg_client)
+    model = FedloomAnovaOneWay(agg_client=agg_client)
     model.fit(groups=groups, categories=covar_enums)
 
     return {

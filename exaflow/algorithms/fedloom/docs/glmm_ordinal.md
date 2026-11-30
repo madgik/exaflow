@@ -2,7 +2,7 @@
 
 Implementation: [mixed_effects/glmm_ordinal.py](../mixed_effects/glmm_ordinal.py).
 
-`FederatedGLMMOrdinal(K=..., ...).fit(X, y, *, center_ids, agg_client)` fits
+`GLMMOrdinal(K=..., ...).fit(X, y, *, center_ids, agg_client)` fits
 ordered outcomes encoded as integers `0` through `K-1`. `K >= 2`, numerical
 features, aligned group ids, and a shared category order are required.
 
@@ -37,7 +37,7 @@ Compute observed information, fixed-effect inference, and diagnostics.
 
 ## Results and limitations
 
-`FederatedGLMMOrdinalResults` contains `theta`, fixed-effect `params`, `bse`,
+`GLMMOrdinalResults` contains `theta`, fixed-effect `params`, `bse`,
 `zvalues`, `pvalues`, confidence bounds, `cov_params`, `sigma_u2`,
 `cutpoints`, `ll_laplace`, `aic`, `bic`, `nobs`, `n_groups`, `converged`,
 `n_iter`, and `K`. `return_history=True` retains history. `predict_proba(X)`

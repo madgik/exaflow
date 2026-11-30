@@ -9,7 +9,7 @@ eigendecomposition of the aggregated covariance matrix.
 
 ## Library interface
 
-`FederatedPCA(agg_client, copy=False)` supports `fit(X)`, `transform(X)`, and `fit_transform(X)`. `copy` is keyword-only. `fit` returns the fitted estimator, whose `explained_variance_` and `components_` contain eigenvalues and eigenvectors; `mean_`, `scale_`, and `n_samples_seen_` retain fitting statistics used when transforming new observations.
+`PCA(agg_client, copy=False)` supports `fit(X)`, `transform(X)`, and `fit_transform(X)`. `copy` is keyword-only. `fit` returns the fitted estimator, whose `explained_variance_` and `components_` contain eigenvalues and eigenvectors; `mean_`, `scale_`, and `n_samples_seen_` retain fitting statistics used when transforming new observations.
 
 ## Statistical method
 

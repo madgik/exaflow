@@ -6,7 +6,7 @@ Per-group screening computes bounds and outlier counts without pooling observati
 
 ## Library interface
 
-`FederatedOutlierReport().report(data=..., rules=..., min_row_count=..., group_column=...)` returns per-group reports. `WinsorizationHelper.make_rules(strategies=..., tails=None, folds=None)` builds the rules; `compute_bounds(series, rule)` returns `OutlierBounds`, and `count_outliers(series, bounds)` returns lower/upper counts. Callers supply dataframe columns, the grouping column, strategies/folds, tail selection, and `min_row_count`. The helper returns bounds and counts; it does not apply clipping to the dataframe. Reports include per-variable/group bounds, tail counts, total counts, and percentages subject to suppression.
+`OutlierReport().report(data=..., rules=..., min_row_count=..., group_column=...)` returns per-group reports. `WinsorizationHelper.make_rules(strategies=..., tails=None, folds=None)` builds the rules; `compute_bounds(series, rule)` returns `OutlierBounds`, and `count_outliers(series, bounds)` returns lower/upper counts. Callers supply dataframe columns, the grouping column, strategies/folds, tail selection, and `min_row_count`. The helper returns bounds and counts; it does not apply clipping to the dataframe. Reports include per-variable/group bounds, tail counts, total counts, and percentages subject to suppression.
 
 ## Statistical method
 

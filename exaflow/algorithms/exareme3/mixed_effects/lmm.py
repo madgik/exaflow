@@ -9,11 +9,9 @@ from exaflow.algorithms.exareme3.mixed_effects.mixed_effects_common import (
 )
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
-from exaflow.algorithms.fedloom.mixed_effects import FederatedLMM
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
+from exaflow.algorithms.fedloom.mixed_effects import LMM as FedloomLMM
 
 
 class LMMResult(BaseModel):
@@ -179,8 +177,8 @@ def lmm_local_step(
     categorical_vars,
     numerical_vars,
 ):
-    transformer = FederatedColumnTransformer(
-        [("cat", FederatedOneHotEncoder(), categorical_vars)],
+    transformer = ColumnTransformer(
+        [("cat", OneHotEncoder(), categorical_vars)],
         remainder="passthrough",
     )
     transformer.fit(
@@ -196,7 +194,7 @@ def lmm_local_step(
         categorical_vars=categorical_vars,
         numerical_vars=numerical_vars,
     )
-    model = FederatedLMM(fit_intercept=True)
+    model = FedloomLMM(fit_intercept=True)
     results = model.fit(
         X,
         y,

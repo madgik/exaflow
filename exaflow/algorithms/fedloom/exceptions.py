@@ -42,7 +42,7 @@ class FedErrorReason(Enum):
         "CategoricalNB is not fitted yet.",
     )
     CATEGORICAL_PASSTHROUGH_UNSUPPORTED = error_reason(
-        "FederatedColumnTransformer remainder passthrough does not support "
+        "ColumnTransformer remainder passthrough does not support "
         "categorical vars: {remaining_cat}",
     )
     CATEGORY_ORDER_INVALID = error_reason(
@@ -105,8 +105,7 @@ class FedErrorReason(Enum):
         "Encoded features must be a rectangular array.",
     )
     ENCODER_CATEGORIES_REQUIRED = error_reason(
-        "FederatedOrdinalEncoder requires categories to be provided via the "
-        "constructor.",
+        "OrdinalEncoder requires categories to be provided via the constructor.",
     )
     ENCODER_UNKNOWN_CATEGORY = error_reason(
         "Unknown categories encountered in column '{var}'.",
@@ -140,7 +139,7 @@ class FedErrorReason(Enum):
         "GLMM binary expects y in {{0,1}}.",
     )
     GLMM_LAPLACE_CONFIGURATION_INVALID = error_reason(
-        "FederatedGLMMBinary requires add_laplace_corrections=True to estimate "
+        "GLMMBinary requires add_laplace_corrections=True to estimate "
         "sigma_u2 correctly.",
     )
     GLMM_LAPLACE_REQUIRED = error_reason(

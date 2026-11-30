@@ -8,9 +8,9 @@ from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.feature_engineering.ordinal_encoder import (
-    FederatedOrdinalEncoder,
+    OrdinalEncoder,
 )
-from exaflow.algorithms.fedloom.naive_bayes import FederatedCategoricalNB
+from exaflow.algorithms.fedloom.naive_bayes import CategoricalNB
 from exaflow.worker_communication import BadUserInput
 
 ALGNAME_PRED = "test_nb_categorical_predict"
@@ -92,7 +92,7 @@ def categorical_nb_predict_udf(
 ):
     df = _prepare_dataframe(data, x_vars, y_var)
 
-    encoder = FederatedOrdinalEncoder(
+    encoder = OrdinalEncoder(
         categories=categories,
         handle_unknown="error",
     )
@@ -108,7 +108,7 @@ def categorical_nb_predict_udf(
     )
     y = df[y_var].to_numpy()
 
-    model = FederatedCategoricalNB(y_var=y_var, x_vars=x_vars, categories=categories)
+    model = CategoricalNB(y_var=y_var, x_vars=x_vars, categories=categories)
     results = model.fit(X_enc, y, agg_client=agg_client)
 
     if df.shape[0] == 0 or results.class_count.sum() == 0:

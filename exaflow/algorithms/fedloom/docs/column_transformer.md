@@ -1,8 +1,8 @@
-## Column Transformer (FederatedColumnTransformer)
+## Column Transformer (ColumnTransformer)
 
 ### Name
 
-**Column Transformer (FederatedColumnTransformer)**
+**Column Transformer (ColumnTransformer)**
 
 ### Type
 

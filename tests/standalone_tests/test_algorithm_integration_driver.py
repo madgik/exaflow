@@ -153,8 +153,11 @@ def test_scaffold_creates_domain_package_and_preserves_core_family(tmp_path):
     package = tmp_path / "exaflow/algorithms/exareme3/outliers"
     assert (package / "__init__.py").exists()
     wrapper = (package / "example.py").read_text()
-    assert "from exaflow.algorithms.fedloom.statistics.example import" in wrapper
-    assert (tmp_path / "exaflow/algorithms/fedloom/statistics/example.py").exists()
+    assert "import Example as FedloomExample" in wrapper
+    assert "class Example(Algorithm):" in wrapper
+    assert "estimator = FedloomExample(agg_client=agg_client)" in wrapper
+    core = tmp_path / "exaflow/algorithms/fedloom/statistics/example.py"
+    assert "class Example:" in core.read_text()
     assert not (tmp_path / "exaflow/algorithms/exareme3/example.py").exists()
     prod_test = (tmp_path / "tests/prod_env_tests/test_example.py").read_text()
     assert "algorithm_layout" not in prod_test
@@ -172,6 +175,36 @@ def test_validator_detects_nested_changes_without_selecting_helpers():
         ]
     )
     assert targets == {"outlier_report", "linear_regression_cv", "pearson_correlation"}
+
+
+def test_validator_requires_exact_fedloom_class_name(tmp_path):
+    package = tmp_path / "exaflow/algorithms/fedloom"
+    family = package / "decomposition"
+    family.mkdir(parents=True)
+    (family / "pca.py").write_text("class PCA: pass\nclass PCAResult: pass\n")
+    (family / "__init__.py").write_text("from .pca import PCA\n")
+    (package / "__init__.py").write_text("from .decomposition.pca import PCAResult\n")
+    report = []
+
+    VALIDATOR.check_touched_registration_files(
+        report,
+        algorithms=["pca"],
+        repo_root=tmp_path,
+        changed_files=[
+            "exaflow/algorithms/fedloom/__init__.py",
+            "exaflow/algorithms/fedloom/decomposition/__init__.py",
+        ],
+    )
+
+    registrations = {
+        entry.path: entry.status
+        for entry in report
+        if entry.check == "touched_registration_symbol_presence"
+    }
+    assert registrations == {
+        "exaflow/algorithms/fedloom/__init__.py": "failed",
+        "exaflow/algorithms/fedloom/decomposition/__init__.py": "pass",
+    }
 
 
 def test_extract_json_object_handles_poetry_preamble():

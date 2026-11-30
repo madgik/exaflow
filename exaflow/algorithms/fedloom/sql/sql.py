@@ -20,40 +20,40 @@ AggregationSpec = tuple[str, AggregationFunction, list[str]]
 
 
 @dataclass(frozen=True)
-class FederatedSQLResults:
+class SQLResults:
     dataframe: pd.DataFrame
 
 
-class FederatedSQLAfterWhere(Protocol):
-    def group_by(self, *grouping_columns: str) -> FederatedSQLAfterGroupBy: ...
+class SQLAfterWhere(Protocol):
+    def group_by(self, *grouping_columns: str) -> SQLAfterGroupBy: ...
 
     def aggregate(
         self, alias: str, aggregate_function: AggregationFunction, *columns: str
-    ) -> FederatedSQLAfterAggregate: ...
+    ) -> SQLAfterAggregate: ...
 
 
-class FederatedSQLAfterGroupBy(Protocol):
+class SQLAfterGroupBy(Protocol):
     def aggregate(
         self, alias: str, aggregate_function: AggregationFunction, *columns: str
-    ) -> FederatedSQLAfterAggregate: ...
+    ) -> SQLAfterAggregate: ...
 
 
-class FederatedSQLAfterAggregate(Protocol):
+class SQLAfterAggregate(Protocol):
     def aggregate(
         self, alias: str, aggregate_function: AggregationFunction, *columns: str
-    ) -> FederatedSQLAfterAggregate: ...
+    ) -> SQLAfterAggregate: ...
 
-    def run(self) -> FederatedSQLResults: ...
+    def run(self) -> SQLResults: ...
 
 
-class FederatedSQLStart(Protocol):
-    def where(self, where_expression: str) -> FederatedSQLAfterWhere: ...
+class SQLStart(Protocol):
+    def where(self, where_expression: str) -> SQLAfterWhere: ...
 
-    def group_by(self, *grouping_columns: str) -> FederatedSQLAfterGroupBy: ...
+    def group_by(self, *grouping_columns: str) -> SQLAfterGroupBy: ...
 
     def aggregate(
         self, alias: str, aggregate_function: AggregationFunction, *columns: str
-    ) -> FederatedSQLAfterAggregate: ...
+    ) -> SQLAfterAggregate: ...
 
 
 @dataclass
@@ -108,17 +108,17 @@ class _BaseStep:
         return next_state
 
 
-class FederatedSQL(FederatedSQLStart, _BaseStep):
+class SQL(SQLStart, _BaseStep):
     def __init__(self, dataframe: pd.DataFrame, aggregator: NumpyAggregator):
         _BaseStep.__init__(
             self,
             _QueryState(dataframe=dataframe, aggregator=aggregator),
         )
 
-    def where(self, where_expression: str) -> FederatedSQLAfterWhere:
+    def where(self, where_expression: str) -> SQLAfterWhere:
         return _AfterWhereStep(self._with_where(where_expression))
 
-    def group_by(self, *grouping_columns: str) -> FederatedSQLAfterGroupBy:
+    def group_by(self, *grouping_columns: str) -> SQLAfterGroupBy:
         return _AfterGroupByStep(self._with_group_by(grouping_columns))
 
     def aggregate(
@@ -126,14 +126,14 @@ class FederatedSQL(FederatedSQLStart, _BaseStep):
         alias: str,
         aggregate_function: AggregationFunction,
         *columns: str,
-    ) -> FederatedSQLAfterAggregate:
+    ) -> SQLAfterAggregate:
         return _AfterAggregateStep(
             self._with_aggregate(alias, aggregate_function, columns)
         )
 
 
-class _AfterWhereStep(_BaseStep, FederatedSQLAfterWhere):
-    def group_by(self, *grouping_columns: str) -> FederatedSQLAfterGroupBy:
+class _AfterWhereStep(_BaseStep, SQLAfterWhere):
+    def group_by(self, *grouping_columns: str) -> SQLAfterGroupBy:
         return _AfterGroupByStep(self._with_group_by(grouping_columns))
 
     def aggregate(
@@ -141,42 +141,42 @@ class _AfterWhereStep(_BaseStep, FederatedSQLAfterWhere):
         alias: str,
         aggregate_function: AggregationFunction,
         *columns: str,
-    ) -> FederatedSQLAfterAggregate:
+    ) -> SQLAfterAggregate:
         return _AfterAggregateStep(
             self._with_aggregate(alias, aggregate_function, columns)
         )
 
 
-class _AfterGroupByStep(_BaseStep, FederatedSQLAfterGroupBy):
+class _AfterGroupByStep(_BaseStep, SQLAfterGroupBy):
     def aggregate(
         self,
         alias: str,
         aggregate_function: AggregationFunction,
         *columns: str,
-    ) -> FederatedSQLAfterAggregate:
+    ) -> SQLAfterAggregate:
         return _AfterAggregateStep(
             self._with_aggregate(alias, aggregate_function, columns)
         )
 
 
-class _AfterAggregateStep(_BaseStep, FederatedSQLAfterAggregate):
+class _AfterAggregateStep(_BaseStep, SQLAfterAggregate):
     def aggregate(
         self,
         alias: str,
         aggregate_function: AggregationFunction,
         *columns: str,
-    ) -> FederatedSQLAfterAggregate:
+    ) -> SQLAfterAggregate:
         return _AfterAggregateStep(
             self._with_aggregate(alias, aggregate_function, columns)
         )
 
-    def run(self) -> FederatedSQLResults:
+    def run(self) -> SQLResults:
         if self._state.has_run:
             raise FedStateError(FedErrorReason.SQL_QUERY_ALREADY_EXECUTED)
         if not self._state.aggregations:
             raise FedStateError(FedErrorReason.SQL_AGGREGATES_REQUIRED)
         self._state.has_run = True
-        return FederatedSQLResults(_execute(self._state))
+        return SQLResults(_execute(self._state))
 
 
 def _execute(state: _QueryState) -> pd.DataFrame:

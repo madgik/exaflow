@@ -12,11 +12,11 @@ from typing import Tuple
 import numpy as np
 import pandas as pd
 
-from exaflow.algorithms.fedloom.compose.passthrough import FederatedPassthrough
+from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedTransformer
+from exaflow.algorithms.fedloom.utils.interfaces import Transformer
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import check_choice
 from exaflow.algorithms.fedloom.validation import check_consistent_length
@@ -26,19 +26,19 @@ from exaflow.algorithms.fedloom.validation import check_named_steps
 
 ColumnSelector = Callable[[pd.DataFrame], Sequence[str]]
 ColumnSpec = Sequence[str] | Sequence[int] | Sequence[bool] | str | ColumnSelector
-TransformerSpec = Tuple[str, FederatedTransformer, ColumnSpec]
+TransformerSpec = Tuple[str, Transformer, ColumnSpec]
 RemainderSpec = Literal["drop", "passthrough"]
 
 
 @dataclass
 class _ResolvedTransformer:
     name: str
-    transformer: FederatedTransformer
+    transformer: Transformer
     categorical_vars: List[str]
     numerical_vars: List[str]
 
 
-class FederatedColumnTransformer(FederatedTransformer):
+class ColumnTransformer(Transformer):
     """Apply transformers to column subsets like sklearn ColumnTransformer."""
 
     def __init__(
@@ -101,7 +101,7 @@ class FederatedColumnTransformer(FederatedTransformer):
                 )
             remaining_num = [v for v in numerical_vars if v not in used_num]
             if remaining_num:
-                passthrough = FederatedPassthrough()
+                passthrough = Passthrough()
                 passthrough.fit(
                     agg_client=agg_client,
                     data=data,

@@ -9,7 +9,7 @@ Cohen's d.
 
 ## Library interface
 
-`FederatedTTestIndependent(aggregator).compute(data=..., group_var=..., value_var=..., group_a=..., group_b=..., alpha=..., alternative=...)` selects two groups from a dataframe. The result dictionary contains the t statistic, degrees of freedom, p-value, mean difference, standard error, confidence bounds, and Cohen's d. `alternative` is `two-sided`, `greater`, or `less`.
+`TTestIndependent(aggregator).compute(data=..., group_var=..., value_var=..., group_a=..., group_b=..., alpha=..., alternative=...)` selects two groups from a dataframe. The result dictionary contains the t statistic, degrees of freedom, p-value, mean difference, standard error, confidence bounds, and Cohen's d. `alternative` is `two-sided`, `greater`, or `less`.
 
 ## Statistical method
 

@@ -93,7 +93,8 @@ commands, testing matrix, risk register, and review checklists).
 
 The federated statistics library is now named Fedloom. In Python imports,
 replace `exaflow.algorithms.federated` with `exaflow.algorithms.fedloom`.
-Submodule paths and exported names stay the same. See the [Fedloom method index](exaflow/algorithms/fedloom/README.md).
+Drop the `Federated` prefix from class names, such as `FederatedPCA` → `PCA`.
+See the [Fedloom method index](exaflow/algorithms/fedloom/README.md).
 
 For a new Exareme3 federated algorithm, start with
 [`documentation/new-algorithm-setup.md`](documentation/new-algorithm-setup.md).

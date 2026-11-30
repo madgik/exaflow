@@ -2,7 +2,7 @@
 
 Implementation: [model_selection/cross_validation/splitter_kfold.py](../model_selection/cross_validation/splitter_kfold.py).
 
-`FederatedKFoldSplitter(n_splits, *, shuffle=False, random_state=None)` uses
+`KFoldSplitter(n_splits, *, shuffle=False, random_state=None)` uses
 scikit-learn's `KFold` separately on each participant's local rows. The default
 preserves local row order. With shuffling, use a valid shared seed for
 reproducibility.

@@ -10,8 +10,8 @@ from scipy import stats
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
 from exaflow.algorithms.fedloom.validation import ArrayPolicy
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import check_array
@@ -33,7 +33,7 @@ def _safe_exp(values: np.ndarray) -> np.ndarray:
 
 
 @dataclass(frozen=True)
-class FederatedClassicalCoxRegressionResults(FederatedEstimatorResults):
+class ClassicalCoxRegressionResults(EstimatorResults):
     params: np.ndarray
     hazard_ratios: np.ndarray
     std_err: np.ndarray
@@ -94,7 +94,7 @@ class FederatedClassicalCoxRegressionResults(FederatedEstimatorResults):
         }
 
 
-class FederatedClassicalCoxRegression(FederatedEstimator):
+class ClassicalCoxRegression(Estimator):
     _positive_parameters = ("tol", "max_iter", "max_step_norm")
     _nonnegative_parameters = ("ridge",)
 
@@ -121,7 +121,7 @@ class FederatedClassicalCoxRegression(FederatedEstimator):
         self.ridge = float(ridge)
         self.max_step_norm = float(max_step_norm)
         self.verbose = bool(verbose)
-        self.results: FederatedClassicalCoxRegressionResults | None = None
+        self.results: ClassicalCoxRegressionResults | None = None
 
     def fit(
         self,
@@ -130,7 +130,7 @@ class FederatedClassicalCoxRegression(FederatedEstimator):
         *,
         agg_client: AggregationClient,
         feature_names: Sequence[str] | None = None,
-    ) -> FederatedClassicalCoxRegressionResults:
+    ) -> ClassicalCoxRegressionResults:
         check_parameter_ranges(
             vars(self),
             positive=self._positive_parameters,
@@ -238,7 +238,7 @@ class FederatedClassicalCoxRegression(FederatedEstimator):
             info,
         )
 
-        results = FederatedClassicalCoxRegressionResults(
+        results = ClassicalCoxRegressionResults(
             params=beta,
             hazard_ratios=_safe_exp(beta),
             std_err=std_err,

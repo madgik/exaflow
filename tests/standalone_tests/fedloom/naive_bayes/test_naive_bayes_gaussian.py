@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from sklearn.naive_bayes import GaussianNB
 
-from exaflow.algorithms.fedloom.naive_bayes import FederatedGaussianNB
+from exaflow.algorithms.fedloom.naive_bayes import GaussianNB as FedloomGaussianNB
 from tests.standalone_tests.fedloom.utils import FederatedAlgorithmTest
 
 TEST_CASES = [
@@ -50,7 +50,7 @@ class TestFederatedGaussianNB(FederatedAlgorithmTest):
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
         labels = kwargs["labels"]
-        model = FederatedGaussianNB(
+        model = FedloomGaussianNB(
             x_vars=[f"x{i}" for i in range(X.shape[1])], labels=labels
         )
         return model.fit(X, y, agg_client=agg_client)

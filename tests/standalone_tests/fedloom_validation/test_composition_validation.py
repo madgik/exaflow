@@ -4,41 +4,35 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from exaflow.algorithms.fedloom.compose.column_transformer import (
-    FederatedColumnTransformer,
-)
-from exaflow.algorithms.fedloom.compose.passthrough import FederatedPassthrough
+from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
+from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
 from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
-from exaflow.algorithms.fedloom.feature_engineering.one_hot_encoder import (
-    FederatedOneHotEncoder,
-)
+from exaflow.algorithms.fedloom.feature_engineering.one_hot_encoder import OneHotEncoder
 from exaflow.algorithms.fedloom.feature_engineering.ordinal_encoder import (
-    FederatedOrdinalEncoder,
+    OrdinalEncoder,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.cross_validator import (
-    FederatedCrossValidator,
+    CrossValidator,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_classification import (
-    FederatedClassificationScorer,
+    ClassificationScorer,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_multiclass import (
-    FederatedMulticlassClassificationScorer,
+    MulticlassClassificationScorer,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_regression import (
-    FederatedRegressionScorer,
+    RegressionScorer,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.splitter_kfold import (
-    FederatedKFoldSplitter,
+    KFoldSplitter,
 )
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierRule
 from exaflow.algorithms.fedloom.outliers.outlier_report import WinsorizationHelper
-from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.pipeline import Pipeline
 
 
-@pytest.mark.parametrize(
-    "encoder", [FederatedOneHotEncoder, FederatedOrdinalEncoder, FederatedPassthrough]
-)
+@pytest.mark.parametrize("encoder", [OneHotEncoder, OrdinalEncoder, Passthrough])
 def test_transformers_report_invalid_frame_types(encoder):
     with pytest.raises(FedError, match="DataFrame"):
         encoder().transform(None, categorical_vars=[], numerical_vars=[])
@@ -46,15 +40,13 @@ def test_transformers_report_invalid_frame_types(encoder):
 
 def test_ordinal_unknown_policy_is_checked_even_for_empty_columns():
     client = Mock()
-    encoder = FederatedOrdinalEncoder(
-        categories={"x": ["a"]}, handle_unknown="private-value"
-    )
+    encoder = OrdinalEncoder(categories={"x": ["a"]}, handle_unknown="private-value")
     with pytest.raises(FedError, match="handle_unknown"):
         encoder.fit(agg_client=client, data=pd.DataFrame(), categorical_vars=[])
     assert client.mock_calls == []
 
 
-@pytest.mark.parametrize("transformer", [FederatedOneHotEncoder, FederatedPassthrough])
+@pytest.mark.parametrize("transformer", [OneHotEncoder, Passthrough])
 def test_numerical_conversion_errors_do_not_echo_data(transformer):
     with pytest.raises(FedError) as error:
         transformer().transform(
@@ -68,7 +60,7 @@ def test_numerical_conversion_errors_do_not_echo_data(transformer):
 def test_column_transformer_checks_options_before_fitting_components():
     component = Mock()
     client = Mock()
-    transformer = FederatedColumnTransformer(
+    transformer = ColumnTransformer(
         [("x", component, ["x"])], remainder="private-value"
     )
     with pytest.raises(FedError, match="remainder"):
@@ -85,7 +77,7 @@ def test_column_transformer_checks_options_before_fitting_components():
 def test_column_transformer_rejects_inconsistent_component_rows():
     component = Mock()
     component.transform.return_value = np.ones((1, 1))
-    transformer = FederatedColumnTransformer([("x", component, ["x"])])
+    transformer = ColumnTransformer([("x", component, ["x"])])
     transformer.fit(
         agg_client=Mock(),
         data=pd.DataFrame({"x": [1, 2]}),
@@ -102,7 +94,7 @@ def test_column_transformer_identifies_nonnumeric_component_output():
     component = Mock()
     component.transform.return_value = np.array([["private-value"]])
     data = pd.DataFrame({"x": [1]})
-    transformer = FederatedColumnTransformer([("x", component, ["x"])])
+    transformer = ColumnTransformer([("x", component, ["x"])])
     transformer.fit(
         agg_client=Mock(), data=data, categorical_vars=[], numerical_vars=["x"]
     )
@@ -118,9 +110,7 @@ def test_column_transformer_identifies_nonnumeric_component_output():
 
 def test_pipeline_checks_outcome_rows_before_fitting_components():
     client = Mock()
-    pipeline = FederatedPipeline(
-        [("numeric", FederatedPassthrough()), ("model", Mock())]
-    )
+    pipeline = Pipeline([("numeric", Passthrough()), ("model", Mock())])
     with pytest.raises(FedError):
         pipeline.fit(
             agg_client=client,
@@ -134,20 +124,20 @@ def test_pipeline_checks_outcome_rows_before_fitting_components():
 
 @pytest.mark.parametrize("n_splits", [1, 0, -1])
 def test_kfold_checks_effective_split_count(n_splits):
-    splitter = FederatedKFoldSplitter(n_splits)
+    splitter = KFoldSplitter(n_splits)
     with pytest.raises(FedError, match="n_splits"):
         splitter.split_indices(5)
 
 
 def test_kfold_checks_row_alignment_without_converting_buffers():
-    splitter = FederatedKFoldSplitter(2)
+    splitter = KFoldSplitter(2)
     with pytest.raises(FedError):
         splitter.split(np.ones((4, 2)), np.ones(3))
 
 
 def test_cross_validator_checks_frame_outcome_alignment_before_splitting():
     splitter = Mock()
-    cv = FederatedCrossValidator(estimator=Mock(), splitter=splitter, scorer=Mock())
+    cv = CrossValidator(estimator=Mock(), splitter=splitter, scorer=Mock())
     with pytest.raises(FedError):
         cv.evaluate(
             None,
@@ -163,9 +153,9 @@ def test_cross_validator_checks_frame_outcome_alignment_before_splitting():
 @pytest.mark.parametrize(
     "scorer",
     [
-        FederatedRegressionScorer,
-        FederatedClassificationScorer,
-        lambda: FederatedMulticlassClassificationScorer(labels=[0, 1]),
+        RegressionScorer,
+        ClassificationScorer,
+        lambda: MulticlassClassificationScorer(labels=[0, 1]),
     ],
 )
 def test_scorers_reject_broadcastable_prediction_lengths(scorer):
@@ -178,15 +168,13 @@ def test_scorers_reject_broadcastable_prediction_lengths(scorer):
 def test_binary_scorer_rejects_nonbinary_targets_before_prediction():
     results = Mock()
     with pytest.raises(FedError, match="encoded"):
-        FederatedClassificationScorer().local(
-            results, np.ones((2, 1)), np.array([0, 2])
-        )
+        ClassificationScorer().local(results, np.ones((2, 1)), np.array([0, 2]))
     results.predict.assert_not_called()
 
 
 @pytest.mark.parametrize("thresholds", [[np.inf, 0.5, -np.inf], [0.8, 0.2], []])
 def test_threshold_validation_keeps_existing_order_and_infinite_sentinels(thresholds):
-    scorer = FederatedClassificationScorer(thresholds=thresholds)
+    scorer = ClassificationScorer(thresholds=thresholds)
     np.testing.assert_array_equal(scorer.thresholds, thresholds)
 
 
@@ -209,7 +197,7 @@ def test_direct_outlier_rules_are_validated(strategy, tail, fold):
 @pytest.mark.parametrize("categories", [["a", "a"], [None, "a"], None])
 def test_ordinal_category_order_is_checked_without_aggregation(categories):
     client = Mock()
-    encoder = FederatedOrdinalEncoder(categories={"x": categories})
+    encoder = OrdinalEncoder(categories={"x": categories})
     with pytest.raises(FedError, match="Category ordering"):
         encoder.fit(
             agg_client=client, data=pd.DataFrame({"x": ["a"]}), categorical_vars=["x"]
@@ -220,7 +208,7 @@ def test_ordinal_category_order_is_checked_without_aggregation(categories):
 def test_column_transformer_retains_one_dimensional_component_outputs():
     component = Mock()
     component.transform.return_value = np.ones(2)
-    transformer = FederatedColumnTransformer([("x", component, ["x"])])
+    transformer = ColumnTransformer([("x", component, ["x"])])
     data = pd.DataFrame({"x": [1, 2]})
     transformer.fit(
         agg_client=Mock(), data=data, categorical_vars=[], numerical_vars=["x"]
@@ -234,12 +222,10 @@ def test_column_transformer_retains_one_dimensional_component_outputs():
 def test_regression_scorer_validates_counts_before_aggregation(n_train, p):
     client = Mock()
     with pytest.raises(FedError):
-        FederatedRegressionScorer().aggregate({}, client, n_train, p)
+        RegressionScorer().aggregate({}, client, n_train, p)
     assert client.mock_calls == []
 
 
 def test_kfold_random_state_errors_are_reported_before_splitting():
     with pytest.raises(FedError, match="K-fold"):
-        FederatedKFoldSplitter(
-            2, shuffle=True, random_state="private-value"
-        ).split_indices(4)
+        KFoldSplitter(2, shuffle=True, random_state="private-value").split_indices(4)

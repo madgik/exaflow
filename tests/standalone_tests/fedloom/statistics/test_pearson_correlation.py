@@ -3,9 +3,7 @@ import pandas as pd
 import pytest
 import scipy.stats as st
 
-from exaflow.algorithms.fedloom.statistics.pearson_correlation import (
-    FederatedPearsonCorrelation,
-)
+from exaflow.algorithms.fedloom.statistics.pearson_correlation import PearsonCorrelation
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     FederatedAlgorithmTest,
 )
@@ -174,7 +172,7 @@ class TestFederatedPearsonCorrelation(FederatedAlgorithmTest):
         }
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        model = FederatedPearsonCorrelation(agg_client=agg_client)
+        model = PearsonCorrelation(agg_client=agg_client)
         return model.corrcoef(
             data=X,
             x_vars=kwargs["x_vars"],

@@ -18,7 +18,7 @@ from exaflow.algorithms.exareme3.cluster.kmeans import make_kmeans_input_fingerp
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.cluster.kmeans import INIT_MULTI_START_RANDOM_RANGE
 from exaflow.algorithms.fedloom.cluster.kmeans import INIT_RANDOM_RANGE
-from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeans
+from exaflow.algorithms.fedloom.cluster.kmeans import KMeans
 from exaflow.algorithms.fedloom.cluster.kmeans import assign_clusters
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
@@ -222,7 +222,7 @@ class KMeansClusterCreator(PreprocessingStep):
 
     def transform_data(self, *, data: pd.DataFrame, agg_client=None) -> pd.DataFrame:
         if self._centers is None:
-            model = FederatedKMeans(
+            model = KMeans(
                 n_clusters=self._params["k"],
                 init_method=self._params.get("init_method", INIT_RANDOM_RANGE),
                 n_init=self._params.get("n_init", 1),

@@ -2,7 +2,7 @@
 
 Implementation: [statistics/descriptive_stats.py](../statistics/descriptive_stats.py).
 
-`FederatedDescriptiveStatistics(agg_client)` groups three existing components:
+`DescriptiveStatistics(agg_client)` groups three existing components:
 
 - `describe(...)` delegates to [descriptive summaries](describe.md).
 - `hist(...)` delegates to [grouped histograms](histogram.md).

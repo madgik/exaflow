@@ -10,8 +10,8 @@ from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedStateError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimator
-from exaflow.algorithms.fedloom.utils.interfaces import FederatedEstimatorResults
+from exaflow.algorithms.fedloom.utils.interfaces import Estimator
+from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import check_classification_target
 from exaflow.algorithms.fedloom.validation import check_dataframe
@@ -21,7 +21,7 @@ from exaflow.algorithms.fedloom.validation import check_feature_schema
 ALPHA = 1.0
 
 
-class FederatedCategoricalNBResults(FederatedEstimatorResults):
+class CategoricalNBResults(EstimatorResults):
     """Results container for federated categorical Naive Bayes."""
 
     nobs: int
@@ -118,7 +118,7 @@ class FederatedCategoricalNBResults(FederatedEstimatorResults):
         return likelihood.T
 
 
-class FederatedCategoricalNB(FederatedEstimator):
+class CategoricalNB(Estimator):
     """
     Federated categorical Naive Bayes with sklearn-like interface.
 
@@ -138,7 +138,7 @@ class FederatedCategoricalNB(FederatedEstimator):
         self.y_var = y_var
         self.x_vars = list(x_vars)
         self.categories = categories
-        self.results: FederatedCategoricalNBResults | None = None
+        self.results: CategoricalNBResults | None = None
 
     def fit(
         self,
@@ -146,7 +146,7 @@ class FederatedCategoricalNB(FederatedEstimator):
         y: np.ndarray,
         *,
         agg_client: AggregationClient,
-    ) -> FederatedCategoricalNBResults:
+    ) -> CategoricalNBResults:
         X_enc, y_arr = _ensure_encoded_training_data(X, y, self.x_vars)
         if y_arr.size == 0:
             class_cats = []
@@ -221,7 +221,7 @@ class FederatedCategoricalNB(FederatedEstimator):
             log_probs = np.log(probs, where=probs > 0, out=np.full_like(probs, -np.inf))
             category_log_prob[xvar] = log_probs
 
-        results = FederatedCategoricalNBResults(
+        results = CategoricalNBResults(
             y_var=self.y_var,
             x_vars=self.x_vars,
             categories=self.categories,

@@ -5,7 +5,7 @@ from sklearn.decomposition import PCA
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
-from exaflow.algorithms.fedloom.decomposition.pca import FederatedPCA
+from exaflow.algorithms.fedloom.decomposition.pca import PCA as FedloomPCA
 from exaflow.algorithms.fedloom.decomposition.pca import canonicalize_component_signs
 from tests.standalone_tests.fedloom.utils import FederatedAlgorithmTest
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
@@ -1053,7 +1053,7 @@ class TestFederatedPCA(FederatedAlgorithmTest):
         }
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        model = FederatedPCA(agg_client=agg_client)
+        model = FedloomPCA(agg_client=agg_client)
         model.fit(X)
         return model
 
@@ -1101,7 +1101,7 @@ def _fit_partitioned(X, n_workers):
     ]
 
     def worker_fn(worker_id, agg_client):
-        return FederatedPCA(agg_client=agg_client).fit(parts[worker_id])
+        return FedloomPCA(agg_client=agg_client).fit(parts[worker_id])
 
     return _simulate_federated_execution(n_workers, worker_fn)[0]
 
@@ -1132,7 +1132,7 @@ def test_fit_transform_scores_and_copy_behavior(copy, n_workers, input_kind):
             local_input = local_input.tolist()
         elif input_kind == "dataframe":
             local_input = pd.DataFrame(local_input)
-        model = FederatedPCA(agg_client=agg_client, copy=copy)
+        model = FedloomPCA(agg_client=agg_client, copy=copy)
         scores = model.fit_transform(local_input)
         return model, scores, np.asarray(local_input).copy()
 

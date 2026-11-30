@@ -7,13 +7,13 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQL
-from exaflow.algorithms.fedloom.sql.sql import FederatedSQLResults
+from exaflow.algorithms.fedloom.sql.sql import SQL
+from exaflow.algorithms.fedloom.sql.sql import SQLResults
 from exaflow.algorithms.fedloom.statistics.primitive_statistics import (
     PrimitiveStatistics,
 )
 from exaflow.algorithms.fedloom.statistics.standardized_mean_difference import (
-    FederatedStandardizedMeanDifference,
+    StandardizedMeanDifference,
 )
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
@@ -67,7 +67,7 @@ def test_builder_exposes_only_allowed_next_steps():
     df = pd.DataFrame({"group": ["A", "B"], "x": [1.0, 2.0]})
     agg = _single_worker_aggregator()
 
-    start = FederatedSQL(df, agg)
+    start = SQL(df, agg)
     assert hasattr(start, "where")
     assert hasattr(start, "group_by")
     assert hasattr(start, "aggregate")
@@ -95,9 +95,9 @@ def test_run_returns_results_object():
     df = pd.DataFrame({"x": [1.0, 2.0, 3.0, 4.0]})
     agg = _single_worker_aggregator()
 
-    results = FederatedSQL(df, agg).aggregate("mean_x", agg.global_avg, "x").run()
+    results = SQL(df, agg).aggregate("mean_x", agg.global_avg, "x").run()
 
-    assert isinstance(results, FederatedSQLResults)
+    assert isinstance(results, SQLResults)
     assert list(results.dataframe.columns) == ["mean_x"]
     assert np.isclose(results.dataframe.loc[0, "mean_x"], 2.5)
 
@@ -105,7 +105,7 @@ def test_run_returns_results_object():
 def test_run_can_execute_only_once():
     df = pd.DataFrame({"x": [1.0, 2.0, 3.0]})
     agg = _single_worker_aggregator()
-    query = FederatedSQL(df, agg).aggregate("sum_x", agg.global_sum, "x")
+    query = SQL(df, agg).aggregate("sum_x", agg.global_sum, "x")
 
     first_results = query.run()
     assert np.isclose(first_results.dataframe.loc[0, "sum_x"], 6.0)
@@ -119,7 +119,7 @@ def test_multiple_aggregates_are_allowed():
     agg = _single_worker_aggregator()
 
     results = (
-        FederatedSQL(df, agg)
+        SQL(df, agg)
         .aggregate("mean_x", agg.global_avg, "x")
         .aggregate("sum_x", agg.global_sum, "x")
         .run()
@@ -145,7 +145,7 @@ class TestFederatedSQL(FederatedAlgorithmTest):
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
         aggregator = NumpyAggregator(agg_client)
         results = (
-            FederatedSQL(X, aggregator)
+            SQL(X, aggregator)
             .where("x >= 2.0")
             .group_by("group")
             .aggregate("mean_x", aggregator.global_avg, "x")
@@ -319,7 +319,7 @@ def _federated_per_group(
 
     cols = ["x"] if method in UNIVARIATE_METHODS else ["x", "y"]
     result_df = (
-        FederatedSQL(df_part, aggregator)
+        SQL(df_part, aggregator)
         .group_by("group")
         .aggregate(method, fn, *cols)
         .run()
@@ -580,7 +580,7 @@ class TestFederatedSQLPairwiseSMD(FederatedAlgorithmTest):
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
         g1 = kwargs["g1"]
         g2 = kwargs["g2"]
-        smd = FederatedStandardizedMeanDifference(agg_client)
+        smd = StandardizedMeanDifference(agg_client)
 
         x1 = X[X["group"] == g1]["x"].to_numpy(dtype=float)
         x2 = X[X["group"] == g2]["x"].to_numpy(dtype=float)

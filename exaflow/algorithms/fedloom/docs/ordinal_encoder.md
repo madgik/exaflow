@@ -1,10 +1,10 @@
-## Ordinal Encoder (FederatedOrdinalEncoder)
+## Ordinal Encoder (OrdinalEncoder)
 
 Implementation: [feature_engineering/ordinal_encoder.py](../feature_engineering/ordinal_encoder.py).
 
 ### Name
 
-**Ordinal Encoder (FederatedOrdinalEncoder)**
+**Ordinal Encoder (OrdinalEncoder)**
 
 ### Type
 

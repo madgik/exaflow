@@ -4,7 +4,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.statistics.ttest_independent import (
-    FederatedTTestIndependent,
+    TTestIndependent as FedloomTTestIndependent,
 )
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
@@ -151,7 +151,7 @@ class TTestIndependent(Algorithm):
 def local_step(
     agg_client, data, group_var, value_var, alpha, alternative, group_a, group_b
 ):
-    ttest = FederatedTTestIndependent(aggregator=NumpyAggregator(agg_client))
+    ttest = FedloomTTestIndependent(aggregator=NumpyAggregator(agg_client))
     return ttest.compute(
         data=data,
         group_var=group_var,

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from exaflow.algorithms.fedloom.exceptions import FedError
-from exaflow.algorithms.fedloom.mixed_effects import FederatedGLMMBinary
+from exaflow.algorithms.fedloom.mixed_effects import GLMMBinary
 from tests.standalone_tests.fedloom.mixed_effects.glmm_test_template import CASE_MATRIX
 from tests.standalone_tests.fedloom.mixed_effects.glmm_test_template import GLMMCase
 from tests.standalone_tests.fedloom.mixed_effects.glmm_test_template import (
@@ -119,7 +119,7 @@ class TestFederatedGLMMBinary(FederatedAlgorithmTest):
     def compute_centralized_result(self, X, y, **kwargs):
         coordinator = AggregationCoordinator(n_workers=1)
         agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-        model = FederatedGLMMBinary(**kwargs["model_kwargs"])
+        model = GLMMBinary(**kwargs["model_kwargs"])
         return model.fit(
             np.asarray(X["X"], dtype=float),
             np.asarray(y, dtype=float),
@@ -128,7 +128,7 @@ class TestFederatedGLMMBinary(FederatedAlgorithmTest):
         )
 
     def compute_federated_result(self, X, y, *, agg_client, **kwargs):
-        model = FederatedGLMMBinary(**kwargs["model_kwargs"])
+        model = GLMMBinary(**kwargs["model_kwargs"])
         return model.fit(
             np.asarray(X["X"], dtype=float),
             np.asarray(y, dtype=float),
@@ -198,7 +198,7 @@ def run_federated_fit(
             agg_client = SimulatedAggClient(
                 worker_id=worker_id, coordinator=coordinator
             )
-            model = FederatedGLMMBinary(**model_kwargs)
+            model = GLMMBinary(**model_kwargs)
             results[worker_id] = model.fit(
                 X[idx],
                 y[idx],
@@ -262,7 +262,7 @@ def test_glmm_binary_rejects_disabling_laplace_corrections():
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
 
-    with_laplace = FederatedGLMMBinary(
+    with_laplace = GLMMBinary(
         **build_binary_model_kwargs(
             fit_intercept=case.fit_intercept,
             add_laplace_corrections=True,
@@ -275,7 +275,7 @@ def test_glmm_binary_rejects_disabling_laplace_corrections():
     assert with_laplace.nobs == X.shape[0]
 
     with pytest.raises(FedError):
-        FederatedGLMMBinary(
+        GLMMBinary(
             **build_binary_model_kwargs(
                 fit_intercept=case.fit_intercept,
                 add_laplace_corrections=False,
@@ -292,7 +292,7 @@ def test_glmm_binary_invalid_inputs_raise():
 
     coordinator = AggregationCoordinator(n_workers=1)
     agg_client = SimulatedAggClient(worker_id=0, coordinator=coordinator)
-    model = FederatedGLMMBinary()
+    model = GLMMBinary()
     with pytest.raises(FedError):
         model.fit(
             X,
