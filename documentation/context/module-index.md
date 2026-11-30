@@ -73,15 +73,15 @@ validators.
 Notes: Recursive discovery is controlled by `EXAREME3_ALGORITHM_FOLDERS`.
 Reports, preprocessing steps, and model CV wrappers live in their owning domain.
 The [runtime author guide](../../exaflow/algorithms/exareme3/README.md#domain-layout)
-lists all preprocessing modules. Runtime domains need not match federated core
+lists all preprocessing modules. Runtime domains need not match Fedloom
 families; outlier reporting uses `outliers` for both runtime and core.
 
-## `exaflow/algorithms/federated`
+## `exaflow/algorithms/fedloom`
 
-Purpose: Federated statistics library consumed by runtime adapters.
+Purpose: Fedloom, the federated statistics library consumed by runtime adapters.
 
-Entry points: [library guide](../../exaflow/algorithms/federated/AGENTS.md),
-[method index](../../exaflow/algorithms/federated/README.md), and domain modules.
+Entry points: [library guide](../../exaflow/algorithms/fedloom/AGENTS.md),
+[method index](../../exaflow/algorithms/fedloom/README.md), and domain modules.
 The local guide owns structure, interfaces, numerical rules, and library checks.
 
 ## `exaflow/protos`

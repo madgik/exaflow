@@ -24,7 +24,7 @@ row-count threshold are masked as `null`.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Histograms](../../exaflow/algorithms/federated/docs/histogram.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Histograms](../../exaflow/algorithms/fedloom/docs/histogram.md).
 
 ## Application integration
 

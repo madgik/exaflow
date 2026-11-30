@@ -11,11 +11,9 @@ from grpc_health.v1 import health
 from grpc_health.v1 import health_pb2
 from grpc_health.v1 import health_pb2_grpc
 
-from exaflow.algorithms.exareme3.utils.error_translation import (
-    translate_federated_error,
-)
-from exaflow.algorithms.federated.exceptions import FedErrorReason
-from exaflow.algorithms.federated.exceptions import FedValueError
+from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
+from exaflow.algorithms.fedloom.exceptions import FedErrorReason
+from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.controller.worker_client.app import WorkerClient
 from exaflow.protos.worker import worker_pb2
 from exaflow.protos.worker import worker_pb2_grpc
@@ -123,7 +121,7 @@ def test_worker_service_serves_basic_requests(worker_test_config, monkeypatch):
     "error, status, target, message",
     [
         (
-            translate_federated_error(
+            translate_fedloom_error(
                 FedValueError(FedErrorReason.LOGISTIC_CONVERGENCE_FAILED)
             ),
             grpc.StatusCode.ABORTED,

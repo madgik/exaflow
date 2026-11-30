@@ -22,7 +22,7 @@ No user parameters are exposed for this algorithm.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Ordinary least squares](../../exaflow/algorithms/federated/docs/ols.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Ordinary least squares](../../exaflow/algorithms/fedloom/docs/ols.md).
 
 ## Application integration
 

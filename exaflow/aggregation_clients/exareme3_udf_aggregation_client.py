@@ -3,7 +3,7 @@ import numpy as np
 import exaflow.protos.aggregation_server.aggregation_server_pb2 as pb2
 from exaflow.aggregation_clients import AggregationType
 from exaflow.aggregation_clients import BaseAggregationClient
-from exaflow.algorithms.federated.utils.agg_client import ArrayInput
+from exaflow.algorithms.fedloom.utils.agg_client import ArrayInput
 
 
 class Exareme3UDFAggregationClient(BaseAggregationClient):

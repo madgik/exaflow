@@ -17,7 +17,7 @@ on Exaflow.
 - `ai-task-templates.md`: reusable prompts for common agent tasks.
 
 Library-specific development context is maintained in the
-[federated library guide](../../exaflow/algorithms/federated/AGENTS.md), alongside its implementation.
+[Fedloom development guide](../../exaflow/algorithms/fedloom/AGENTS.md), alongside its implementation.
 This directory owns application architecture, integration, and operational context.
 
 ## How To Use This Context

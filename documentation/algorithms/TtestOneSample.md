@@ -24,7 +24,7 @@ error, and Cohen's d.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [One-sample t-test](../../exaflow/algorithms/federated/docs/ttest_one_sample.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [One-sample t-test](../../exaflow/algorithms/fedloom/docs/ttest_one_sample.md).
 
 ## Outputs
 

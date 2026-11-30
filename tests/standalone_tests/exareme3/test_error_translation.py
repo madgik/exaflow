@@ -6,37 +6,33 @@ import pytest
 
 from exaflow.algorithms.exareme3.utils.error_translation import _TRANSLATIONS
 from exaflow.algorithms.exareme3.utils.error_translation import KEEP_MESSAGE
-from exaflow.algorithms.exareme3.utils.error_translation import (
-    translate_federated_error,
-)
-from exaflow.algorithms.federated.decomposition.pca import FederatedPCA
-from exaflow.algorithms.federated.exceptions import FedError
-from exaflow.algorithms.federated.exceptions import FedErrorReason
-from exaflow.algorithms.federated.exceptions import FedObservationError
-from exaflow.algorithms.federated.exceptions import FedStateError
-from exaflow.algorithms.federated.exceptions import FedTypeError
-from exaflow.algorithms.federated.exceptions import FedValueError
-from exaflow.algorithms.federated.linear_model.logistic_regression import (
+from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
+from exaflow.algorithms.fedloom.decomposition.pca import FederatedPCA
+from exaflow.algorithms.fedloom.exceptions import FedError
+from exaflow.algorithms.fedloom.exceptions import FedErrorReason
+from exaflow.algorithms.fedloom.exceptions import FedObservationError
+from exaflow.algorithms.fedloom.exceptions import FedStateError
+from exaflow.algorithms.fedloom.exceptions import FedTypeError
+from exaflow.algorithms.fedloom.exceptions import FedValueError
+from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
     FederatedLogisticRegression,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation import (
     FederatedKFoldSplitter,
 )
-from exaflow.algorithms.federated.statistics.anova_oneway import FederatedAnovaOneWay
-from exaflow.algorithms.federated.statistics.binned_mann_whitney_u_test import (
+from exaflow.algorithms.fedloom.statistics.anova_oneway import FederatedAnovaOneWay
+from exaflow.algorithms.fedloom.statistics.binned_mann_whitney_u_test import (
     FederatedBinnedMannWhitneyUTest,
 )
-from exaflow.algorithms.federated.statistics.cross_tabular_table import CrossTabTable
-from exaflow.algorithms.federated.statistics.fisher_exact import FisherExact
-from exaflow.algorithms.federated.utils.aggregators.numpy_aggregator import (
+from exaflow.algorithms.fedloom.statistics.cross_tabular_table import CrossTabTable
+from exaflow.algorithms.fedloom.statistics.fisher_exact import FisherExact
+from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import InsufficientDataError
-from tests.standalone_tests.federated_algorithms.utils.dummy_agg_client import (
-    DummyAggClient,
-)
+from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 
 
 @pytest.mark.parametrize(
@@ -58,18 +54,18 @@ def test_exception_family_preserves_python_semantics(exception_type, python_type
 def test_native_policy_targets_can_keep_messages(monkeypatch, exception_type):
     error = FedStateError(FedErrorReason.MODEL_NOT_FITTED)
     monkeypatch.setitem(_TRANSLATIONS, error.reason, (exception_type, KEEP_MESSAGE))
-    translated = translate_federated_error(error)
+    translated = translate_fedloom_error(error)
     assert type(translated) is exception_type
     assert str(translated) == str(error)
 
 
 def test_reason_determines_application_exception():
     # The source class does not make a failure user-facing.
-    internal = translate_federated_error(FedValueError(FedErrorReason.MODEL_NOT_FITTED))
-    user_input = translate_federated_error(
+    internal = translate_fedloom_error(FedValueError(FedErrorReason.MODEL_NOT_FITTED))
+    user_input = translate_fedloom_error(
         FedTypeError(FedErrorReason.TIMES_POSITIVE_REQUIRED)
     )
-    observation = translate_federated_error(
+    observation = translate_fedloom_error(
         FedObservationError(
             FedErrorReason.OUTLIER_OBSERVATIONS_INSUFFICIENT,
             variable="v",
@@ -167,14 +163,14 @@ def test_statistical_failures_translate_to_ui_messages(operation, reason, messag
         operation()
 
     assert exc_info.value.reason == reason
-    assert translate_federated_error(exc_info.value).message == message
+    assert translate_fedloom_error(exc_info.value).message == message
 
 
 def test_other_input_messages_pass_through_verbatim():
     error = FedValueError(FedErrorReason.TIMES_POSITIVE_REQUIRED)
 
     assert _TRANSLATIONS[error.reason][1] is KEEP_MESSAGE
-    assert translate_federated_error(error).message == str(error)
+    assert translate_fedloom_error(error).message == str(error)
 
 
 @pytest.mark.parametrize(
@@ -195,7 +191,7 @@ def test_other_input_messages_pass_through_verbatim():
     ],
 )
 def test_computation_failures_are_visible_without_blaming_input(reason, message):
-    translated = translate_federated_error(FedValueError(reason))
+    translated = translate_fedloom_error(FedValueError(reason))
 
     assert type(translated) is AnalysisExecutionError
     assert not isinstance(translated, BadUserInput)
@@ -241,7 +237,7 @@ def test_internal_contract_failures_use_native_exceptions(reason, target):
     }
     error = FedValueError(reason, **fields)
 
-    translated = translate_federated_error(error)
+    translated = translate_fedloom_error(error)
 
     assert type(translated) is target
     assert str(translated) == str(error)
@@ -280,7 +276,7 @@ def test_every_reason_uses_its_declared_policy(reason):
     exception_type, policy = _TRANSLATIONS[reason]
     expected = str(error) if policy is KEEP_MESSAGE else policy
 
-    translated = translate_federated_error(error)
+    translated = translate_fedloom_error(error)
 
     assert type(translated) is exception_type
     assert str(translated) == expected
@@ -314,7 +310,7 @@ def test_diagnostic_details_preserve_counts_and_message():
     )
     assert error.message == str(error)
     assert error.details == {"n_samples": 7, "n_splits": 8}
-    assert "(7)" not in translate_federated_error(error).message
+    assert "(7)" not in translate_fedloom_error(error).message
 
 
 def test_logistic_sample_count_message_passes_through():
@@ -322,7 +318,7 @@ def test_logistic_sample_count_message_passes_through():
         FederatedLogisticRegression._handle_logreg_errors(nobs=2, p=2, y_sum=1)
 
     assert exc_info.value.reason is FedErrorReason.INSUFFICIENT_SAMPLE_COUNT
-    assert translate_federated_error(exc_info.value).message == (
+    assert translate_fedloom_error(exc_info.value).message == (
         "Logistic regression requires more than 2 observations. "
         "Select more observations or fewer covariates."
     )

@@ -10,24 +10,24 @@ from exaflow.algorithms.exareme3.naive_bayes.naive_bayes_common import (
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.feature_engineering import FederatedOrdinalEncoder
-from exaflow.algorithms.federated.model_selection.cross_validation import (
+from exaflow.algorithms.fedloom.feature_engineering import FederatedOrdinalEncoder
+from exaflow.algorithms.fedloom.model_selection.cross_validation import (
     FederatedCrossValidator,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation import (
     FederatedKFoldSplitter,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation import (
     FederatedMulticlassClassificationScorer,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation.scorer_multiclass import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_multiclass import (
     multiclass_classification_metrics,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation.scorer_multiclass import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_multiclass import (
     multiclass_classification_summary,
 )
-from exaflow.algorithms.federated.naive_bayes import FederatedCategoricalNB
-from exaflow.algorithms.federated.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.naive_bayes import FederatedCategoricalNB
+from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
 
 
 class NaiveBayesCategorical(Algorithm):

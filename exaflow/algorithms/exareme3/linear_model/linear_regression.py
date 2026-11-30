@@ -6,12 +6,12 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.compose.column_transformer import (
+from exaflow.algorithms.fedloom.compose.column_transformer import (
     FederatedColumnTransformer,
 )
-from exaflow.algorithms.federated.feature_engineering import FederatedOneHotEncoder
-from exaflow.algorithms.federated.linear_model.ols import FederatedOLS
-from exaflow.algorithms.federated.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.linear_model.ols import FederatedOLS
+from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
 
 
 class LinearRegressionResult(BaseModel):

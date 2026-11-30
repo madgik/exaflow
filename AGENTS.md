@@ -9,7 +9,7 @@ Durable reference material lives under `documentation/context/` — start with
 non-negotiable rules, algorithm workflow, and scope; use the context directory
 for full command lists, architecture detail, and validation matrices.
 
-For library-only work, follow the [federated library guide](exaflow/algorithms/federated/AGENTS.md).
+For library-only work, follow the [Fedloom development guide](exaflow/algorithms/fedloom/AGENTS.md).
 The application integration workflow below applies when application integration
 is requested.
 
@@ -34,7 +34,7 @@ Focus on the native Exareme3 federated pipeline described below. See
 | `exaflow/worker` | Worker gRPC service, DuckDB loading, UDF execution, and worker metadata services. |
 | `exaflow/aggregation_server` | Optional gRPC aggregation service for federated vector operations. |
 | `exaflow/algorithms/exareme3` | Runtime algorithm wrappers, preprocessing steps, specifications, and UDF registrations. |
-| `exaflow/algorithms/federated` | Testable federated/statistical core implementations and implementation docs. |
+| `exaflow/algorithms/fedloom` | Fedloom statistical implementations and method documentation. |
 | `exaflow/protos` | gRPC protobuf definitions and generated Python files. |
 | `tests/standalone_tests` | Fast local tests for core logic, services, UDFs, aggregation, and algorithms. |
 | `tests/algorithm_validation_tests` | Environment-backed algorithm validation suites. |
@@ -142,19 +142,19 @@ ownership. Non-negotiable boundaries:
 - Controller orchestration in `exaflow/controller/services` (strategies, task
   handlers).
 - Worker data loading and UDF execution in `exaflow/worker`.
-- Runtime wrappers and specs in `exaflow/algorithms/exareme3`; testable federated
-  core in `exaflow/algorithms/federated`.
+- Runtime wrappers and specs live in `exaflow/algorithms/exareme3`. Testable
+  statistical implementations live in `exaflow/algorithms/fedloom`.
 - Exareme3 owns application exception types and message policies. Follow the
   [application error translation](documentation/context/conventions.md#application-error-translation)
-  rules; the [library guide](exaflow/algorithms/federated/AGENTS.md#exceptions-and-diagnostics)
+  rules; the [library guide](exaflow/algorithms/fedloom/AGENTS.md#exceptions-and-diagnostics)
   owns the library diagnostic contract.
 - Organize Exareme3 runtime modules by domain. Keep reports, preprocessing steps,
   and model CV variants beside their related algorithms; do not introduce a
   generic preprocessing folder. `PreprocessingStep` inheritance and the registry
   identify steps independently of their location. Runtime domains may differ
-  from federated core families when needed; use `--runtime-domain` explicitly.
+  from Fedloom families when needed; use `--runtime-domain` explicitly.
 - Library structure, numerical conventions, diagnostics, and focused checks
-  are owned by the [local library guide](exaflow/algorithms/federated/AGENTS.md).
+  are owned by the [local library guide](exaflow/algorithms/fedloom/AGENTS.md).
 - Proto, deployment, and `exadata-validator` package boundaries unchanged without
   documented compatibility impact.
 
@@ -262,7 +262,7 @@ Use `documentation/new-algorithm-setup.md` as the human-facing guide. For agent
 work, the canonical path is:
 
 1. Pick a lower snake_case `<algorithm_id>` and choose the implementation
-   family using the [library guide](exaflow/algorithms/federated/AGENTS.md#architecture-and-interfaces).
+   family using the [library guide](exaflow/algorithms/fedloom/AGENTS.md#architecture-and-interfaces).
 
 1. Run the integration driver once to scaffold and expose the first failing
    gates:
@@ -274,12 +274,12 @@ work, the canonical path is:
 1. Implement the generated files:
 
    - `exaflow/algorithms/exareme3/<domain>/<algorithm_id>.py`
-   - `exaflow/algorithms/federated/<family>/<algorithm_id>.py`
-   - `tests/standalone_tests/federated_algorithms/<family>/test_<algorithm_id>.py`
+   - `exaflow/algorithms/fedloom/<family>/<algorithm_id>.py`
+   - `tests/standalone_tests/fedloom/<family>/test_<algorithm_id>.py`
    - `tests/prod_env_tests/test_<algorithm_id>.py`
    - `tests/prod_env_tests/expected/<algorithm_id>_expected.json`
    - `documentation/algorithms/<algorithm_id>.md`
-   - `exaflow/algorithms/federated/docs/<algorithm_id>.md`
+   - `exaflow/algorithms/fedloom/docs/<algorithm_id>.md`
 
 1. Re-run the integration driver after edits and keep fixing until it reports
    `"done": true`:
@@ -292,7 +292,7 @@ work, the canonical path is:
    validation is required.
 
 Runtime placement defaults to the existing module location, then the known
-domain mapping or federated family. Pass `--runtime-domain <domain>` to scaffold
+domain mapping or Fedloom family. Pass `--runtime-domain <domain>` to scaffold
 and integration commands when a new runtime domain differs from `<family>`.
 Keep `--subfolder` for standalone core-test placement. Runtime package
 initializers are generated; duplicate wrapper filenames are rejected.
@@ -306,7 +306,7 @@ Prompt template for future new-algorithm requests:
 ```text
 Use the exaflow-algorithm-scaffold and exaflow-algorithm-validate skills to
 integrate <algorithm_id> as a new federated <family> algorithm in this Exaflow
-repo. Do not stop at placeholders. Implement the Exareme3 wrapper, federated
+repo. Do not stop at placeholders. Implement the Exareme3 wrapper, Fedloom
 core, registrations, standalone parity tests, prod validation fixture/test, and
 algorithm docs. Start with integrate_new_algorithm.py, then rerun it with
 --skip-scaffold after edits until it reports "done": true. Use --strict only if
@@ -429,10 +429,11 @@ ______________________________________________________________________
   those explanations in application pages. The local library guide owns the
   structure of canonical method documentation.
 - **User-facing terminology:** Do not mention platform or execution-engine terms
-  in user-facing spec text, including "Exaflow", "exareme", "MIP", "worker",
-  "engine", "federated implementation", or "aggregation-server-backed". Prefer
-  neutral phrasing such as "computed from aggregated sufficient statistics
-  without sharing raw data" when privacy-preserving computation is relevant.
+  in user-facing spec text, including "Exaflow", "Fedloom", "exareme", "MIP",
+  "worker", "engine", "federated implementation", or "aggregation-server-backed".
+  Prefer neutral phrasing such as "computed from aggregated sufficient
+  statistics without sharing raw data" when privacy-preserving computation is
+  relevant.
 - **Input labels:** Replace raw variable labels such as `x`, `y`, `var`, or
   `vars` with UI labels such as "Outcome", "Covariates", "Variables",
   "Grouping variable", "Features", or "Additional variables".
@@ -477,7 +478,7 @@ ______________________________________________________________________
 See `documentation/context/testing.md` for the full validation matrix. Common
 entrypoints:
 
-- `uv run pytest -q tests/standalone_tests/federated_algorithms/<family>/test_<algorithm_id>.py`
+- `uv run pytest -q tests/standalone_tests/fedloom/<family>/test_<algorithm_id>.py`
 - `uv run pytest -q tests/prod_env_tests/test_<algorithm_id>.py`
 
 Algorithm integration gates:

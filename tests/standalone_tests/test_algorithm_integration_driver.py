@@ -73,22 +73,22 @@ def _load_scaffold():
 SCAFFOLD = _load_scaffold()
 
 
-def test_runtime_domain_is_independent_of_federated_family(tmp_path):
+def test_runtime_domain_is_independent_of_fedloom_family(tmp_path):
     paths = DRIVER.expected_paths(
         tmp_path, "example", "statistics", "statistics", runtime_domain="outliers"
     )
     assert paths["algorithm_module"] == (
         tmp_path / "exaflow/algorithms/exareme3/outliers/example.py"
     )
-    assert paths["federated_core"] == (
-        tmp_path / "exaflow/algorithms/federated/statistics/example.py"
+    assert paths["fedloom_core"] == (
+        tmp_path / "exaflow/algorithms/fedloom/statistics/example.py"
     )
 
 
 def test_outlier_family_follows_domain_layout(tmp_path):
     paths = DRIVER.expected_paths(tmp_path, "outlier_report", "outliers", "outliers")
-    assert paths["federated_core"] == (
-        tmp_path / "exaflow/algorithms/federated/outliers/outlier_report.py"
+    assert paths["fedloom_core"] == (
+        tmp_path / "exaflow/algorithms/fedloom/outliers/outlier_report.py"
     )
     assert SCAFFOLD.infer_family_from_algorithm("outlier_report") == "outliers"
 
@@ -144,7 +144,7 @@ def test_scaffold_creates_domain_package_and_preserves_core_family(tmp_path):
         family_override="statistics",
         subfolder_override=None,
         runtime_domain="outliers",
-        with_federated_core=True,
+        with_fedloom_core=True,
         with_registration=False,
         with_doc_index=False,
         with_sample_fixture=False,
@@ -152,8 +152,9 @@ def test_scaffold_creates_domain_package_and_preserves_core_family(tmp_path):
     )
     package = tmp_path / "exaflow/algorithms/exareme3/outliers"
     assert (package / "__init__.py").exists()
-    assert (package / "example.py").exists()
-    assert (tmp_path / "exaflow/algorithms/federated/statistics/example.py").exists()
+    wrapper = (package / "example.py").read_text()
+    assert "from exaflow.algorithms.fedloom.statistics.example import" in wrapper
+    assert (tmp_path / "exaflow/algorithms/fedloom/statistics/example.py").exists()
     assert not (tmp_path / "exaflow/algorithms/exareme3/example.py").exists()
     prod_test = (tmp_path / "tests/prod_env_tests/test_example.py").read_text()
     assert "algorithm_layout" not in prod_test
@@ -167,9 +168,10 @@ def test_validator_detects_nested_changes_without_selecting_helpers():
             "exaflow/algorithms/exareme3/linear_model/linear_regression_cv.py",
             "exaflow/algorithms/exareme3/utils/preprocessing_step.py",
             "exaflow/algorithms/exareme3/outliers/__init__.py",
+            "exaflow/algorithms/fedloom/statistics/pearson_correlation.py",
         ]
     )
-    assert targets == {"outlier_report", "linear_regression_cv"}
+    assert targets == {"outlier_report", "linear_regression_cv", "pearson_correlation"}
 
 
 def test_extract_json_object_handles_poetry_preamble():
@@ -187,7 +189,7 @@ def test_build_gate_plan_includes_mechanical_definition_of_done_gates(tmp_path):
 
     for path in [
         paths["algorithm_module"],
-        paths["federated_core"],
+        paths["fedloom_core"],
         paths["standalone_test"],
         paths["prod_test"],
     ]:

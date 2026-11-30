@@ -24,7 +24,7 @@ confidence interval, standard error, and Cohen's d for the paired differences.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Paired-samples t-test](../../exaflow/algorithms/federated/docs/ttest_paired.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Paired-samples t-test](../../exaflow/algorithms/fedloom/docs/ttest_paired.md).
 
 ## Outputs
 

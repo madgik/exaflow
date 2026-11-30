@@ -12,9 +12,9 @@ from pydantic import model_validator
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.cluster.kmeans import INIT_MULTI_START_RANDOM_RANGE
-from exaflow.algorithms.federated.cluster.kmeans import INIT_RANDOM_RANGE
-from exaflow.algorithms.federated.cluster.kmeans import FederatedKMeans
+from exaflow.algorithms.fedloom.cluster.kmeans import INIT_MULTI_START_RANDOM_RANGE
+from exaflow.algorithms.fedloom.cluster.kmeans import INIT_RANDOM_RANGE
+from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeans
 
 K_SELECTION_MANUAL = "manual"
 K_SELECTION_ELBOW = "elbow"

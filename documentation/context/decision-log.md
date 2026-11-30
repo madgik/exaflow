@@ -65,7 +65,7 @@ Files affected: `exaflow/controller/services/analysis_execution.py`,
 
 Date: 2026-10-24
 
-### Decision: Organize Federated Implementations by Domain
+### Decision: Organize Fedloom Implementations by Domain
 
 Status: Accepted
 
@@ -75,7 +75,7 @@ and passthrough into `compose`. Rename mixed-effects `common.py` to
 `mixed_effects_utils.py`. Mirror domain placement in tests and update imports,
 exports, documentation, and the outlier family mapping in integration tooling.
 Shared cross-validation machinery stays in `model_selection/cross_validation`.
-This supersedes the earlier choice to retain all federated family locations.
+This supersedes the earlier choice to retain all Fedloom family locations.
 
 Consequences: Python module paths and family exports change without legacy
 aliases. Function and class names, implementations, algorithm IDs,
@@ -93,7 +93,7 @@ Status: Accepted
 Decision: Remove the separate PCA algorithm accepting per-variable
 transformations, its enum entry, integration-tool mappings, validation suite,
 fixture, testcase generator, and documentation page. Standard `pca` and its
-shared federated core retain their existing behavior.
+shared Fedloom implementation retain their existing behavior.
 
 Consequences: Requests for the removed algorithm are no longer supported and it
 is absent from discovery and specifications. No alias or automatic migration is
@@ -113,13 +113,13 @@ while CV variants were split between model families and model selection.
 
 Decision: Group runtime modules by domain and keep CV wrappers beside their
 models. Identify preprocessing by `PreprocessingStep` inheritance, registry
-membership, and the specification endpoint. Preserve federated core families.
+membership, and the specification endpoint. Preserve Fedloom families.
 Keep winsorization validation on `OutlierWinsorizer`, reused by the adjacent
 report. Keep K-means replay models and helpers in `kmeans.py`, imported by its
 column creator. Direct imports between related runtime modules are appropriate;
 sharing alone does not justify extracting another module.
 Resolve nested wrappers in integration tools; use `--runtime-domain` when a
-runtime domain differs from its federated family. Reject duplicate filenames.
+runtime domain differs from its Fedloom family. Reject duplicate filenames.
 
 Consequences: Python import paths change without compatibility aliases. UDF
 registry keys remain unchanged: they use the module basename and callable name,
@@ -158,24 +158,24 @@ Date: 2026-10-02
 
 ## Inferred Decisions
 
-### Decision: Keep Federated Core Logic Separately Testable
+### Decision: Keep Fedloom Logic Separately Testable
 
-Current library conventions: [local library guide](../../exaflow/algorithms/federated/AGENTS.md).
+Current library conventions: [local library guide](../../exaflow/algorithms/fedloom/AGENTS.md).
 
 Status: Inferred / verify
 
-Context: Runtime wrappers live under `exaflow/algorithms/exareme3`, while core
-federated implementations and standalone parity tests live under
-`exaflow/algorithms/federated`.
+Context: Runtime wrappers live under `exaflow/algorithms/exareme3`, while statistical
+implementations live under `exaflow/algorithms/fedloom` with parity tests under
+`tests/standalone_tests/fedloom`.
 
-Decision: Algorithm math should remain in federated core modules where possible,
+Decision: Algorithm math should remain in Fedloom modules where possible,
 with Exareme3 wrappers handling runtime orchestration and specifications.
 
 Consequences: New algorithm work usually needs both a runtime wrapper and a
-standalone-tested federated core.
+Fedloom implementation with standalone tests.
 
 Files affected: `exaflow/algorithms/exareme3`,
-`exaflow/algorithms/federated`, `tests/standalone_tests/federated_algorithms`.
+`exaflow/algorithms/fedloom`, `tests/standalone_tests/fedloom`.
 
 Date: 2026-05-22
 

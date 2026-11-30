@@ -178,7 +178,7 @@ Whenever a UDF needs access to the aggregation service (for operations
 such as SUM/MIN/MAX without revealing local payloads), declare it with
 `with_aggregation_server=True`. The decorator injects an `agg_client` argument
 that satisfies the `AggregationClient` protocol
-(`exaflow/algorithms/federated/utils/agg_client.py`), so the local function can
+(`exaflow/algorithms/fedloom/utils/agg_client.py`), so the local function can
 issue `agg_client.sum(array)` calls without worrying about the privacy plumbing.
 Only `sum`, `min`, `max`, and `union` are part of that algorithm API.
 
@@ -308,7 +308,7 @@ all flows:
   avoid ambiguity.
 - `with_aggregation_server=True` injects an `agg_client` argument that
   satisfies the `AggregationClient` protocol
-  (`exaflow/algorithms/federated/utils/agg_client.py`). This client exposes
+  (`exaflow/algorithms/fedloom/utils/agg_client.py`). This client exposes
   `sum`, `min`, `max`, and `union` helpers that perform aggregation
   across workers. Those four methods are the algorithm API.
 - `enable_lazy_aggregation` can override the default batching behavior. By

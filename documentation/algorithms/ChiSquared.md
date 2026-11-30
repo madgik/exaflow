@@ -21,7 +21,7 @@ No user parameters are exposed for this algorithm.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Chi-squared test](../../exaflow/algorithms/federated/docs/chi_squared.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Chi-squared test](../../exaflow/algorithms/fedloom/docs/chi_squared.md).
 
 ## Outputs
 

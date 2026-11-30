@@ -24,7 +24,7 @@ baseline hazard unspecified.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Classical Cox regression](../../exaflow/algorithms/federated/docs/cox_regression_classical.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Classical Cox regression](../../exaflow/algorithms/fedloom/docs/cox_regression_classical.md).
 
 ## Application integration
 

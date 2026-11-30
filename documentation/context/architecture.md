@@ -22,7 +22,7 @@ flowchart TD
   Engine --> Workers[gRPC worker services]
   Workers --> DuckDB[DuckDB datasets loaded from CSV]
   Workers --> UDF[Registered Exareme3 UDF]
-  UDF --> Core[Federated algorithm core]
+  UDF --> Core[Fedloom]
   UDF --> Agg[Aggregation server]
   Strategy --> Response[Pydantic result JSON]
 ```
@@ -67,8 +67,8 @@ flowchart TD
   recursive discovery determine runtime roles independently of folder names.
   See the [runtime author guide](../../exaflow/algorithms/exareme3/README.md#domain-layout)
   for the complete preprocessing module index.
-- Algorithm math belongs to the statistical library; its [local guide](../../exaflow/algorithms/federated/AGENTS.md)
-  owns the domain layout and library interfaces.
+- Algorithm math belongs to Fedloom. Its [development guide](../../exaflow/algorithms/fedloom/AGENTS.md)
+  defines the domain layout and library interfaces.
 - Deployment manifests should stay in `kubernetes` and Dockerfiles.
 - Data-model folder validation should stay inside `exadata-validator`.
 
@@ -78,7 +78,7 @@ The normal dependency direction is:
 
 `controller API -> controller services -> worker clients -> worker gRPC service -> worker UDF service -> algorithm wrappers/core`.
 
-The statistical library has its own [development guide](../../exaflow/algorithms/federated/AGENTS.md).
+Fedloom has its own [development guide](../../exaflow/algorithms/fedloom/AGENTS.md).
 Runtime adapters supply application configuration, interpret library results,
 and apply application error policies.
 

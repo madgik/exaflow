@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.statistics.standardized_mean_difference import (
+from exaflow.algorithms.fedloom.statistics.standardized_mean_difference import (
     FederatedStandardizedMeanDifference,
 )
 from exaflow.worker_communication import InsufficientDataError

@@ -6,11 +6,11 @@ import types
 import pytest
 from pydantic import BaseModel
 
-from exaflow.algorithms.federated.exceptions import FedErrorReason
-from exaflow.algorithms.federated.exceptions import FedObservationError
-from exaflow.algorithms.federated.exceptions import FedStateError
-from exaflow.algorithms.federated.exceptions import FedTypeError
-from exaflow.algorithms.federated.exceptions import FedValueError
+from exaflow.algorithms.fedloom.exceptions import FedErrorReason
+from exaflow.algorithms.fedloom.exceptions import FedObservationError
+from exaflow.algorithms.fedloom.exceptions import FedStateError
+from exaflow.algorithms.fedloom.exceptions import FedTypeError
+from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisAlgorithmDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisInputDataDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO

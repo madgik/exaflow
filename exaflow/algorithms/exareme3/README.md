@@ -24,10 +24,9 @@ them there. PCA owns its response and recipe models and result helpers in
 `decomposition/pca.py`; its column creator imports the recipe model there.
 Related modules can depend directly on the module that owns the
 behavior. Shared metadata transformations live in `utils/metadata.py`; base
-contracts remain in `utils/`. Statistical computations stay in the federated
-core families.
+contracts remain in `utils/`. Fedloom owns statistical computations.
 
-Scaffolding defaults new runtime placement to the federated family, unless a
+Scaffolding defaults new runtime placement to the Fedloom family, unless a
 known domain mapping or `--runtime-domain` specifies otherwise. Existing wrappers
 are resolved recursively; duplicate filenames are rejected.
 
@@ -115,7 +114,7 @@ are resolved recursively; duplicate filenames are rejected.
 
 - Aggregation client contract:
 
-  - Protocol: `AggregationClient` in `exaflow/algorithms/federated/utils/agg_client.py`;
+  - Protocol: `AggregationClient` in `exaflow/algorithms/fedloom/utils/agg_client.py`;
     the worker injects `Exareme3UDFAggregationClient`
     (`exaflow/aggregation_clients/exareme3_udf_aggregation_client.py`).
   - `agg_client.sum/min/max(...)` return numpy arrays; convert to lists for JSON.

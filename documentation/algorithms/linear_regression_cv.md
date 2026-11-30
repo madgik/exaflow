@@ -25,9 +25,9 @@ and row order. They generally differ from K-fold splits of concatenated data.
 
 ## Method
 
-See the [library method](../../exaflow/algorithms/federated/docs/ols.md) and [one-hot encoding](../../exaflow/algorithms/federated/docs/one_hot_encoder.md) for the statistical calculation and core contracts.
+See the [library method](../../exaflow/algorithms/fedloom/docs/ols.md) and [one-hot encoding](../../exaflow/algorithms/fedloom/docs/one_hot_encoder.md) for the statistical calculation and core contracts.
 
-Shared [cross-validation](../../exaflow/algorithms/federated/docs/cross_validator.md), [K-fold splitting](../../exaflow/algorithms/federated/docs/kfold_splitter.md), and [scoring](../../exaflow/algorithms/federated/docs/scorers.md) describe fold execution and metrics.
+Shared [cross-validation](../../exaflow/algorithms/fedloom/docs/cross_validator.md), [K-fold splitting](../../exaflow/algorithms/fedloom/docs/kfold_splitter.md), and [scoring](../../exaflow/algorithms/fedloom/docs/scorers.md) describe fold execution and metrics.
 
 ## Application integration
 

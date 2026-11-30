@@ -14,9 +14,9 @@ test commands, start with `AGENTS.md` at the repository root.
 
 - `tests/standalone_tests`: local tests that should not need a full Exaflow
   environment.
-- `tests/standalone_tests/federated_algorithms`: fast parity tests for
-  federated algorithm cores.
-- `tests/standalone_tests/federated_validation`: shared validation and
+- `tests/standalone_tests/fedloom`: fast parity tests for
+  Fedloom algorithms.
+- `tests/standalone_tests/fedloom_validation`: shared validation and
   algorithm-boundary validation unit tests; existing parity/prod tests and
   fixtures remain unchanged during validation migrations.
 - `tests/algorithm_validation_tests`: environment-backed algorithm validation
@@ -38,7 +38,7 @@ uv run pytest -q tests/standalone_tests
 ```
 
 Library-only checks, simulated aggregation helpers, and diagnostic/import
-conventions are maintained in the [library guide](../../exaflow/algorithms/federated/AGENTS.md#focused-checks).
+conventions are maintained in the [library guide](../../exaflow/algorithms/fedloom/AGENTS.md#focused-checks).
 
 Application checks require complete translation coverage for consumed library
 reasons and cover worker logging, cleanup, controller boundaries, HTTP 462,
@@ -46,7 +46,7 @@ RabbitMQ replies, and a real worker gRPC error round trip.
 
 Both algorithm validator tiers run the exception-convention and translation test
 modules once per invocation with selected algorithms. The separate
-`federated_error_contract` result must pass before integration can report
+`fedloom_error_contract` result must pass before integration can report
 `"done": true`. Failure output includes the pytest diagnostics and rerun command.
 See [application error translation](conventions.md#application-error-translation).
 
@@ -61,10 +61,10 @@ uv run pytest -q tests/standalone_tests/exareme3/test_error_translation.py tests
 ## Algorithm Integration Tooling
 
 Runtime wrapper tests follow domain folders under
-`tests/standalone_tests/exareme3`; federated core tests retain their family
+`tests/standalone_tests/exareme3`; Fedloom tests retain their family
 folders. Test recursive discovery and import idempotence when moving wrappers
 or preprocessing steps. Scaffold and validator tools resolve nested wrappers and
-reject duplicate filenames; runtime domain and federated family may differ.
+reject duplicate filenames; runtime domain and Fedloom family may differ.
 
 ```bash
 uv run pytest -q tests/standalone_tests/test_algorithm_integration_driver.py tests/standalone_tests/test_import_algorithm_modules_idempotent.py
@@ -73,7 +73,7 @@ uv run pytest -q tests/standalone_tests/test_algorithm_integration_driver.py tes
 Integration and fast validation run focused tests without Ruff or formatters;
 formatting and import-order checks belong to commit hooks and CI.
 
-Federated domain tests follow `outliers`, `feature_engineering`, and `compose`.
+Fedloom domain tests follow `outliers`, `feature_engineering`, and `compose`.
 Mixed-effects tests remain in `mixed_effects`, exercising the renamed
 `mixed_effects_utils.py` through their model imports. During an uncommitted
 package move, the algorithm validator can flag a deliberately deleted package
@@ -136,7 +136,7 @@ CI also builds the package and smoke-tests the wheel.
 - Algorithm validation expected fixtures live under
   `tests/algorithm_validation_tests/exareme3/expected`.
 - Worker data path generation is handled by `tests/worker_data_paths_builder.py`.
-- Library helper usage is described in the [local guide](../../exaflow/algorithms/federated/AGENTS.md#focused-checks).
+- Library helper usage is described in the [local guide](../../exaflow/algorithms/fedloom/AGENTS.md#focused-checks).
 
 ## Critical Paths That Need Strong Coverage
 
@@ -155,7 +155,7 @@ CI also builds the package and smoke-tests the wheel.
 | Change type | Required validation |
 | --- | --- |
 | Docs-only change | `git diff --check`; inspect rendered paths/links where practical. |
-| Algorithm core change | Follow the [library checks](../../exaflow/algorithms/federated/AGENTS.md#focused-checks); run application integration checks when integration changes. |
+| Algorithm core change | Follow the [library checks](../../exaflow/algorithms/fedloom/AGENTS.md#focused-checks); run application integration checks when integration changes. |
 | Algorithm wrapper/spec change | Focused standalone tests plus spec/request validation tests or algorithm validation skill. |
 | API behavior change | Controller standalone API tests and relevant prod/algorithm validation tests if runtime behavior changes. |
 | Worker data/UDF change | Focused worker/UDF standalone tests; environment-backed tests if gRPC/runtime behavior changes. |

@@ -13,7 +13,7 @@ does not expose `max_iterations` or `threshold` parameters.
 
 ## Method
 
-See [percentiles and quartiles](../../exaflow/algorithms/federated/docs/quartiles.md)
+See [percentiles and quartiles](../../exaflow/algorithms/fedloom/docs/quartiles.md)
 for the library interface, histogram refinement, achieved cumulative fraction,
 and approximation limits. The wrapper calls `Percentile.compute` once per
 quartile using the same aggregation session.

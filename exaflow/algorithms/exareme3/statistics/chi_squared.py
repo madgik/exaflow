@@ -6,10 +6,10 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.statistics.chi_squared import (
+from exaflow.algorithms.fedloom.statistics.chi_squared import (
     ChiSquared as FedChiSquared,
 )
-from exaflow.algorithms.federated.utils.aggregators.numpy_aggregator import (
+from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
 

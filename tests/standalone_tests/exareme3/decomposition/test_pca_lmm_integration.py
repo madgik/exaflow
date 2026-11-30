@@ -7,15 +7,13 @@ from exaflow.algorithms.exareme3.decomposition.pca import build_pca_result
 from exaflow.algorithms.exareme3.decomposition.pca import local_step as pca_local_step
 from exaflow.algorithms.exareme3.mixed_effects.lmm import lmm_local_step
 from exaflow.worker.exareme3.udf import udf_service
-from tests.standalone_tests.federated_algorithms.utils.federated_algorithm_test import (
+from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     _simulate_federated_execution,
 )
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
 )
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
-    SimulatedAggClient,
-)
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import SimulatedAggClient
 
 PCA_VARIABLES = ["age", "bmi", "crp"]
 RESPONSE = "response"

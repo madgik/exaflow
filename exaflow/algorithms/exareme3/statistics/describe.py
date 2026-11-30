@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.statistics.descriptive_stats import (
+from exaflow.algorithms.fedloom.statistics.descriptive_stats import (
     FederatedDescriptiveStatistics,
 )
 from exaflow.column_names import DATASET_COL

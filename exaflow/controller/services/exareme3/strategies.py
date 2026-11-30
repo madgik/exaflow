@@ -8,10 +8,8 @@ from exaflow import exareme3_preprocessing_step_classes
 from exaflow.aggregation_clients.controller_aggregation_client import (
     ControllerAggregationClient,
 )
-from exaflow.algorithms.exareme3.utils.error_translation import (
-    translate_federated_error,
-)
-from exaflow.algorithms.federated.exceptions import FedError
+from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
+from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.controller import config as controller_config
 from exaflow.controller.federation_info_logs import log_experiment_execution
@@ -70,7 +68,7 @@ class Exareme3Strategy(AlgorithmExecutionStrategyI):
         try:
             return await self._execute()
         except FedError as exc:
-            raise translate_federated_error(exc) from exc
+            raise translate_fedloom_error(exc) from exc
 
     async def _execute(self) -> str:
         source_inputdata = Inputdata(

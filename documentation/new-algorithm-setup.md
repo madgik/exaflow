@@ -8,7 +8,7 @@ working from the repository root.
 
 - Python dependencies installed with `uv sync --all-groups`.
 - A lower snake_case algorithm id, for example `ttest_welch`.
-- A federated family, for example `statistics`, `linear_model`,
+- A Fedloom family, for example `statistics`, `linear_model`,
   `decomposition`, or `naive_bayes`.
 - A real statistical contract: input variables, parameters, output fields, and
   at least one expected test case.
@@ -25,7 +25,7 @@ Use the exaflow-algorithm-scaffold and exaflow-algorithm-validate skills to
 integrate <algorithm_id> as a new federated <family> algorithm in this Exaflow
 repo.
 
-Do not stop at placeholders. Implement the Exareme3 wrapper, federated core,
+Do not stop at placeholders. Implement the Exareme3 wrapper, Fedloom core,
 registrations, standalone parity tests, prod validation fixture/test, and
 algorithm docs.
 
@@ -53,7 +53,7 @@ Use the exaflow-algorithm-scaffold and exaflow-algorithm-validate skills to
 integrate ttest_welch as a new federated statistics algorithm in this Exaflow
 repo.
 
-Do not stop at placeholders. Implement the Exareme3 wrapper, federated core,
+Do not stop at placeholders. Implement the Exareme3 wrapper, Fedloom core,
 registrations, standalone parity tests, prod validation fixture/test, and
 algorithm docs.
 
@@ -101,7 +101,7 @@ entry as something to fix before the integration is complete.
 
 ## Library and application contracts
 
-Follow the [library guide](../exaflow/algorithms/federated/AGENTS.md) for library
+Follow the [library guide](../exaflow/algorithms/fedloom/AGENTS.md) for library
 implementation, diagnostics, numerical conventions, and method documentation.
 Application integration follows
 [application error translation](context/conventions.md#application-error-translation):
@@ -115,27 +115,31 @@ integration, with links to library methods. Document actual library and wrapper
 contracts separately, including any different defaults or field names.
 
 Fast and strict validation run the existing convention and translation tests
-once and report `federated_error_contract`. Its failure prevents integration
+once and report `fedloom_error_contract`. Its failure prevents integration
 completion. The application translation guide includes examples and the focused rerun command.
+
+For existing automation, use `--with-fedloom-core` and `--no-with-fedloom-core`
+in scaffold commands. Package-specific scaffold and validator report keys now
+use `fedloom` in place of `federated`.
 
 ## Files You Normally Implement
 
 | File | Purpose |
 | --- | --- |
 | `exaflow/algorithms/exareme3/<domain>/<algorithm_id>.py` | Exareme3 wrapper, specification, request parsing, worker UDF orchestration, response model. |
-| `exaflow/algorithms/federated/<family>/<algorithm_id>.py` | Federated/statistical core logic that can be tested without the full runtime. |
-| `tests/standalone_tests/federated_algorithms/<family>/test_<algorithm_id>.py` | Fast parity tests for the federated core and edge cases. |
+| `exaflow/algorithms/fedloom/<family>/<algorithm_id>.py` | Fedloom statistical implementation that can be tested without the full runtime. |
+| `tests/standalone_tests/fedloom/<family>/test_<algorithm_id>.py` | Fast parity tests for the Fedloom core and edge cases. |
 | `tests/prod_env_tests/test_<algorithm_id>.py` | Prod validation test wired to Exaflow request fixtures. |
 | `tests/prod_env_tests/expected/<algorithm_id>_expected.json` | Non-empty expected fixture with at least one runnable case. |
 | `documentation/algorithms/<algorithm_id>.md` | Application contract, integration, and links to library methods. |
-| `exaflow/algorithms/federated/docs/<algorithm_id>.md` | Canonical library method, API, and numerical behavior. |
+| `exaflow/algorithms/fedloom/docs/<algorithm_id>.md` | Canonical library method, API, and numerical behavior. |
 
 The scaffold also patches common integration touchpoints when enabled:
 
-- `exaflow/algorithms/federated/<family>/__init__.py`
-- `exaflow/algorithms/federated/__init__.py`
+- `exaflow/algorithms/fedloom/<family>/__init__.py`
+- `exaflow/algorithms/fedloom/__init__.py`
 - `exaflow/algorithms/specifications.py` (`AlgorithmName`)
-- `exaflow/algorithms/federated/README.md`
+- `exaflow/algorithms/fedloom/README.md`
 
 If the validator reports a missing symbol in one of those files, either rerun
 the scaffold with registration enabled or patch the reported file manually.
@@ -147,11 +151,11 @@ their domain folder. A step inherits `PreprocessingStep`; recursive discovery
 adds it to the preprocessing registry and `/specifications/preprocessing`
 regardless of location. There is no generic preprocessing directory.
 
-Runtime domains and federated families are independent inputs. Outlier reporting
-uses `outliers` for its runtime wrapper, federated core, and parity tests.
+Runtime domains and Fedloom families are independent inputs. Outlier reporting
+uses `outliers` for its runtime wrapper, Fedloom core, and parity tests.
 Encoders use core family `feature_engineering`, and passthrough uses `compose`.
 Existing nested wrappers are reused, and ambiguous duplicate filenames fail.
-New wrappers default to their known domain mapping or federated family. Override
+New wrappers default to their known domain mapping or Fedloom family. Override
 this with `--runtime-domain <domain>` on both scaffold and integration commands:
 
 ```bash
@@ -159,7 +163,7 @@ uv run python .agents/skills/exaflow-algorithm-scaffold/scripts/scaffold_algorit
 ```
 
 The scaffold creates the domain package initializer. `--subfolder` affects only
-standalone core tests, not runtime placement. Federated cores retain their
+standalone core tests, not runtime placement. Fedloom implementations retain their
 domain layout.
 
 ## Family Defaults
@@ -191,7 +195,7 @@ uv run python .agents/skills/exaflow-algorithm-validate/scripts/validate_algorit
 Focused standalone test:
 
 ```bash
-uv run pytest -q tests/standalone_tests/federated_algorithms/<family>/test_<algorithm_id>.py
+uv run pytest -q tests/standalone_tests/fedloom/<family>/test_<algorithm_id>.py
 ```
 
 Formatting and import-order checks are owned by commit hooks and CI. Agents
@@ -204,13 +208,13 @@ tests without invoking them.
   `NotImplementedError`, `__REPLACE_ME_*__`).
 - `get_specification().name` matches the algorithm id.
 - The algorithm appears in the runtime catalog.
-- Exareme3 wrapper and federated core import successfully.
+- Exareme3 wrapper and Fedloom core import successfully.
 - Standalone parity tests pass.
 - Library failures have registered reasons and explicit translation policies,
-  and `federated_error_contract` passes.
+  and `fedloom_error_contract` passes.
 - Prod validation test and expected fixture exist, and the fixture has at least
   one runnable test case.
-- User docs and federated docs exist.
+- Application and Fedloom docs exist.
 - New-algorithm validation passes with no failed rows and no warnings.
 - The integration driver reports `"done": true`.
 

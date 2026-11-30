@@ -25,7 +25,7 @@ When `x` is omitted, correlations are computed among the variables in `y`.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Pearson correlation](../../exaflow/algorithms/federated/docs/pearson_correlation.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Pearson correlation](../../exaflow/algorithms/fedloom/docs/pearson_correlation.md).
 
 ## Outputs
 
