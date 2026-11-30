@@ -10,6 +10,8 @@ from exaflow.algorithms.exareme3.linear_model.cox_regression_classical import (
     _to_binary_event_array,
 )
 from exaflow.algorithms.federated.exceptions import FedError
+from exaflow.algorithms.federated.exceptions import FedErrorReason
+from exaflow.algorithms.federated.exceptions import FedValueError
 from exaflow.algorithms.federated.linear_model.cox_regression_classical import (
     FederatedClassicalCoxRegression,
 )
@@ -265,3 +267,50 @@ def test_classical_cox_rejects_when_global_events_are_zero():
                 feature_names=["x0"],
             ),
         )
+
+
+@pytest.mark.parametrize("block", ["s0", "s1", "s2"])
+@pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
+def test_classical_cox_rejects_nonfinite_risk_statistics(block, value):
+    statistics = {
+        "s0": np.ones(1),
+        "s1": np.ones((1, 1)),
+        "s2": np.ones((1, 1, 1)),
+    }
+    statistics[block][...] = value
+
+    with pytest.raises(FedValueError) as exc_info:
+        FederatedClassicalCoxRegression._compute_breslow_loglik_score_info(
+            beta=np.zeros(1),
+            d=np.ones(1),
+            e1=np.ones((1, 1)),
+            **statistics,
+        )
+
+    assert exc_info.value.reason is FedErrorReason.COX_RISK_STATISTICS_NONFINITE
+
+
+def test_classical_cox_reports_risk_statistic_overflow_from_finite_features():
+    X = np.array([[1e200], [1e200]])
+    y = np.array([[1.0, 1.0], [2.0, 1.0]])
+
+    with np.errstate(over="ignore", invalid="ignore"):
+        with pytest.raises(FedValueError) as exc_info:
+            FederatedClassicalCoxRegression().fit(X, y, agg_client=DummyAggClient())
+
+    assert exc_info.value.reason is FedErrorReason.COX_RISK_STATISTICS_NONFINITE
+
+
+@pytest.mark.parametrize("s0", [0.0, -1.0])
+def test_classical_cox_keeps_nonpositive_finite_risk_sums_distinct(s0):
+    with pytest.raises(FedValueError) as exc_info:
+        FederatedClassicalCoxRegression._compute_breslow_loglik_score_info(
+            beta=np.zeros(1),
+            d=np.ones(1),
+            e1=np.ones((1, 1)),
+            s0=np.array([s0]),
+            s1=np.ones((1, 1)),
+            s2=np.ones((1, 1, 1)),
+        )
+
+    assert exc_info.value.reason is FedErrorReason.COX_RISK_SET_INVALID

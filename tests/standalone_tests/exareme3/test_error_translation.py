@@ -188,6 +188,10 @@ def test_other_input_messages_pass_through_verbatim():
             FedErrorReason.KMEANS_CENTERS_FINITE_VALUES_REQUIRED,
             "K-means could not compute finite cluster centers.",
         ),
+        (
+            FedErrorReason.COX_RISK_STATISTICS_NONFINITE,
+            "Cox regression could not compute stable risk-set statistics.",
+        ),
     ],
 )
 def test_computation_failures_are_visible_without_blaming_input(reason, message):

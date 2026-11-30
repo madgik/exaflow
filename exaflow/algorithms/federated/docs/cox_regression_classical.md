@@ -58,6 +58,11 @@ Return coefficients, hazard ratios, uncertainty, and diagnostics.
 - Breslow handling is used for tied event times.
 - Time values must be strictly positive.
 - Exponentiation is clipped for numerical stability.
+- Exponentiation has a strictly positive lower bound. An empty or nonpositive
+  finite global risk sum raises `COX_RISK_SET_INVALID` as an invariant failure.
+- Aggregated `S0`, `S1`, and `S2` must be finite. Overflow can occur even with
+  finite features; nonfinite statistics raise `COX_RISK_STATISTICS_NONFINITE`
+  before the Breslow likelihood, score, and information are evaluated.
 - Newton updates use regularization and a pseudo-inverse fallback when needed.
 
 ## Reference comparison
