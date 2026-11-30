@@ -70,6 +70,10 @@ class FedErrorReason(Enum):
         "Encountered an empty or invalid risk set while fitting "
         "cox_regression_classical.",
     )
+    COX_RISK_STATISTICS_NONFINITE = error_reason(
+        "Encountered nonfinite risk-set statistics while fitting "
+        "cox_regression_classical.",
+    )
     CV_FEATURE_VARIABLES_REQUIRED = error_reason(
         "categorical_vars and numerical_vars are required.",
     )

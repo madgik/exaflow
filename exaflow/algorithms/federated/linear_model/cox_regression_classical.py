@@ -408,6 +408,8 @@ class FederatedClassicalCoxRegression(FederatedEstimator):
         s1: np.ndarray,
         s2: np.ndarray,
     ) -> tuple[float, np.ndarray, np.ndarray]:
+        if any(not np.isfinite(block).all() for block in (s0, s1, s2)):
+            raise FedValueError(FedErrorReason.COX_RISK_STATISTICS_NONFINITE)
         if np.any(s0 <= 0):
             raise FedValueError(FedErrorReason.COX_RISK_SET_INVALID)
 

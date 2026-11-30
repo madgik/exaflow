@@ -124,6 +124,12 @@ example, `k_min <= k_max`, observed category counts, or finite numerical data.
 Passing request validation does not guarantee numerical convergence or successful
 execution.
 
+For classical Cox regression, nonfinite computed risk-set statistics use
+`AnalysisExecutionError` with a safe numerical-failure message. Empty or
+nonpositive finite global risk sums violate an internal invariant and retain
+the system-error path. Exponential clipping prevents ordinary underflow to zero;
+these conditions have separate library reasons and application policies.
+
 Separate conditions that need different application policies with distinct
 library reasons. In particular, invalid input observations and invalid computed
 centers must not share a reason; transformer output is an internal contract rather

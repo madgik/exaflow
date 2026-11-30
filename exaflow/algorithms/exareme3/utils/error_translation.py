@@ -24,6 +24,10 @@ _TRANSLATIONS = {
     FedErrorReason.COX_EVENTS_REQUIRED: (BadUserInput, KEEP_MESSAGE),
     FedErrorReason.COX_GLOBAL_EVENTS_REQUIRED: (BadUserInput, KEEP_MESSAGE),
     FedErrorReason.COX_RISK_SET_INVALID: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.COX_RISK_STATISTICS_NONFINITE: (
+        AnalysisExecutionError,
+        "Cox regression could not compute stable risk-set statistics.",
+    ),
     FedErrorReason.CV_FEATURE_VARIABLES_REQUIRED: (ValueError, KEEP_MESSAGE),
     FedErrorReason.CV_INPUT_REQUIRED: (ValueError, KEEP_MESSAGE),
     FedErrorReason.CV_SPLITTER_INTERFACE_INVALID: (TypeError, KEEP_MESSAGE),
