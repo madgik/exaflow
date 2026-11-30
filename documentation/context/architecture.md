@@ -226,7 +226,9 @@ FastAPI lifespan can own a bounded async AMQP consumer alongside HTTP. Both call
 for the same capacity and validates after admission. Metadata and health requests
 remain independent of analysis slots. The periodic worker landscape refresher runs in its background thread. The
 periodic refresher and `POST /wla` share a single in-flight refresh. HTTP callers
-await its result without using an executor thread per caller.
+await its result without using an executor thread per caller. Each refresh fetches
+dataset metadata once per discovered worker; failed or empty reads are retried
+on the next refresh. Workers own data loading; discovery does not trigger it.
 
 A queue backlog can make HTTP analysis submissions return 503 until queued
 waiters are admitted. Each delivery passively checks its reply destination and
