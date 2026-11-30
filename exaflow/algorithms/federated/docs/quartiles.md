@@ -42,8 +42,12 @@ Return the estimate and achieved fraction, or None when no range is usable.
 - Constant real-valued ranges return the repeated value without interpolation.
 - Real mode returns `None` for nonfinite global extrema; it does not promise
   to discard infinities and estimate from the finite subset.
-- Integer mode converts only the histogram's `HISTOGRAM_FINITE_VALUES_REQUIRED`
-  diagnostic into `None`. Other failures propagate.
+- Floating mode passes checked bounds to `SimpleHistogram`, bypassing its
+  bounds-discovery check. Unexpected histogram failures propagate.
+- Integer mode lets Wilkinson discover bounds and handles only its
+  `HISTOGRAM_FINITE_VALUES_REQUIRED` diagnostic: it returns `None` initially or
+  retains an approximation if refinement cannot determine finite bounds.
+  Other failures propagate.
 - Missing observations do not satisfy interval comparisons during refinement.
   Callers should prepare inputs according to the intended population.
 - Estimates can differ from NumPy/pandas interpolation conventions, especially
