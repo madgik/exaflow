@@ -1,5 +1,6 @@
 import ipaddress
 import logging
+from types import SimpleNamespace
 from typing import Dict
 from typing import List
 
@@ -51,6 +52,7 @@ from exaflow.worker_communication import CommonDataElement
 from exaflow.worker_communication import CommonDataElements
 from exaflow.worker_communication import DataModelAttributes
 from exaflow.worker_communication import DatasetInfo
+from exaflow.worker_communication import DatasetsInfoPerDataModel
 from exaflow.worker_communication import WorkerInfo
 
 _AUTO = object()
@@ -1213,3 +1215,98 @@ def test_local_worker_task_handlers_come_from_one_snapshot():
 
     assert handlers == [("req-1", "localworker1")]
     assert seen["call"] == ("dementia:0.1", ["ppmi0"])
+
+
+@pytest.fixture
+def metadata_refresh(
+    worker_landscape_aggregator, monkeypatch, reset_worker_client_factory
+):
+    workers = {
+        f"127.0.0.{index}:50000": WorkerInfo(
+            id=f"worker-{index}",
+            ip=ipaddress.ip_address(f"127.0.0.{index}"),
+            port=50000,
+        )
+        for index in (1, 2)
+    }
+    metadata = {
+        address: _build_metadata([worker.id]) for address, worker in workers.items()
+    }
+    outcomes = {
+        address: DatasetsInfoPerDataModel(
+            datasets_info_per_data_model={"dm:1": metadata[address].dataset_infos}
+        )
+        for address in workers
+    }
+    calls = {address: [] for address in workers}
+
+    class Handler:
+        def __init__(self, worker_queue_addr, **kwargs):
+            self.address = worker_queue_addr
+
+        def get_worker_info_task(self):
+            return workers[self.address]
+
+        def get_worker_datasets_per_data_model_task(self):
+            calls[self.address].append(None)
+            outcome = outcomes[self.address]
+            if isinstance(outcome, Exception):
+                raise outcome
+            return outcome
+
+        def get_data_model_cdes_task(self, data_model):
+            return metadata[self.address].cdes
+
+        def get_data_model_attributes_task(self, data_model):
+            return metadata[self.address].attributes
+
+    monkeypatch.setattr(wla_module, "WorkerInfoTasksHandler", Handler)
+    monkeypatch.setattr(
+        wla_module.WorkersAddressesFactory,
+        "get_workers_addresses",
+        lambda self: SimpleNamespace(socket_addresses=list(workers)),
+    )
+    return worker_landscape_aggregator, outcomes, calls
+
+
+def test_metadata_is_fetched_once_per_worker_on_each_refresh(metadata_refresh):
+    aggregator, outcomes, calls = metadata_refresh
+
+    for refresh_count in (1, 2):
+        aggregator.update()
+        assert {address: len(values) for address, values in calls.items()} == {
+            address: refresh_count for address in outcomes
+        }
+        assert aggregator.get_all_available_datasets_per_data_model() == {
+            "dm:1": ["worker-1", "worker-2"]
+        }
+
+
+@pytest.mark.parametrize(
+    "first_outcome",
+    [
+        RuntimeError("metadata tables are not ready"),
+        DatasetsInfoPerDataModel(datasets_info_per_data_model={}),
+    ],
+    ids=["internal_rpc_failure", "empty_metadata"],
+)
+def test_metadata_recovers_on_next_refresh(metadata_refresh, first_outcome):
+    aggregator, outcomes, calls = metadata_refresh
+    address = "127.0.0.1:50000"
+    available = outcomes[address]
+    outcomes[address] = first_outcome
+
+    aggregator.update()
+
+    assert all(len(values) == 1 for values in calls.values())
+    assert aggregator.get_all_available_datasets_per_data_model() == {
+        "dm:1": ["worker-2"]
+    }
+
+    outcomes[address] = available
+    aggregator.update()
+
+    assert all(len(values) == 2 for values in calls.values())
+    assert aggregator.get_all_available_datasets_per_data_model() == {
+        "dm:1": ["worker-1", "worker-2"]
+    }

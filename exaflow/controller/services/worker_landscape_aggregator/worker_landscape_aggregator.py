@@ -263,7 +263,6 @@ class WorkerLandscapeAggregator:
         self._active_refresh: Future[None] | None = None
         self._stop_event = threading.Event()
         self._update_loop_thread = None
-        self._loaded_workers = set()
         self.initial_refresh_complete = threading.Event()
 
     def _claim_refresh(self) -> tuple[Future[None], bool]:
@@ -599,90 +598,22 @@ class WorkerLandscapeAggregator:
             set(workers_addresses)
             | {_get_worker_socket_addr(worker_info) for worker_info in workers_info}
         )
-        cached_datasets = self._ensure_workers_data_loaded(workers_info)
         data_models_metadata_per_worker = self._get_data_models_metadata_per_worker(
-            workers_info, cached_datasets
+            workers_info
         )
         return workers_info, data_models_metadata_per_worker
-
-    def _ensure_workers_data_loaded(
-        self, workers: List[WorkerInfo]
-    ) -> Dict[str, DatasetsInfoPerDataModel]:
-        cached_datasets: Dict[str, DatasetsInfoPerDataModel] = {}
-        for worker_info in workers:
-            if worker_info.id in self._loaded_workers:
-                continue
-            try:
-                handler = WorkerInfoTasksHandler(
-                    worker_queue_addr=worker_info.socket_addr,
-                    tasks_timeout=self._worker_info_tasks_timeout,
-                    request_id=WORKER_LANDSCAPE_AGGREGATOR_REQUEST_ID,
-                )
-                datasets_per_data_model: DatasetsInfoPerDataModel | None = None
-                try:
-                    datasets_per_data_model = (
-                        handler.get_worker_datasets_per_data_model_task()
-                    )
-                except WorkerMessageTooLargeError as exc:
-                    self._reject_oversized_worker_message(worker_info.socket_addr, exc)
-                except (WorkerClientConnectionError, WorkerClientTimeoutException):
-                    # Most commonly raised when metadata tables are missing (first boot)
-                    self._logger.debug(
-                        "Failed to fetch datasets for worker %s before loading data",
-                        worker_info.id,
-                        exc_info=True,
-                    )
-
-                if (
-                    datasets_per_data_model
-                    and datasets_per_data_model.datasets_info_per_data_model
-                ):
-                    cached_datasets[worker_info.id] = datasets_per_data_model
-                    self._loaded_workers.add(worker_info.id)
-                    continue
-
-                self._loaded_workers.add(worker_info.id)
-                try:
-                    datasets_per_data_model = (
-                        handler.get_worker_datasets_per_data_model_task()
-                    )
-                    if (
-                        datasets_per_data_model
-                        and datasets_per_data_model.datasets_info_per_data_model
-                    ):
-                        cached_datasets[worker_info.id] = datasets_per_data_model
-                except WorkerMessageTooLargeError as exc:
-                    self._reject_oversized_worker_message(worker_info.socket_addr, exc)
-                except (WorkerClientConnectionError, WorkerClientTimeoutException):
-                    self._logger.debug(
-                        "Failed to fetch datasets after loading data for worker %s",
-                        worker_info.id,
-                        exc_info=True,
-                    )
-            except WorkerMessageTooLargeError:
-                raise
-            except Exception:
-                self._logger.error(
-                    "Failed to auto-load data for worker %s", worker_info.id
-                )
-                self._logger.debug(traceback.format_exc())
-        return cached_datasets
 
     def _get_data_models_metadata_per_worker(
         self,
         workers: List[WorkerInfo],
-        cached_datasets: Optional[Dict[str, DatasetsInfoPerDataModel]] = None,
     ) -> DataModelsMetadataPerWorker:
-        cached_datasets = cached_datasets or {}
 
         def _fetch(worker_info: WorkerInfo) -> Optional[DataModelsMetadata]:
             data_models_metadata = {}
             worker_socket_addr = worker_info.socket_addr
-            datasets_per_data_model = cached_datasets.get(worker_info.id)
-            if not datasets_per_data_model:
-                datasets_per_data_model = self._get_worker_datasets_per_data_model(
-                    worker_socket_addr
-                )
+            datasets_per_data_model = self._get_worker_datasets_per_data_model(
+                worker_socket_addr
+            )
             if not datasets_per_data_model:
                 return None
             for (
