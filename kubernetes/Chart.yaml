@@ -4,4 +4,6 @@ description: A helm chart for Kubernetes deployment of the Exaflow
 
 version: 0.1.0
 
+appVersion: 1.4.0
+
 type: application
