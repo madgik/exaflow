@@ -20,7 +20,7 @@ No user parameters are exposed for the fit/predict variant.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Gaussian Naive Bayes](../../exaflow/algorithms/federated/docs/gaussian_naive_bayes.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Gaussian Naive Bayes](../../exaflow/algorithms/fedloom/docs/gaussian_naive_bayes.md).
 
 ## Application integration
 

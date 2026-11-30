@@ -7,21 +7,21 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated import FederatedOLS
-from exaflow.algorithms.federated.compose.column_transformer import (
+from exaflow.algorithms.fedloom import FederatedOLS
+from exaflow.algorithms.fedloom.compose.column_transformer import (
     FederatedColumnTransformer,
 )
-from exaflow.algorithms.federated.feature_engineering import FederatedOneHotEncoder
-from exaflow.algorithms.federated.model_selection.cross_validation.cross_validator import (
+from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.model_selection.cross_validation.cross_validator import (
     FederatedCrossValidator,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation.scorer_regression import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_regression import (
     FederatedRegressionScorer,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation.splitter_kfold import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation.splitter_kfold import (
     FederatedKFoldSplitter,
 )
-from exaflow.algorithms.federated.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
 
 ALPHA = 0.05
 

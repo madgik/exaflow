@@ -15,8 +15,8 @@ When runtime contracts differ materially, use one application page per runtime
 algorithm. Each page documents request inputs/defaults, application response
 fields, and preprocessing/replay integration. Outputs match the wrapper Pydantic
 response model. Link to the canonical method pages under
-`exaflow/algorithms/federated/docs/` for mathematical and numerical details;
-the [library guide](../../../../exaflow/algorithms/federated/AGENTS.md#method-documentation)
+`exaflow/algorithms/fedloom/docs/` for mathematical and numerical details;
+the [library guide](../../../../exaflow/algorithms/fedloom/AGENTS.md#method-documentation)
 owns their structure.
 
 When no documentation exception exists, the canonical path is:

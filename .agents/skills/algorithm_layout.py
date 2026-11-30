@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 RUNTIME_DOMAINS = {"outlier_report": "outliers"}
-FEDERATED_FAMILIES = {"outlier_report": "outliers"}
+FEDLOOM_FAMILIES = {"outlier_report": "outliers"}
 
 
 def runtime_module_path(

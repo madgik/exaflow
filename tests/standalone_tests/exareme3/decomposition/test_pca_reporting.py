@@ -7,7 +7,7 @@ from exaflow.algorithms.exareme3.decomposition.pca import PCAResult
 from exaflow.algorithms.exareme3.decomposition.pca import PCAReusablePreprocessing
 from exaflow.algorithms.exareme3.decomposition.pca import build_pca_result
 from exaflow.algorithms.exareme3.decomposition.pca import local_step
-from tests.standalone_tests.federated_algorithms.utils.federated_algorithm_test import (
+from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     _simulate_federated_execution,
 )
 

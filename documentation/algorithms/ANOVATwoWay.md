@@ -37,7 +37,7 @@ Supported values:
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Two-way ANOVA](../../exaflow/algorithms/federated/docs/anova_two_way.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Two-way ANOVA](../../exaflow/algorithms/fedloom/docs/anova_two_way.md).
 
 ## Outputs
 

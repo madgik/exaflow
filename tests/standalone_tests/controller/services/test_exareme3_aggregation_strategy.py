@@ -9,8 +9,8 @@ import pytest
 from exaflow.aggregation_clients.controller_aggregation_client import (
     ControllerAggregationClient,
 )
-from exaflow.algorithms.federated.exceptions import FedErrorReason
-from exaflow.algorithms.federated.exceptions import FedValueError
+from exaflow.algorithms.fedloom.exceptions import FedErrorReason
+from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.controller.services.controller_shutdown import SHUTDOWN_CLEANUP_TIMEOUT
 from exaflow.controller.services.errors import ControllerShuttingDownError
 from exaflow.controller.services.exareme3 import strategies

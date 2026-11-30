@@ -21,7 +21,7 @@ No user parameters are exposed for this base PCA page.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Principal component analysis](../../exaflow/algorithms/federated/docs/pca.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Principal component analysis](../../exaflow/algorithms/fedloom/docs/pca.md).
 
 ## Application integration
 

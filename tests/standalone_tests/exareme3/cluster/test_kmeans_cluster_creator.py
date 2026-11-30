@@ -8,12 +8,10 @@ from exaflow.algorithms.exareme3.cluster.kmeans_cluster_creator import (
 )
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.worker_communication import BadUserInput
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
 )
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
-    SimulatedAggClient,
-)
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import SimulatedAggClient
 
 
 def _params(**replay_overrides):

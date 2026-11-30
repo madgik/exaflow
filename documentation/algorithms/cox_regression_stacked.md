@@ -27,7 +27,7 @@ classification-style model summaries from the stacked fit.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Stacked survival regression](../../exaflow/algorithms/federated/docs/cox_regression_stacked.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Stacked survival regression](../../exaflow/algorithms/fedloom/docs/cox_regression_stacked.md).
 
 ## Application integration
 

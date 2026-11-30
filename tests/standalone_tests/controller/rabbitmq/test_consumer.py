@@ -11,12 +11,10 @@ from aio_pika.exceptions import DeliveryError
 from aio_pika.exceptions import PublishError
 from pamqp.commands import Basic
 
-from exaflow.algorithms.exareme3.utils.error_translation import (
-    translate_federated_error,
-)
-from exaflow.algorithms.federated.exceptions import FedErrorReason
-from exaflow.algorithms.federated.exceptions import FedStateError
-from exaflow.algorithms.federated.exceptions import FedValueError
+from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
+from exaflow.algorithms.fedloom.exceptions import FedErrorReason
+from exaflow.algorithms.fedloom.exceptions import FedStateError
+from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.controller.services.rabbitmq import consumer as module
 from exaflow.controller.services.rabbitmq.consumer import AnalysisConsumer
 from exaflow.controller.services.rabbitmq.settings import RabbitMQSettings
@@ -90,7 +88,7 @@ def test_translated_statistical_error_replies_with_bad_user_input(monkeypatch):
     monkeypatch.setattr(
         module.analysis_service,
         "run_analysis",
-        AsyncMock(side_effect=translate_federated_error(error)),
+        AsyncMock(side_effect=translate_fedloom_error(error)),
     )
     message, channel, events = resources()
 
@@ -111,7 +109,7 @@ def test_translated_statistical_error_replies_with_bad_user_input(monkeypatch):
 
 
 def test_convergence_failure_replies_with_analysis_execution_error(monkeypatch):
-    error = translate_federated_error(
+    error = translate_fedloom_error(
         FedValueError(FedErrorReason.LOGISTIC_CONVERGENCE_FAILED)
     )
     monkeypatch.setattr(
@@ -520,7 +518,7 @@ def test_request_and_result_size_limits(monkeypatch):
     "error",
     [
         RuntimeError("secret payload"),
-        translate_federated_error(FedStateError(FedErrorReason.MODEL_NOT_FITTED)),
+        translate_fedloom_error(FedStateError(FedErrorReason.MODEL_NOT_FITTED)),
     ],
 )
 def test_unexpected_errors_do_not_expose_exception_details(monkeypatch, error):

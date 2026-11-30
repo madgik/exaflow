@@ -9,7 +9,7 @@ Use this skill for end-to-end algorithm integration. Do not stop at placeholders
 
 Human-facing setup guide: `documentation/new-algorithm-setup.md`.
 
-Read the [library guide](../../../exaflow/algorithms/federated/AGENTS.md)
+Read the [library guide](../../../exaflow/algorithms/fedloom/AGENTS.md)
 for library architecture, diagnostics, numerical conventions, and canonical method
 documentation. For application integration, follow
 [application error translation](../../../documentation/context/conventions.md#application-error-translation).
@@ -20,10 +20,10 @@ boundaries handle translation.
 
 1. Scaffold missing files for the target algorithm.
 1. Implement algorithm logic in `exaflow/algorithms/exareme3/<domain>/<algorithm>.py`.
-1. Implement federated core in `exaflow/algorithms/federated/<family>/<algorithm>.py`.
-1. Implement standalone test coverage in `tests/standalone_tests/federated_algorithms/<family>/test_<algorithm>.py`.
+1. Implement Fedloom core in `exaflow/algorithms/fedloom/<family>/<algorithm>.py`.
+1. Implement standalone test coverage in `tests/standalone_tests/fedloom/<family>/test_<algorithm>.py`.
 1. Implement prod validation test and expected fixture in `tests/prod_env_tests`.
-1. Implement or update docs under `documentation/algorithms/` and `exaflow/algorithms/federated/docs/`.
+1. Implement or update docs under `documentation/algorithms/` and `exaflow/algorithms/fedloom/docs/`.
 1. Run validation with `$exaflow-algorithm-validate` (fast, then strict when requested).
 
 ## Execution-First Contract
@@ -35,7 +35,7 @@ Definition of Done:
 - Scaffold command has run successfully.
 - All generated placeholder text is replaced (`TODO`, `NotImplementedError`,
   `__REPLACE_ME_*__`).
-- Exareme3 wrapper and federated core import successfully.
+- Exareme3 wrapper and Fedloom core import successfully.
 - New algorithm code should not be backwards compatible by default. Do not add
   legacy request shapes, aliases, fallback paths, deprecated output fields,
   compatibility shims, or silent normalization for old callers unless the user
@@ -44,14 +44,14 @@ Definition of Done:
   concise method-level `desc`, and detailed parent algorithm/preprocessing step
   `documentation` for formulas/defaults/ranges, option lists, assumptions,
   parameter mechanics, outputs, and careful reference anchors.
-- Canonical method documentation lives in `exaflow/algorithms/federated/docs/`
+- Canonical method documentation lives in `exaflow/algorithms/fedloom/docs/`
   and follows the library guide. Application pages under
   `documentation/algorithms/` document request parameters/defaults, response
   fields, and preprocessing/replay integration, linking to library methods.
   Application outputs match the wrapper's actual Pydantic response model.
 - User-facing spec text avoids platform/execution terms such as `Exaflow`,
-  `exareme`, `MIP`, `worker`, `engine`, `federated implementation`, and
-  `aggregation-server-backed`; use neutral wording such as "computed from
+  `Fedloom`, `exareme`, `MIP`, `worker`, `engine`, `federated implementation`, and
+  `aggregation-server-backed`. Use neutral wording such as "computed from
   aggregated sufficient statistics without sharing raw data" where relevant.
 - Input labels are UI-facing, not raw identifiers such as `x`, `y`, `var`, or
   `vars`; prefer labels like `Outcome`, `Covariates`, `Variables`, `Features`,
@@ -68,7 +68,7 @@ Definition of Done:
 - Standalone parity test exists and passes.
 - Library-authored failures use `FedError` subclasses with `FedErrorReason`
   members, and every reason has an explicit Exareme3 exception/message policy.
-- The validator's `federated_error_contract` check passes. A library failure
+- The validator's `fedloom_error_contract` check passes. A library failure
   does not automatically become `BadUserInput`; keeping a diagnostic requires
   an explicit `KEEP_MESSAGE` policy.
 - Prod validation test and non-empty expected fixture exist.
@@ -123,7 +123,7 @@ the preprocessing registry and specification endpoint, regardless of folder.
 The shared `.agents/skills/algorithm_layout.py` resolves existing nested modules
 and rejects duplicates. For new wrappers, `--runtime-domain` overrides the known
 domain mapping or family default. For example, `outlier_report` uses `outliers`
-for both its runtime domain and federated family. `--subfolder` controls only
+for both its runtime domain and Fedloom family. `--subfolder` controls only
 standalone core-test placement. Keep package initializers for canonical imports.
 Formatting and import-order checks belong to commit hooks and CI; integration
 gates run validation and focused tests without invoking Ruff.
@@ -134,7 +134,7 @@ gates run validation and focused tests without invoking Ruff.
   - One of the above is required.
 - New options:
   - `--family`, `--runtime-domain`, `--subfolder`.
-  - `--with-federated-core/--no-with-federated-core`.
+  - `--with-fedloom-core/--no-with-fedloom-core`.
   - `--with-registration/--no-with-registration`.
   - `--with-doc-index/--no-with-doc-index`.
   - `--with-sample-fixture/--no-with-sample-fixture`.
@@ -157,14 +157,14 @@ gates run validation and focused tests without invoking Ruff.
    what the setting does rather than restating schema shape, options, defaults,
    min/max bounds, or requiredness. Avoid advisory "when to use" language unless
    it is required product copy.
-1. Implement federated core in `exaflow/algorithms/federated/<family>/<name>.py`.
+1. Implement Fedloom core in `exaflow/algorithms/fedloom/<family>/<name>.py`.
 1. Register each failure reason and its Exareme3 translation policy following
-   the canonical error contract; require `federated_error_contract` to pass.
+   the canonical error contract; require `fedloom_error_contract` to pass.
 1. Confirm registration patches:
-   - `exaflow/algorithms/federated/<family>/__init__.py`
-   - `exaflow/algorithms/federated/__init__.py`
+   - `exaflow/algorithms/fedloom/<family>/__init__.py`
+   - `exaflow/algorithms/fedloom/__init__.py`
    - `exaflow/algorithms/specifications.py` (`AlgorithmName`)
-   - `exaflow/algorithms/federated/README.md`
+   - `exaflow/algorithms/fedloom/README.md`
 1. Replace scaffold placeholders in standalone and prod tests.
 1. Populate expected fixture with at least one runnable test case.
 1. Run validate fast mode, then strict mode when requested.

@@ -27,7 +27,7 @@ the `strategies` dictionary.
 
 ## Method
 
-See the [library method](../../exaflow/algorithms/federated/docs/outlier_report.md) and the bounds helper for the statistical calculation and core contracts.
+See the [library method](../../exaflow/algorithms/fedloom/docs/outlier_report.md) and the bounds helper for the statistical calculation and core contracts.
 
 ## Application integration
 

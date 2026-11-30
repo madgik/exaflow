@@ -40,7 +40,7 @@ Default folds:
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Outlier bounds and reporting](../../exaflow/algorithms/federated/docs/outlier_report.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Outlier bounds and reporting](../../exaflow/algorithms/fedloom/docs/outlier_report.md).
 
 ## Application integration
 

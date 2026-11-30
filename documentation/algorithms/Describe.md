@@ -21,7 +21,7 @@ No user parameters are exposed for this algorithm.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Descriptive summaries](../../exaflow/algorithms/federated/docs/describe.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Descriptive summaries](../../exaflow/algorithms/fedloom/docs/describe.md).
 
 ## Application integration
 

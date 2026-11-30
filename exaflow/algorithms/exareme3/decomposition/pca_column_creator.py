@@ -12,7 +12,7 @@ from pydantic import ValidationError
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.decomposition.pca import PCAReusablePreprocessing
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
-from exaflow.algorithms.federated.decomposition.pca import FederatedPCA
+from exaflow.algorithms.fedloom.decomposition.pca import FederatedPCA
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput

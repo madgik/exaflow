@@ -37,7 +37,7 @@ nearest center by squared Euclidean distance.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [K-means clustering](../../exaflow/algorithms/federated/docs/kmeans.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [K-means clustering](../../exaflow/algorithms/fedloom/docs/kmeans.md).
 
 ## Application integration
 

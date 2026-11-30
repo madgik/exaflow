@@ -5,7 +5,7 @@ execution_contract:
   definition_of_done:
     - "Run scaffold for the requested algorithm/family."
     - "Replace every generated TODO/NotImplementedError/__REPLACE_ME_*__ placeholder."
-    - "Implement Exareme3 wrapper, federated core, standalone tests, prod fixture, and docs."
+    - "Implement Exareme3 wrapper, Fedloom core, standalone tests, prod fixture, and docs."
     - "Run integrate_new_algorithm.py until every gate passes."
   watchdog:
     status_after_minutes: 5

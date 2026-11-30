@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from typing import Iterable
 
-from algorithm_layout import FEDERATED_FAMILIES
+from algorithm_layout import FEDLOOM_FAMILIES
 from algorithm_layout import runtime_module_path
 
 REPORT_FIELDS = (
@@ -278,20 +278,20 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--family",
-        help="Optional federated family (for example: statistics, linear_model).",
+        help="Optional Fedloom family (for example: statistics, linear_model).",
     )
     parser.add_argument(
         "--subfolder",
         help=(
-            "Explicit tests/standalone_tests/federated_algorithms subfolder. "
+            "Explicit tests/standalone_tests/fedloom subfolder. "
             "Takes precedence over --family inference."
         ),
     )
     parser.add_argument(
-        "--with-federated-core",
+        "--with-fedloom-core",
         action=argparse.BooleanOptionalAction,
         default=True,
-        help="Create federated core placeholder module under exaflow/algorithms/federated.",
+        help="Create a Fedloom core placeholder module under exaflow/algorithms/fedloom.",
     )
     parser.add_argument(
         "--with-registration",
@@ -306,7 +306,7 @@ def parse_args() -> argparse.Namespace:
         "--with-doc-index",
         action=argparse.BooleanOptionalAction,
         default=True,
-        help="Patch exaflow/algorithms/federated/README.md index and docs stub.",
+        help="Patch exaflow/algorithms/fedloom/README.md index and docs stub.",
     )
     parser.add_argument(
         "--with-sample-fixture",
@@ -414,8 +414,8 @@ def federated_symbol_for_algorithm(algorithm: str) -> str:
 
 
 def infer_family_from_algorithm(algorithm: str) -> str | None:
-    if algorithm in FEDERATED_FAMILIES:
-        return FEDERATED_FAMILIES[algorithm]
+    if algorithm in FEDLOOM_FAMILIES:
+        return FEDLOOM_FAMILIES[algorithm]
     for family, algorithms in STANDALONE_FOLDER_RULES.items():
         if algorithm in algorithms:
             return family
@@ -480,7 +480,7 @@ def algorithm_template(
     *,
     profile: FamilyProfile,
     family: str | None,
-    include_federated_core: bool,
+    include_fedloom_core: bool,
 ) -> str:
     class_name = snake_to_pascal(algorithm)
     result_class = f"{class_name}Result"
@@ -492,12 +492,12 @@ def algorithm_template(
         "from exaflow.algorithms import specifications as specs",
         "from exaflow.algorithms.exareme3.utils.algorithm import Algorithm",
         "from exaflow.algorithms.exareme3.utils.registry import exareme3_udf",
-        "from exaflow.algorithms.federated.utils.agg_client import AggregationClient",
+        "from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient",
     ]
 
-    if include_federated_core and family:
+    if include_fedloom_core and family:
         imports.append(
-            f"from exaflow.algorithms.federated.{family}.{algorithm} import {federated_symbol}"
+            f"from exaflow.algorithms.fedloom.{family}.{algorithm} import {federated_symbol}"
         )
 
     y_literal = _input_spec_literal(profile.y, key="y")
@@ -515,7 +515,7 @@ def algorithm_template(
         "        feature_vars=feature_vars,\n"
         "        metadata=metadata,\n"
         "    )"
-        if include_federated_core and family
+        if include_fedloom_core and family
         else (
             "    raise NotImplementedError(\n"
             f'        "TODO: implement UDF logic for {algorithm}."\n'
@@ -573,15 +573,15 @@ def local_step(
     )
 
 
-def federated_core_template(algorithm: str) -> str:
+def fedloom_core_template(algorithm: str) -> str:
     federated_symbol = federated_symbol_for_algorithm(algorithm)
     return f'''from __future__ import annotations
 
-from exaflow.algorithms.federated.utils.agg_client import AggregationClient
+from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
 
 
 class {federated_symbol}:
-    """Federated core placeholder for `{algorithm}`."""
+    """Fedloom core placeholder for `{algorithm}`."""
 
     def __init__(self, agg_client: AggregationClient | None = None):
         self.agg_client = agg_client
@@ -660,7 +660,7 @@ TODO: describe the application purpose and link to the library method.
 
 ## Method
 
-See the [library method](../../exaflow/algorithms/federated/docs/{algorithm}.md)
+See the [library method](../../exaflow/algorithms/fedloom/docs/{algorithm}.md)
 for mathematics, aggregated quantities, numerical behavior, and limitations.
 
 ## API Contract
@@ -675,7 +675,7 @@ TODO: document request parameters/defaults, response fields, and preprocessing.
 """
 
 
-def federated_docs_template(algorithm: str, family: str) -> str:
+def fedloom_docs_template(algorithm: str, family: str) -> str:
     return f"""# {snake_to_title(algorithm)}
 
 ## Family
@@ -684,7 +684,7 @@ def federated_docs_template(algorithm: str, family: str) -> str:
 
 ## Purpose
 
-TODO: describe federated core behavior for `{algorithm}`.
+TODO: describe Fedloom implementation for `{algorithm}`.
 
 ## Library interface
 
@@ -863,7 +863,7 @@ def _patch_algorithm_enum(content: str, algorithm: str) -> tuple[str, bool, str]
     return updated, True, "Algorithm added to AlgorithmName enum."
 
 
-def _patch_federated_readme(
+def _patch_fedloom_readme(
     content: str, family: str, algorithm: str
 ) -> tuple[str, bool]:
     lines = content.splitlines()
@@ -989,7 +989,7 @@ def run_for_algorithm(
     dry_run: bool,
     family_override: str | None,
     subfolder_override: str | None,
-    with_federated_core: bool,
+    with_fedloom_core: bool,
     with_registration: bool,
     with_doc_index: bool,
     with_sample_fixture: bool,
@@ -1013,13 +1013,7 @@ def run_for_algorithm(
                 "Could not infer standalone subfolder from algorithm/family; "
                 "falling back to _generated."
             ),
-            path=(
-                repo_root
-                / "tests"
-                / "standalone_tests"
-                / "federated_algorithms"
-                / "_generated"
-            ),
+            path=(repo_root / "tests" / "standalone_tests" / "fedloom" / "_generated"),
             repo_root=repo_root,
             next_action="Re-run with --subfolder <family> or --family <family>.",
         )
@@ -1027,25 +1021,25 @@ def run_for_algorithm(
     profile = profile_for_family(family)
 
     family_path = (
-        repo_root / "exaflow" / "algorithms" / "federated" / family
+        repo_root / "exaflow" / "algorithms" / "fedloom" / family
         if family is not None
         else None
     )
-    can_create_federated_core = (
-        with_federated_core and family is not None and family_path is not None
+    can_create_fedloom_core = (
+        with_fedloom_core and family is not None and family_path is not None
     )
 
-    if with_federated_core and family is None:
+    if with_fedloom_core and family is None:
         register(
             report,
             algorithm=algorithm,
-            check="federated_family_resolution",
+            check="fedloom_family_resolution",
             status="skipped_unknown_family",
             severity="warn",
-            message="Federated core creation skipped because no family could be inferred.",
+            message="Fedloom core creation skipped because no family could be inferred.",
             path=None,
             repo_root=repo_root,
-            next_action="Provide --family to generate federated core artifacts.",
+            next_action="Provide --family to generate Fedloom core artifacts.",
         )
 
     module_path = runtime_module_path(
@@ -1055,7 +1049,7 @@ def run_for_algorithm(
         repo_root
         / "tests"
         / "standalone_tests"
-        / "federated_algorithms"
+        / "fedloom"
         / standalone_subfolder
         / f"test_{algorithm}.py"
     )
@@ -1087,7 +1081,7 @@ def run_for_algorithm(
             algorithm,
             profile=profile,
             family=family,
-            include_federated_core=can_create_federated_core,
+            include_fedloom_core=can_create_fedloom_core,
         ),
         dry_run=dry_run,
         repo_root=repo_root,
@@ -1132,34 +1126,34 @@ def run_for_algorithm(
         repo_root=repo_root,
     )
 
-    federated_core_path: Path | None = None
-    if can_create_federated_core and family_path is not None:
-        federated_core_path = family_path / f"{algorithm}.py"
+    fedloom_core_path: Path | None = None
+    if can_create_fedloom_core and family_path is not None:
+        fedloom_core_path = family_path / f"{algorithm}.py"
         write_placeholder(
             report,
             algorithm=algorithm,
-            check="federated_core_module",
-            path=federated_core_path,
-            content=federated_core_template(algorithm),
+            check="fedloom_core_module",
+            path=fedloom_core_path,
+            content=fedloom_core_template(algorithm),
             dry_run=dry_run,
             repo_root=repo_root,
         )
 
-    if can_create_federated_core and with_doc_index and family is not None:
-        federated_doc_path = (
+    if can_create_fedloom_core and with_doc_index and family is not None:
+        fedloom_doc_path = (
             repo_root
             / "exaflow"
             / "algorithms"
-            / "federated"
+            / "fedloom"
             / "docs"
             / f"{algorithm}.md"
         )
         write_placeholder(
             report,
             algorithm=algorithm,
-            check="federated_doc_stub",
-            path=federated_doc_path,
-            content=federated_docs_template(algorithm, family),
+            check="fedloom_doc_stub",
+            path=fedloom_doc_path,
+            content=fedloom_docs_template(algorithm, family),
             dry_run=dry_run,
             repo_root=repo_root,
         )
@@ -1178,7 +1172,7 @@ def run_for_algorithm(
         )
         return
 
-    if not can_create_federated_core or family is None:
+    if not can_create_fedloom_core or family is None:
         return
 
     if with_registration:
@@ -1204,30 +1198,29 @@ def run_for_algorithm(
             next_action=f"Add import and __all__ entry for {federated_symbol}.",
         )
 
-        root_federated_init = (
-            repo_root / "exaflow" / "algorithms" / "federated" / "__init__.py"
+        root_fedloom_init = (
+            repo_root / "exaflow" / "algorithms" / "fedloom" / "__init__.py"
         )
         patch_text_file(
             report,
             algorithm=algorithm,
-            check="patch_federated_root_init",
-            path=root_federated_init,
+            check="patch_fedloom_root_init",
+            path=root_fedloom_init,
             repo_root=repo_root,
             dry_run=dry_run,
             patcher=lambda content: (
                 *_upsert_symbol_in_init(
                     content,
                     import_line=(
-                        f"from exaflow.algorithms.federated.{family} "
+                        f"from exaflow.algorithms.fedloom.{family} "
                         f"import {federated_symbol}"
                     ),
                     symbol=federated_symbol,
                 ),
-                "Federated root __init__.py updated with import and __all__ entry.",
+                "Fedloom root __init__.py updated with import and __all__ entry.",
             ),
             next_action=(
-                "Expose the federated symbol from "
-                "exaflow/algorithms/federated/__init__.py."
+                "Export the symbol from exaflow/algorithms/fedloom/__init__.py."
             ),
         )
 
@@ -1247,23 +1240,21 @@ def run_for_algorithm(
         )
 
     if with_doc_index:
-        federated_readme = (
-            repo_root / "exaflow" / "algorithms" / "federated" / "README.md"
-        )
+        fedloom_readme = repo_root / "exaflow" / "algorithms" / "fedloom" / "README.md"
         patch_text_file(
             report,
             algorithm=algorithm,
-            check="patch_federated_doc_index",
-            path=federated_readme,
+            check="patch_fedloom_doc_index",
+            path=fedloom_readme,
             repo_root=repo_root,
             dry_run=dry_run,
             patcher=lambda content: (
-                *_patch_federated_readme(content, family, algorithm),
-                "Federated README index updated.",
+                *_patch_fedloom_readme(content, family, algorithm),
+                "Fedloom README index updated.",
             ),
             next_action=(
                 "Add algorithm bullet under the family section in "
-                "exaflow/algorithms/federated/README.md."
+                "exaflow/algorithms/fedloom/README.md."
             ),
         )
 
@@ -1328,7 +1319,7 @@ def main() -> int:
     runtime_catalog: list[str] = []
     runtime_catalog_error: str | None = None
 
-    if args.all or args.with_registration or args.with_federated_core:
+    if args.all or args.with_registration or args.with_fedloom_core:
         try:
             runtime_catalog = load_runtime_catalog(repo_root)
         except Exception as exc:  # pylint: disable=broad-except
@@ -1399,7 +1390,7 @@ def main() -> int:
                 dry_run=args.dry_run,
                 family_override=family_override,
                 subfolder_override=subfolder_override,
-                with_federated_core=args.with_federated_core,
+                with_fedloom_core=args.with_fedloom_core,
                 with_registration=args.with_registration,
                 with_doc_index=args.with_doc_index,
                 with_sample_fixture=args.with_sample_fixture,
@@ -1425,7 +1416,7 @@ def main() -> int:
     summary["options"] = {
         "family": family_override,
         "subfolder": subfolder_override,
-        "with_federated_core": args.with_federated_core,
+        "with_fedloom_core": args.with_fedloom_core,
         "with_registration": args.with_registration,
         "with_doc_index": args.with_doc_index,
         "with_sample_fixture": args.with_sample_fixture,

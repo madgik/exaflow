@@ -22,7 +22,7 @@ No user parameters are exposed for this algorithm.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [One-way ANOVA](../../exaflow/algorithms/federated/docs/anova_one_way.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [One-way ANOVA](../../exaflow/algorithms/fedloom/docs/anova_one_way.md).
 
 ## Outputs
 

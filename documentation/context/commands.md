@@ -141,7 +141,7 @@ CI standalone suite:
 uv run pytest -q -n auto --dist worksteal --cov=exaflow --cov-report=xml:standalone_cov.xml tests/standalone_tests
 ```
 
-For library-only checks, use the [library guide](../../exaflow/algorithms/federated/AGENTS.md#focused-checks).
+For library-only checks, use the [library guide](../../exaflow/algorithms/fedloom/AGENTS.md#focused-checks).
 
 Algorithm validation suite:
 

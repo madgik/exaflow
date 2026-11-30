@@ -11,13 +11,11 @@ from exaflow import exareme3_preprocessing_step_classes
 from exaflow.aggregation_clients.exareme3_udf_aggregation_client import (
     Exareme3UDFAggregationClient as AggregationClient,
 )
-from exaflow.algorithms.exareme3.utils.error_translation import (
-    translate_federated_error,
-)
+from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
 from exaflow.algorithms.exareme3.utils.metadata_enums import enforce_enum_order
 from exaflow.algorithms.exareme3.utils.registry import AGGREGATION_CLIENT_PARAMETER_NAME
 from exaflow.algorithms.exareme3.utils.registry import exareme3_registry
-from exaflow.algorithms.federated.exceptions import FedError
+from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.utils.pandas_utils import convert_to_pandas_dataframe
 from exaflow.worker import config as worker_config
 from exaflow.worker.exareme3.lazy_aggregation import lazy_agg
@@ -75,7 +73,7 @@ def run_udf(
         _unregister_aggregation_client(agg_client)
         raise
     except FedError as e:
-        error = translate_federated_error(e)
+        error = translate_fedloom_error(e)
         log_message = (
             "Insufficient data for computation."
             if isinstance(error, InsufficientDataError)

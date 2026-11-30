@@ -8,16 +8,14 @@ from exaflow.algorithms.exareme3.decomposition.pca import PCAReusablePreprocessi
 from exaflow.algorithms.exareme3.decomposition.pca_column_creator import (
     PCAColumnCreator,
 )
-from exaflow.algorithms.federated.decomposition.pca import FederatedPCA
+from exaflow.algorithms.fedloom.decomposition.pca import FederatedPCA
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
 )
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
-    SimulatedAggClient,
-)
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import SimulatedAggClient
 
 VARIABLES = ["age", "bmi", "crp"]
 

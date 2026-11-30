@@ -9,7 +9,7 @@ Use this skill to verify that Exareme3 algorithm development artifacts and check
 
 Human-facing setup guide: `documentation/new-algorithm-setup.md`.
 
-Read the [library guide](../../../exaflow/algorithms/federated/AGENTS.md)
+Read the [library guide](../../../exaflow/algorithms/fedloom/AGENTS.md)
 for library architecture, diagnostics, numerical conventions, and canonical method
 documentation. For application integration, follow
 [application error translation](../../../documentation/context/conventions.md#application-error-translation).
@@ -41,7 +41,7 @@ Definition of Done:
 - Focused standalone tests pass.
 - Library-authored failures use `FedErrorReason` members and `FedError`
   subclasses; every reason has an explicit Exareme3 exception/message policy.
-- `federated_error_contract` passes. Check that user responsibility is assigned
+- `fedloom_error_contract` passes. Check that user responsibility is assigned
   by the reason's application policy, and that unchanged messages explicitly
   use `KEEP_MESSAGE`.
 - Ignore import-order and formatting-only lint findings. Automated tools handle
@@ -82,7 +82,7 @@ uv run python .agents/skills/exaflow-algorithm-validate/scripts/validate_algorit
 
 ## Validation Contract
 
-Runtime modules live under domain folders, independently of federated core
+Runtime modules live under domain folders, independently of Fedloom
 families. Resolve nested modules through `.agents/skills/algorithm_layout.py`;
 reject duplicate wrapper filenames. Import the resolved dotted module path,
 including its domain. For example, outlier reporting uses `outliers` for its
@@ -102,15 +102,15 @@ Static checks (always):
 
 `--new-algorithm` mode adds canonical integration requirements:
 
-- Federated core exists at `exaflow/algorithms/federated/<family>/<algorithm>.py`.
-- Family and root `__init__.py` exports include expected federated symbol.
+- Fedloom core exists at `exaflow/algorithms/fedloom/<family>/<algorithm>.py`.
+- Family and root `__init__.py` exports include expected Fedloom symbol.
 - `AlgorithmName` enum contains algorithm value.
-- Federated README index and federated docs entry exist.
+- Fedloom README index and method documentation exist.
 - Expected fixture must be non-empty and contain runnable case shape (`input` + `output`).
 
 Runtime checks:
 
-- Fast tier: targeted standalone tests and one `federated_error_contract` check
+- Fast tier: targeted standalone tests and one `fedloom_error_contract` check
   running the existing exception-convention and translation test modules.
   A failing contract check includes pytest output and the rerun command and
   fails validation. Ignore import-order and formatting-only lint findings;
@@ -131,7 +131,7 @@ Manual specification review:
   `documentation` field, along with important assumptions and careful reference
   anchors to packages or standard methodology where applicable.
 - User-facing spec text should avoid platform/execution terms such as `Exaflow`,
-  `exareme`, `MIP`, `worker`, `engine`, `federated implementation`, and
+  `Fedloom`, `exareme`, `MIP`, `worker`, `engine`, `federated implementation`, and
   `aggregation-server-backed`.
 - Input labels should be UI-facing and should not be raw identifiers such as
   `x`, `y`, `var`, or `vars`.
@@ -156,13 +156,13 @@ Path policy:
 ## Mandatory New Federated Algorithm Checklist
 
 1. Scaffold with family-aware options from `$exaflow-algorithm-scaffold`.
-1. Implement Exareme3 wrapper and federated core logic.
+1. Implement Exareme3 wrapper and Fedloom core logic.
 1. Verify reason registration and the explicit Exareme3 translation policy for
    every library failure using the canonical error contract.
 1. Ensure exports/registrations are patched and importable.
 1. Add standalone parity tests.
 1. Add prod environment test + non-empty expected fixture.
-1. Run validator fast mode, including a passing `federated_error_contract` check.
+1. Run validator fast mode, including a passing `fedloom_error_contract` check.
 1. Run validator strict mode when requested.
 
 ## Family Cookbook

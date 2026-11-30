@@ -28,7 +28,7 @@ outcome classes are encoded as `0`.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Binary logistic regression](../../exaflow/algorithms/federated/docs/logistic_regression.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Binary logistic regression](../../exaflow/algorithms/fedloom/docs/logistic_regression.md).
 
 ## Application integration
 

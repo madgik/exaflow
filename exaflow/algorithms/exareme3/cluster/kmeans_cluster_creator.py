@@ -16,10 +16,10 @@ from exaflow.algorithms.exareme3.cluster.kmeans import KMEANS_MAX_TOLERANCE
 from exaflow.algorithms.exareme3.cluster.kmeans import KMeansReusablePreprocessing
 from exaflow.algorithms.exareme3.cluster.kmeans import make_kmeans_input_fingerprint
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
-from exaflow.algorithms.federated.cluster.kmeans import INIT_MULTI_START_RANDOM_RANGE
-from exaflow.algorithms.federated.cluster.kmeans import INIT_RANDOM_RANGE
-from exaflow.algorithms.federated.cluster.kmeans import FederatedKMeans
-from exaflow.algorithms.federated.cluster.kmeans import assign_clusters
+from exaflow.algorithms.fedloom.cluster.kmeans import INIT_MULTI_START_RANDOM_RANGE
+from exaflow.algorithms.fedloom.cluster.kmeans import INIT_RANDOM_RANGE
+from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeans
+from exaflow.algorithms.fedloom.cluster.kmeans import assign_clusters
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput

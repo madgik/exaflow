@@ -5,9 +5,9 @@
 Keep related algorithms, reports, preprocessing steps, and model CV wrappers in
 one runtime domain package. Resolve an existing nested module first; reject
 duplicates. For new wrappers, use `--runtime-domain`, then the known domain
-mapping, then the federated family. The scaffold creates `__init__.py` for the
+mapping, then the Fedloom family. The scaffold creates `__init__.py` for the
 runtime package. Runtime placement is independent of core/test placement:
-`outlier_report` uses `outliers` for both its runtime domain and federated family.
+`outlier_report` uses `outliers` for both its runtime domain and Fedloom family.
 
 ## Standalone Subfolder Inference
 
@@ -16,7 +16,7 @@ Priority order:
 1. Explicit `--subfolder`.
 1. `--family` inferred subfolder.
 1. Algorithm-name inference rules.
-1. Final fallback: `tests/standalone_tests/federated_algorithms/_generated/` (reported as warning).
+1. Final fallback: `tests/standalone_tests/fedloom/_generated/` (reported as warning).
 
 ## Generated File Contracts
 
@@ -27,7 +27,7 @@ Priority order:
   - `Algorithm` subclass
   - `get_specification()` with matching `name`
   - family-aware flat `x`/`y` input specifications
-  - local UDF placeholder (or federated-core call when scaffolded)
+  - local UDF placeholder (or Fedloom core call when scaffolded)
 - Specification metadata:
   - Treat `label` as compact, standard UI menu copy. Avoid implementation
     details such as "federated", backend names, or helper names unless they are
@@ -47,9 +47,10 @@ Priority order:
     differ.
 
   - Avoid platform/execution terms in user-facing spec text, including
-    `Exaflow`, `exareme`, `MIP`, `worker`, `engine`, `federated implementation`,
-    and `aggregation-server-backed`. Prefer neutral wording such as "computed
-    from aggregated sufficient statistics without sharing raw data".
+    `Exaflow`, `Fedloom`, `exareme`, `MIP`, `worker`, `engine`,
+    `federated implementation`, and `aggregation-server-backed`. Prefer neutral
+    wording such as "computed from aggregated sufficient statistics without
+    sharing raw data".
 
   - Use UI-facing input labels such as `Outcome`, `Covariates`, `Variables`,
     `Features`, `Grouping variable`, or `Additional variables`; do not expose
@@ -107,16 +108,16 @@ Priority order:
     `self.inputdata.variables` is the source variable set loaded before
     preprocessing.
 
-### Federated core module (enabled by default)
+### Fedloom core module (enabled by default)
 
-- Path: `exaflow/algorithms/federated/<family>/<algorithm>.py`
+- Path: `exaflow/algorithms/fedloom/<family>/<algorithm>.py`
 - Contains:
   - `Federated<Algorithm>` placeholder class
   - `compute()` placeholder to be replaced with real logic
 
 ### Standalone test
 
-- Path: `tests/standalone_tests/federated_algorithms/<subfolder>/test_<algorithm>.py`
+- Path: `tests/standalone_tests/fedloom/<subfolder>/test_<algorithm>.py`
 - Contains placeholder test to replace with parity checks.
 
 ### Prod test
@@ -159,8 +160,8 @@ Priority order:
 ### Documentation
 
 - Canonical method documentation lives under
-  `exaflow/algorithms/federated/docs/`; follow the
-  [library guide](../../../../exaflow/algorithms/federated/AGENTS.md#method-documentation).
+  `exaflow/algorithms/fedloom/docs/`; follow the
+  [library guide](../../../../exaflow/algorithms/fedloom/AGENTS.md#method-documentation).
 - Library pages describe actual array/dataframe interfaces, result objects,
   mathematical methods, aggregated quantities, federated flow, numerical
   decisions, reference comparisons, and limitations. Shared components have a
@@ -173,13 +174,13 @@ Priority order:
   contracts. Reuse library descriptions rather than duplicating model formulas.
 - Derive application response fields from the wrapper's Pydantic result model;
   library result objects are documented in their own method pages.
-- Federated docs index target: `exaflow/algorithms/federated/docs/<algorithm>.md`.
+- Fedloom docs index target: `exaflow/algorithms/fedloom/docs/<algorithm>.md`.
 
 ### Optional auto-patching
 
 When enabled, scaffold updates:
 
-- `exaflow/algorithms/federated/<family>/__init__.py`
-- `exaflow/algorithms/federated/__init__.py`
+- `exaflow/algorithms/fedloom/<family>/__init__.py`
+- `exaflow/algorithms/fedloom/__init__.py`
 - `exaflow/algorithms/specifications.py` (`AlgorithmName`)
-- `exaflow/algorithms/federated/README.md`
+- `exaflow/algorithms/fedloom/README.md`

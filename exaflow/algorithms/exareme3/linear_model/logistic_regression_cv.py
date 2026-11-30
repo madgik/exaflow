@@ -10,26 +10,26 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.compose.column_transformer import (
+from exaflow.algorithms.fedloom.compose.column_transformer import (
     FederatedColumnTransformer,
 )
-from exaflow.algorithms.federated.feature_engineering import FederatedOneHotEncoder
-from exaflow.algorithms.federated.linear_model.logistic_regression import (
+from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
     FederatedLogisticRegression,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation.cross_validator import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation.cross_validator import (
     FederatedCrossValidator,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation.scorer_classification import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_classification import (
     FederatedClassificationScorer,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation.scorer_classification import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_classification import (
     compute_classification_metrics_from_confmat,
 )
-from exaflow.algorithms.federated.model_selection.cross_validation.splitter_kfold import (
+from exaflow.algorithms.fedloom.model_selection.cross_validation.splitter_kfold import (
     FederatedKFoldSplitter,
 )
-from exaflow.algorithms.federated.pipeline import FederatedPipeline
+from exaflow.algorithms.fedloom.pipeline import FederatedPipeline
 
 
 class ConfusionMatrix(BaseModel):

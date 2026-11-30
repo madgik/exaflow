@@ -27,7 +27,7 @@ Cohen's d.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Independent-samples t-test](../../exaflow/algorithms/federated/docs/ttest_independent.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Independent-samples t-test](../../exaflow/algorithms/fedloom/docs/ttest_independent.md).
 
 ## Outputs
 

@@ -13,14 +13,12 @@ from exaflow.algorithms.exareme3.cluster.kmeans import (
 from exaflow.algorithms.exareme3.cluster.kmeans_cluster_creator import (
     KMeansClusterCreator,
 )
-from exaflow.algorithms.federated.cluster.kmeans import FederatedKMeans
+from exaflow.algorithms.fedloom.cluster.kmeans import FederatedKMeans
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
 )
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
-    SimulatedAggClient,
-)
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import SimulatedAggClient
 
 
 def _fit_model():

@@ -57,12 +57,12 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--algorithm", required=True, help="New algorithm identifier.")
     parser.add_argument(
-        "--runtime-domain", help="Runtime domain, separate from federated family."
+        "--runtime-domain", help="Runtime domain, separate from Fedloom family."
     )
     parser.add_argument(
         "--family",
         required=True,
-        help="Federated family, for example statistics or linear_model.",
+        help="Fedloom family, for example statistics or linear_model.",
     )
     parser.add_argument(
         "--subfolder",
@@ -123,16 +123,16 @@ def expected_paths(
         "algorithm_module": runtime_module_path(
             repo_root, algorithm, family=family, domain=runtime_domain
         ),
-        "federated_core": repo_root
+        "fedloom_core": repo_root
         / "exaflow"
         / "algorithms"
-        / "federated"
+        / "fedloom"
         / family
         / f"{algorithm}.py",
         "standalone_test": repo_root
         / "tests"
         / "standalone_tests"
-        / "federated_algorithms"
+        / "fedloom"
         / subfolder
         / f"test_{algorithm}.py",
         "prod_test": repo_root / "tests" / "prod_env_tests" / f"test_{algorithm}.py",

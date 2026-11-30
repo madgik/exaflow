@@ -21,7 +21,7 @@ No user parameters are exposed for this algorithm.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Fisher's exact test](../../exaflow/algorithms/federated/docs/fisher_exact.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Fisher's exact test](../../exaflow/algorithms/fedloom/docs/fisher_exact.md).
 
 ## Outputs
 

@@ -13,22 +13,20 @@ from exaflow.algorithms.exareme3.missing_values.missing_values_handler import (
 from exaflow.algorithms.exareme3.statistics.fisher_exact import fisher_exact_local_step
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.exareme3.utils.registry import get_udf_registry_key
-from exaflow.algorithms.federated.exceptions import FedError
-from exaflow.algorithms.federated.exceptions import FedErrorReason
-from exaflow.algorithms.federated.exceptions import FedObservationError
-from exaflow.algorithms.federated.exceptions import FedStateError
-from exaflow.algorithms.federated.exceptions import FedTypeError
-from exaflow.algorithms.federated.exceptions import FedValueError
-from exaflow.algorithms.federated.model_selection.cross_validation.splitter_kfold import (
+from exaflow.algorithms.fedloom.exceptions import FedError
+from exaflow.algorithms.fedloom.exceptions import FedErrorReason
+from exaflow.algorithms.fedloom.exceptions import FedObservationError
+from exaflow.algorithms.fedloom.exceptions import FedStateError
+from exaflow.algorithms.fedloom.exceptions import FedTypeError
+from exaflow.algorithms.fedloom.exceptions import FedValueError
+from exaflow.algorithms.fedloom.model_selection.cross_validation.splitter_kfold import (
     FederatedKFoldSplitter,
 )
 from exaflow.worker.exareme3.udf import udf_service
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import InsufficientDataError
-from tests.standalone_tests.federated_algorithms.utils.dummy_agg_client import (
-    DummyAggClient,
-)
+from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 
 
 class _DummyAggClient(DummyAggClient):

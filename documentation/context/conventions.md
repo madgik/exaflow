@@ -51,10 +51,10 @@
   in the module that owns the behavior; related modules may import them directly.
   Extract a helper module only for a demonstrated need. Keep shared metadata
   transforms in `utils/metadata.py`.
-  Runtime domain and federated family are separate tooling inputs:
+  Runtime domain and Fedloom family are separate tooling inputs:
   `--runtime-domain` controls wrappers, `--family` controls core placement.
 - Library architecture, numerical conventions, validation, diagnostics, and
-  method documentation are defined in the [library guide](../../exaflow/algorithms/federated/AGENTS.md).
+  method documentation are defined in the [library guide](../../exaflow/algorithms/fedloom/AGENTS.md).
   Application consumers follow the [translation policy](#application-error-translation).
 - Algorithm specifications are code-defined through `get_specification()`.
 - Specification metadata should be UI-ready: compact standard `label`,
@@ -83,7 +83,7 @@
 
 ### Application error translation
 
-The [library guide](../../exaflow/algorithms/federated/AGENTS.md#exceptions-and-diagnostics)
+The [library guide](../../exaflow/algorithms/fedloom/AGENTS.md#exceptions-and-diagnostics)
 defines library exceptions and diagnostic reasons. The application owns the
 policies below and must register its response to each consumed reason.
 
@@ -164,11 +164,11 @@ Deploy controller and worker changes together so the worker category is preserve
 Rollback reverts both ends of the routing change; no data migration is needed.
 
 Both validator tiers run these existing checks once per invocation with selected
-algorithms and report the result as `federated_error_contract`:
+algorithms and report the result as `fedloom_error_contract`:
 
 ```bash
 uv run pytest -q \
-  tests/standalone_tests/test_federated_exception_convention.py \
+  tests/standalone_tests/test_fedloom_exception_convention.py \
   tests/standalone_tests/exareme3/test_error_translation.py
 ```
 
@@ -179,7 +179,7 @@ algorithm-specific checks pass.
 ### Testing
 
 - Fast tests live under `tests/standalone_tests`.
-- Library check commands are maintained in the [local guide](../../exaflow/algorithms/federated/AGENTS.md#focused-checks).
+- Library check commands are maintained in the [local guide](../../exaflow/algorithms/fedloom/AGENTS.md#focused-checks).
 - Prod fixtures live under `tests/prod_env_tests/expected`.
 - Pytest markers include `slow` and `very_slow`.
 
@@ -193,7 +193,7 @@ algorithm-specific checks pass.
 
 - Keep business/runtime orchestration out of FastAPI route handlers where possible;
   delegate to controller services.
-- Follow the [library guide](../../exaflow/algorithms/federated/AGENTS.md) for changes inside the statistical core.
+- Follow the [library guide](../../exaflow/algorithms/fedloom/AGENTS.md) for changes inside the statistical core.
 - Keep deployment-specific values in config files, Helm values, or environment
   variables rather than hardcoding them in service logic.
 - Add regression tests for bug fixes when the behavior can be reproduced in a

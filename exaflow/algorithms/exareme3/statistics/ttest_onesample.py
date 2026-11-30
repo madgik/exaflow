@@ -3,10 +3,10 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.statistics.ttest_onesample import (
+from exaflow.algorithms.fedloom.statistics.ttest_onesample import (
     FederatedTTestOneSample,
 )
-from exaflow.algorithms.federated.utils.aggregators.numpy_aggregator import (
+from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
 

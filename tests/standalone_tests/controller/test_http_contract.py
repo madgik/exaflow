@@ -16,12 +16,10 @@ from unittest.mock import AsyncMock
 import httpx
 import pytest
 
-from exaflow.algorithms.exareme3.utils.error_translation import (
-    translate_federated_error,
-)
-from exaflow.algorithms.federated.exceptions import FedErrorReason
-from exaflow.algorithms.federated.exceptions import FedStateError
-from exaflow.algorithms.federated.exceptions import FedValueError
+from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
+from exaflow.algorithms.fedloom.exceptions import FedErrorReason
+from exaflow.algorithms.fedloom.exceptions import FedStateError
+from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.controller.http import endpoints
 from exaflow.controller.http import request_body_limit
 from exaflow.controller.http.app import app
@@ -298,7 +296,7 @@ def test_analysis_success_route_contract(monkeypatch):
 
 def test_internal_federated_failure_returns_generic_500(monkeypatch):
     _stub_analysis(monkeypatch)
-    error = translate_federated_error(FedStateError(FedErrorReason.MODEL_NOT_FITTED))
+    error = translate_fedloom_error(FedStateError(FedErrorReason.MODEL_NOT_FITTED))
 
     class FailingStrategy:
         async def execute(self):
@@ -428,7 +426,7 @@ def test_request_body_at_the_limit_is_accepted(monkeypatch):
         (lambda: FilterError("filter error"), 400, lambda error: error.message),
         (lambda: BadUserInput("bad user input"), 460, lambda error: error.message),
         (
-            lambda: translate_federated_error(
+            lambda: translate_fedloom_error(
                 FedValueError(FedErrorReason.LOGISTIC_CONVERGENCE_FAILED)
             ),
             462,
@@ -437,7 +435,7 @@ def test_request_body_at_the_limit_is_accepted(monkeypatch):
             ),
         ),
         (
-            lambda: translate_federated_error(
+            lambda: translate_fedloom_error(
                 FedValueError(
                     FedErrorReason.INSUFFICIENT_FOLD_SAMPLES, n_samples=7, n_splits=8
                 )

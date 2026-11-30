@@ -20,7 +20,7 @@ No user parameters are exposed for the fit/predict variant.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Categorical Naive Bayes](../../exaflow/algorithms/federated/docs/categorical_naive_bayes.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Categorical Naive Bayes](../../exaflow/algorithms/fedloom/docs/categorical_naive_bayes.md).
 
 ## Application integration
 

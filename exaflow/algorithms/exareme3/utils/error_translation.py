@@ -1,5 +1,5 @@
-from exaflow.algorithms.federated.exceptions import FedError
-from exaflow.algorithms.federated.exceptions import FedErrorReason
+from exaflow.algorithms.fedloom.exceptions import FedError
+from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import InsufficientDataError
@@ -201,7 +201,7 @@ _TRANSLATIONS = {
 }
 
 
-def translate_federated_error(error: FedError) -> Exception:
+def translate_fedloom_error(error: FedError) -> Exception:
     """Apply the application exception and message policy for this reason."""
     exception_type, policy = _TRANSLATIONS[error.reason]
     message = str(error) if policy is KEEP_MESSAGE else policy

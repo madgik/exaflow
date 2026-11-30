@@ -2,7 +2,7 @@
 
 Runtime wrapper: [statistics/standardized_mean_difference.py](../../exaflow/algorithms/exareme3/statistics/standardized_mean_difference.py).
 
-Its federated core remains in the `statistics` family.
+The Fedloom implementation lives in the `statistics` family.
 
 ## Overview
 
@@ -17,7 +17,7 @@ Rows with a missing group label or outcome value do not contribute. A category m
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Standardized mean difference](../../exaflow/algorithms/federated/docs/standardized_mean_difference.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Standardized mean difference](../../exaflow/algorithms/fedloom/docs/standardized_mean_difference.md).
 
 ## Application integration
 

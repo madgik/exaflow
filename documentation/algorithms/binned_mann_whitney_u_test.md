@@ -2,7 +2,7 @@
 
 Runtime wrapper: [statistics/binned_mann_whitney_u_test.py](../../exaflow/algorithms/exareme3/statistics/binned_mann_whitney_u_test.py).
 
-Its federated core remains in the `statistics` family.
+The Fedloom implementation lives in the `statistics` family.
 
 ## Overview
 
@@ -40,7 +40,7 @@ the approach of `scipy.stats.mannwhitneyu` with `method='asymptotic'`.
 
 ## Method
 
-The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Binned Mann–Whitney U test](../../exaflow/algorithms/federated/docs/binned_mann_whitney_u_test.md).
+The mathematical method, library API, aggregation flow, numerical decisions, reference comparisons, and limitations are documented in [Binned Mann–Whitney U test](../../exaflow/algorithms/fedloom/docs/binned_mann_whitney_u_test.md).
 
 ## Application integration
 

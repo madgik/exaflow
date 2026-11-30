@@ -8,14 +8,14 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.compose.column_transformer import (
+from exaflow.algorithms.fedloom.compose.column_transformer import (
     FederatedColumnTransformer,
 )
-from exaflow.algorithms.federated.feature_engineering import FederatedOneHotEncoder
-from exaflow.algorithms.federated.linear_model.cox_regression_classical import (
+from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.linear_model.cox_regression_classical import (
     FederatedClassicalCoxRegression,
 )
-from exaflow.algorithms.federated.linear_model.logistic_regression import (
+from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
     FederatedLogisticRegression,
 )
 from exaflow.worker_communication import BadUserInput

@@ -26,9 +26,9 @@ returns a multiclass confusion matrix plus fold-level classification metrics.
 
 ## Method
 
-See the [library method](../../exaflow/algorithms/federated/docs/gaussian_naive_bayes.md) and numerical input preparation for the statistical calculation and core contracts.
+See the [library method](../../exaflow/algorithms/fedloom/docs/gaussian_naive_bayes.md) and numerical input preparation for the statistical calculation and core contracts.
 
-Shared [cross-validation](../../exaflow/algorithms/federated/docs/cross_validator.md), [K-fold splitting](../../exaflow/algorithms/federated/docs/kfold_splitter.md), and [scoring](../../exaflow/algorithms/federated/docs/scorers.md) describe fold execution and metrics.
+Shared [cross-validation](../../exaflow/algorithms/fedloom/docs/cross_validator.md), [K-fold splitting](../../exaflow/algorithms/fedloom/docs/kfold_splitter.md), and [scoring](../../exaflow/algorithms/fedloom/docs/scorers.md) describe fold execution and metrics.
 
 ## Application integration
 

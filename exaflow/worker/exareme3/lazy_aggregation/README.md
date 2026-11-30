@@ -11,8 +11,8 @@ The worker wraps every UDF registered with lazy aggregation (the default for
    call when any result is needed;
 1. runs a rewritten copy of the UDF. Every project function or method it calls
    (anything outside the standard library and site-packages) also runs
-   rewritten, so helpers such as `NumpyAggregator` or the federated cores batch
-   too. Rewrites are cached per function.
+   rewritten, so Fedloom routines such as `NumpyAggregator` also batch
+   their aggregations. Rewrites are cached per function.
 
 ## Rewrite
 

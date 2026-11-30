@@ -9,14 +9,14 @@ from exaflow.algorithms.exareme3.mixed_effects.mixed_effects_common import (
 )
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.federated.compose.column_transformer import (
+from exaflow.algorithms.fedloom.compose.column_transformer import (
     FederatedColumnTransformer,
 )
-from exaflow.algorithms.federated.feature_engineering import FederatedOneHotEncoder
-from exaflow.algorithms.federated.linear_model.logistic_regression import (
+from exaflow.algorithms.fedloom.feature_engineering import FederatedOneHotEncoder
+from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
     FederatedLogisticRegression,
 )
-from exaflow.algorithms.federated.mixed_effects import FederatedGLMMBinary
+from exaflow.algorithms.fedloom.mixed_effects import FederatedGLMMBinary
 
 
 class GLMMBinaryResult(BaseModel):

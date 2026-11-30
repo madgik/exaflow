@@ -10,7 +10,7 @@ import exaflow.algorithms
 from exaflow.aggregation_clients.exareme3_udf_aggregation_client import (
     Exareme3UDFAggregationClient,
 )
-from exaflow.algorithms.federated.utils.agg_client import AggregationClient
+from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
 from exaflow.worker.exareme3.lazy_aggregation.lazy_aggregation import (
     LazyAggregationClient,
 )
@@ -55,7 +55,7 @@ def test_lazy_client_does_not_forward_other_client_methods(name):
 
 
 def _is_agg_client(node) -> bool:
-    # `agg_client` in UDFs, `self.agg_client` / `self._agg_client` in federated cores.
+    # `agg_client` in UDFs, `self.agg_client` / `self._agg_client` in Fedloom implementations.
     if isinstance(node, ast.Name):
         return node.id == "agg_client"
     return isinstance(node, ast.Attribute) and node.attr in {

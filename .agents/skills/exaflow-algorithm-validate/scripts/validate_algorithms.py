@@ -32,8 +32,8 @@ PLACEHOLDER_PATTERN = re.compile(
     r"\bTODO\b|NotImplementedError|__REPLACE_ME_[A-Z0-9_]*__"
 )
 
-FEDERATED_ERROR_TESTS = (
-    "tests/standalone_tests/test_federated_exception_convention.py",
+FEDLOOM_ERROR_TESTS = (
+    "tests/standalone_tests/test_fedloom_exception_convention.py",
     "tests/standalone_tests/exareme3/test_error_translation.py",
 )
 
@@ -272,12 +272,10 @@ def map_changed_files_to_algorithms(changed_files: Iterable[str]) -> set[str]:
         re.compile(
             r"^exaflow/algorithms/exareme3/(?:[a-z][a-z0-9_]*/)*([a-z][a-z0-9_]*)\.py$"
         ),
-        re.compile(r"^exaflow/algorithms/federated/[a-z0-9_]+/([a-z][a-z0-9_]*)\.py$"),
+        re.compile(r"^exaflow/algorithms/fedloom/[a-z0-9_]+/([a-z][a-z0-9_]*)\.py$"),
         re.compile(r"^tests/prod_env_tests/test_([a-z0-9_]+)\.py$"),
         re.compile(r"^tests/prod_env_tests/expected/([a-z0-9_]+)_expected\.json$"),
-        re.compile(
-            r"^tests/standalone_tests/federated_algorithms/.*/test_([a-z0-9_]+)\.py$"
-        ),
+        re.compile(r"^tests/standalone_tests/fedloom/.*/test_([a-z0-9_]+)\.py$"),
         re.compile(r"^documentation/algorithms/([a-z0-9_]+)\.md$"),
     ]
 
@@ -327,7 +325,7 @@ def select_target_algorithms(
 
 
 def discover_canonical_standalone_paths(repo_root: Path, algorithm: str) -> list[Path]:
-    base = repo_root / "tests" / "standalone_tests" / "federated_algorithms"
+    base = repo_root / "tests" / "standalone_tests" / "fedloom"
     return sorted(base.glob(f"**/test_{algorithm}.py"))
 
 
@@ -618,12 +616,12 @@ def check_required_paths(
             check="standalone_test_exists",
             status="failed",
             severity="failed",
-            message="No standalone test found under federated_algorithms.",
+            message="No standalone test found under fedloom.",
             path=(
                 repo_root
                 / "tests"
                 / "standalone_tests"
-                / "federated_algorithms"
+                / "fedloom"
                 / "_generated"
                 / f"test_{algorithm}.py"
             ),
@@ -731,8 +729,8 @@ def check_placeholder_file(
         )
 
 
-def find_federated_core_paths(repo_root: Path, algorithm: str) -> list[Path]:
-    pattern = repo_root / "exaflow" / "algorithms" / "federated"
+def find_fedloom_core_paths(repo_root: Path, algorithm: str) -> list[Path]:
+    pattern = repo_root / "exaflow" / "algorithms" / "fedloom"
     return sorted(pattern.glob(f"*/{algorithm}.py"))
 
 
@@ -912,22 +910,22 @@ def check_new_algorithm_integration(
     *,
     repo_root: Path,
 ) -> None:
-    core_paths = find_federated_core_paths(repo_root, algorithm)
+    core_paths = find_fedloom_core_paths(repo_root, algorithm)
 
     if not core_paths:
         register(
             report,
             algorithm=algorithm,
             phase="static",
-            check="federated_core_exists",
+            check="fedloom_core_exists",
             status="failed",
             severity="failed",
-            message="No federated core module found for algorithm.",
-            path=(repo_root / "exaflow" / "algorithms" / "federated"),
+            message="No Fedloom core module found for algorithm.",
+            path=(repo_root / "exaflow" / "algorithms" / "fedloom"),
             repo_root=repo_root,
             next_action=(
-                "Create exaflow/algorithms/federated/<family>/"
-                f"{algorithm}.py (or scaffold with --family and --with-federated-core)."
+                "Create exaflow/algorithms/fedloom/<family>/"
+                f"{algorithm}.py (or scaffold with --family and --with-fedloom-core)."
             ),
         )
         return
@@ -937,13 +935,13 @@ def check_new_algorithm_integration(
             report,
             algorithm=algorithm,
             phase="static",
-            check="federated_core_exists",
+            check="fedloom_core_exists",
             status="failed",
             severity="failed",
-            message="Multiple federated core modules found for same algorithm.",
+            message="Multiple Fedloom core modules found for same algorithm.",
             path=core_paths[0],
             repo_root=repo_root,
-            next_action="Keep a single canonical federated core module.",
+            next_action="Keep a single canonical Fedloom core module.",
         )
         return
 
@@ -955,10 +953,10 @@ def check_new_algorithm_integration(
         report,
         algorithm=algorithm,
         phase="static",
-        check="federated_core_exists",
+        check="fedloom_core_exists",
         status="pass",
         severity="pass",
-        message="Found federated core module.",
+        message="Found Fedloom core module.",
         path=core_path,
         repo_root=repo_root,
     )
@@ -972,19 +970,19 @@ def check_new_algorithm_integration(
         check="family_init_registration",
         token=symbol,
         next_action=(
-            f"Expose {symbol} in exaflow/algorithms/federated/{family}/__init__.py"
+            f"Expose {symbol} in exaflow/algorithms/fedloom/{family}/__init__.py"
         ),
     )
 
-    root_init = repo_root / "exaflow" / "algorithms" / "federated" / "__init__.py"
+    root_init = repo_root / "exaflow" / "algorithms" / "fedloom" / "__init__.py"
     _check_token_in_file(
         report,
         algorithm=algorithm,
         repo_root=repo_root,
         path=root_init,
-        check="federated_root_registration",
+        check="fedloom_root_registration",
         token=symbol,
-        next_action="Expose federated symbol in exaflow/algorithms/federated/__init__.py",
+        next_action="Export the symbol in exaflow/algorithms/fedloom/__init__.py",
     )
 
     specs_path = repo_root / "exaflow" / "algorithms" / "specifications.py"
@@ -1001,32 +999,32 @@ def check_new_algorithm_integration(
         ),
     )
 
-    readme_path = repo_root / "exaflow" / "algorithms" / "federated" / "README.md"
+    readme_path = repo_root / "exaflow" / "algorithms" / "fedloom" / "README.md"
     _check_token_in_file(
         report,
         algorithm=algorithm,
         repo_root=repo_root,
         path=readme_path,
-        check="federated_readme_index",
+        check="fedloom_readme_index",
         token=f"(docs/{algorithm}.md)",
         next_action=(
             "Add algorithm bullet under the family section in "
-            "exaflow/algorithms/federated/README.md"
+            "exaflow/algorithms/fedloom/README.md"
         ),
     )
 
     docs_path = (
-        repo_root / "exaflow" / "algorithms" / "federated" / "docs" / f"{algorithm}.md"
+        repo_root / "exaflow" / "algorithms" / "fedloom" / "docs" / f"{algorithm}.md"
     )
     if docs_path.exists():
         register(
             report,
             algorithm=algorithm,
             phase="static",
-            check="federated_docs_exists",
+            check="fedloom_docs_exists",
             status="pass",
             severity="pass",
-            message="Found federated docs entry.",
+            message="Found Fedloom docs entry.",
             path=docs_path,
             repo_root=repo_root,
         )
@@ -1035,13 +1033,13 @@ def check_new_algorithm_integration(
             report,
             algorithm=algorithm,
             phase="static",
-            check="federated_docs_exists",
+            check="fedloom_docs_exists",
             status="failed",
             severity="failed",
-            message="Missing federated docs markdown for algorithm.",
+            message="Missing Fedloom docs markdown for algorithm.",
             path=docs_path,
             repo_root=repo_root,
-            next_action=f"Create exaflow/algorithms/federated/docs/{algorithm}.md",
+            next_action=f"Create exaflow/algorithms/fedloom/docs/{algorithm}.md",
         )
 
 
@@ -1062,19 +1060,19 @@ def run_fast_tier(
     algorithms: list[str],
     repo_root: Path,
 ) -> None:
-    error_command = ["uv", "run", "pytest", "-q", *FEDERATED_ERROR_TESTS]
+    error_command = ["uv", "run", "pytest", "-q", *FEDLOOM_ERROR_TESTS]
     rc, stdout, stderr = run_command(error_command, cwd=repo_root)
     error_output = "\n".join(part for part in (stdout, stderr) if part)
     register(
         report,
         algorithm="*",
         phase="runtime",
-        check="federated_error_contract",
+        check="fedloom_error_contract",
         status="pass" if rc == 0 else "failed",
         severity="pass" if rc == 0 else "failed",
-        message="Federated error contract checks passed."
+        message="Fedloom error contract checks passed."
         if rc == 0
-        else (error_output or "Federated error contract checks failed."),
+        else (error_output or "Fedloom error contract checks failed."),
         path=None,
         repo_root=repo_root,
         next_action=(
@@ -1124,7 +1122,7 @@ def run_fast_tier(
             path=None,
             repo_root=repo_root,
             next_action=(
-                "Create standalone tests under tests/standalone_tests/federated_algorithms/"
+                "Create standalone tests under tests/standalone_tests/fedloom/"
             ),
         )
 
@@ -1202,8 +1200,8 @@ def check_touched_registration_files(
         rel
         for rel in changed_files
         if rel == "exaflow/algorithms/specifications.py"
-        or rel == "exaflow/algorithms/federated/__init__.py"
-        or re.fullmatch(r"exaflow/algorithms/federated/[a-z0-9_]+/__init__\.py", rel)
+        or rel == "exaflow/algorithms/fedloom/__init__.py"
+        or re.fullmatch(r"exaflow/algorithms/fedloom/[a-z0-9_]+/__init__\.py", rel)
     ]
 
     if not touched:
@@ -1211,18 +1209,18 @@ def check_touched_registration_files(
 
     expected_tokens: dict[str, set[str]] = {
         "exaflow/algorithms/specifications.py": set(),
-        "exaflow/algorithms/federated/__init__.py": set(),
+        "exaflow/algorithms/fedloom/__init__.py": set(),
     }
 
     for algorithm in algorithms:
         expected_tokens["exaflow/algorithms/specifications.py"].add(f'"{algorithm}"')
-        core_paths = find_federated_core_paths(repo_root, algorithm)
+        core_paths = find_fedloom_core_paths(repo_root, algorithm)
         if len(core_paths) == 1:
             family = core_paths[0].parent.name
             symbol = federated_symbol_for_algorithm(algorithm)
-            family_init = f"exaflow/algorithms/federated/{family}/__init__.py"
+            family_init = f"exaflow/algorithms/fedloom/{family}/__init__.py"
             expected_tokens.setdefault(family_init, set()).add(symbol)
-            expected_tokens["exaflow/algorithms/federated/__init__.py"].add(symbol)
+            expected_tokens["exaflow/algorithms/fedloom/__init__.py"].add(symbol)
 
     for rel in sorted(set(touched)):
         path = repo_root / rel
@@ -1472,13 +1470,13 @@ def main() -> int:
                 path=resolved_paths.documentation,
             )
 
-        core_paths = find_federated_core_paths(repo_root, algorithm)
+        core_paths = find_fedloom_core_paths(repo_root, algorithm)
         if len(core_paths) == 1:
             check_placeholder_file(
                 algorithm,
                 report,
                 repo_root=repo_root,
-                label="federated_core",
+                label="fedloom_core",
                 path=core_paths[0],
             )
 
@@ -1500,12 +1498,12 @@ def main() -> int:
                 algorithm,
                 report,
                 repo_root=repo_root,
-                label="federated_docs",
+                label="fedloom_docs",
                 path=(
                     repo_root
                     / "exaflow"
                     / "algorithms"
-                    / "federated"
+                    / "fedloom"
                     / "docs"
                     / f"{algorithm}.md"
                 ),

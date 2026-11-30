@@ -20,7 +20,7 @@
 
 - [ ] Does the change respect controller, worker, aggregation, algorithm, and
   deployment boundaries?
-- [ ] Do library changes follow the [local library guide](../../exaflow/algorithms/federated/AGENTS.md)?
+- [ ] Do library changes follow the [local library guide](../../exaflow/algorithms/fedloom/AGENTS.md)?
 - [ ] Is configuration handled through existing config modules?
 - [ ] Are generated files consistent with their sources?
 

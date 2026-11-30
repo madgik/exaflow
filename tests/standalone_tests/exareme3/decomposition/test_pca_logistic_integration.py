@@ -9,15 +9,13 @@ from exaflow.algorithms.exareme3.linear_model.logistic_regression import (
     local_step as logistic_local_step,
 )
 from exaflow.worker.exareme3.udf import udf_service
-from tests.standalone_tests.federated_algorithms.utils.federated_algorithm_test import (
+from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     _simulate_federated_execution,
 )
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
 )
-from tests.standalone_tests.federated_algorithms.utils.simulated_agg_client import (
-    SimulatedAggClient,
-)
+from tests.standalone_tests.fedloom.utils.simulated_agg_client import SimulatedAggClient
 
 VARIABLES = ["age", "bmi", "crp"]
 OUTCOME = "outcome"
