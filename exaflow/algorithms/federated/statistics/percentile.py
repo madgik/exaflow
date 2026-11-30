@@ -79,6 +79,9 @@ class Percentile:
             return None
         if min_val == max_val:
             return min_val, (0.0 if q == 0 else 1.0)
+        # Passing checked bounds skips SimpleHistogram's bounds discovery and
+        # its HISTOGRAM_FINITE_VALUES_REQUIRED failure. Wilkinson discovers its
+        # own bounds and needs selective recovery; failures here must propagate.
         bin_count, bin_edges = self.simple_hist.compute(
             x.values, num_bins, bounds=(min_val, max_val)
         )
