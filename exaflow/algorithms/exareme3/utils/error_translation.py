@@ -8,6 +8,25 @@ KEEP_MESSAGE = object()
 
 # Each reason explicitly chooses an application exception and message policy.
 _TRANSLATIONS = {
+    FedErrorReason.DATAFRAME_COLUMNS_DUPLICATED: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.NUMERICAL_INPUT_INFINITE: (BadUserInput, KEEP_MESSAGE),
+    FedErrorReason.NUMERICAL_FEATURES_REQUIRED: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.NUMERICAL_FEATURE_OBSERVATIONS_REQUIRED: (
+        BadUserInput,
+        KEEP_MESSAGE,
+    ),
+    FedErrorReason.STANDARD_SCALER_FITTED_PARAMETERS_INVALID: (
+        RuntimeError,
+        KEEP_MESSAGE,
+    ),
+    FedErrorReason.STANDARD_SCALER_STATISTICS_INVALID: (
+        AnalysisExecutionError,
+        "Standard scaling could not compute finite means and positive finite scales.",
+    ),
+    FedErrorReason.TRANSFORMER_VARIABLE_LISTS_REQUIRED: (TypeError, KEEP_MESSAGE),
+    FedErrorReason.TRANSFORMER_NUMERICAL_VARIABLES_REQUIRED: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.TRANSFORMER_FEATURE_NAMES_INVALID: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.TRANSFORMER_FEATURE_SCHEMA_MISMATCH: (ValueError, KEEP_MESSAGE),
     FedErrorReason.ANOVA_FACTOR_LEVELS_INSUFFICIENT: (BadUserInput, KEEP_MESSAGE),
     FedErrorReason.ANOVA_GROUP_LABEL_MISMATCH: (ValueError, KEEP_MESSAGE),
     FedErrorReason.ANOVA_OBSERVED_LEVELS_INSUFFICIENT: (BadUserInput, KEEP_MESSAGE),
