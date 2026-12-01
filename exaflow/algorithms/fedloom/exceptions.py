@@ -440,6 +440,39 @@ class FedErrorReason(Enum):
         "Standard deviation is zero; cannot compute z-score.",
     )
 
+    DATAFRAME_COLUMNS_DUPLICATED = error_reason(
+        "Input dataframe column names must be unique.",
+    )
+    NUMERICAL_INPUT_INFINITE = error_reason(
+        "Input must not contain infinite values.",
+    )
+    NUMERICAL_FEATURES_REQUIRED = error_reason(
+        "{input_name} must contain at least one feature.",
+    )
+    NUMERICAL_FEATURE_OBSERVATIONS_REQUIRED = error_reason(
+        "At least one feature has no valid observations.",
+    )
+    STANDARD_SCALER_FITTED_PARAMETERS_INVALID = error_reason(
+        "Fitted parameters must match the features, with finite means "
+        "and positive finite scales.",
+    )
+    STANDARD_SCALER_STATISTICS_INVALID = error_reason(
+        "Computed standard-scaling parameters must match the features, with finite "
+        "means and positive finite scales.",
+    )
+    TRANSFORMER_VARIABLE_LISTS_REQUIRED = error_reason(
+        "Provide variable names as lists.",
+    )
+    TRANSFORMER_NUMERICAL_VARIABLES_REQUIRED = error_reason(
+        "This transformer accepts numerical variables only.",
+    )
+    TRANSFORMER_FEATURE_NAMES_INVALID = error_reason(
+        "Select nonempty, distinct feature names.",
+    )
+    TRANSFORMER_FEATURE_SCHEMA_MISMATCH = error_reason(
+        "Feature names and order must match the fitted state.",
+    )
+
     def __new__(cls, code: str, template: str):
         member = object.__new__(cls)
         member._value_ = code
