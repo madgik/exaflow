@@ -32,9 +32,10 @@ def _missing_values_step(variables):
     }
 
 
-def _reporter_payload():
+@pytest.fixture(scope="module")
+def creator_parameters():
     # Keep three replay categories using a cohort whose clusters meet the floor.
-    return {
+    reporter_payload = {
         "inputdata": _inputdata(KMEANS_VARIABLES),
         "preprocessing": [_missing_values_step(KMEANS_VARIABLES)],
         "algorithm": {
@@ -48,11 +49,6 @@ def _reporter_payload():
             },
         },
     }
-
-
-@pytest.fixture(scope="module")
-def creator_parameters():
-    reporter_payload = _reporter_payload()
     report = parse_response(analysis_request("kmeans", reporter_payload, drop_na=False))
     reusable = KMeansReusablePreprocessing.model_validate(
         json.loads(json.dumps(report["reusable_preprocessing"]))
