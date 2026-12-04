@@ -43,6 +43,30 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 
 The wrapper chooses manual fitting or elbow selection, supplies request defaults, and returns cluster identifiers numbered from 1 using `enumeration_prefix`. It reports privacy-masked size intervals and cluster profiles. The multi-start request default is `n_init=5`, while the library constructor defaults to one initialization.
 
+### Minimum cohort size and model selection
+
+The reporter uses the strictest configured minimum row count among participating
+workers. This is not a caller-controlled parameter. Both final nonempty clusters
+and positive contributor counts used in the last centroid update must meet that
+floor. Checking only final assignments is insufficient after early stopping:
+a center computed from one observation may subsequently attract more observations.
+Empty centers are reset to zero and contain no participant measurements.
+
+Manual mode keeps the ordinary lowest-inertia initialization, then rejects the
+whole analysis if it fails the floor. No report, profiles, or reusable centers
+are returned, and k is not changed automatically.
+
+Elbow mode keeps the lowest-inertia eligible initialization for each k. A k with
+no eligible initialization is omitted from selection and exported inertia
+diagnostics. The existing geometric criterion is applied to eligible k values.
+A single eligible k is returned with a warning; with two eligible values the
+smaller is selected with an ambiguity warning. If none qualify, the analysis
+fails. Rejected candidates' centers, counts, and inertias are not exported.
+
+All observations remain in fitting; this policy does not drop outliers or merge
+clusters. It addresses small-cohort centroid disclosure, but is not differential
+privacy or protection against all inference from repeated or overlapping analyses.
+
 ## Health use cases
 
 K-means is useful when the selected variables describe baseline patient
@@ -82,7 +106,7 @@ The UI should expose these controls:
 | Minimum K / Maximum K | integers `k_min`, `k_max` | Used only in elbow mode. |
 | Maximum iterations | integer `maxiter` | Upper bound for Lloyd iterations. |
 | Tolerance | real `tol` | Convergence threshold. |
-| Initialization method | `random_range`, `multi_start_random_range` | Multi-start keeps the lowest-inertia random-range fit. |
+| Initialization method | `random_range`, `multi_start_random_range` | Elbow keeps the lowest-inertia eligible fit; manual validates its ordinary best fit. |
 | Number of initializations | integer `n_init` | Relevant only for `multi_start_random_range`. |
 
 The result view should show:
@@ -107,11 +131,11 @@ The result view should show:
 | `n_init` | Number of initializations actually evaluated. |
 | `selected_initialization` | Zero-based index of the initialization kept. |
 | `n_obs_interval` | Total observation count interval. |
-| `center_definition` | Explains that centers are mean profiles, not patients. |
+| `center_definition` | Explains the mean computed in the last centroid update. |
 | `intended_use` | Supported high-level uses. |
 | `privacy_note` | Summary of privacy masking. |
 | `clusters` | Per-cluster privacy-safe interval, center, profile, and interpretation. |
-| `elbow` | Elbow diagnostics when `k_selection=elbow`. |
+| `elbow` | Diagnostics for eligible candidates when `k_selection=elbow`. |
 | `reusable_preprocessing` | Replay contract for creating a selected K-means categorical variable downstream. |
 | `warnings` | Privacy, convergence, or empty-cluster warnings. |
 | `limitations` | Clinical and statistical limitations. |
@@ -138,7 +162,7 @@ these identifiers consistently in the report, stored centers, and created column
 Internal cluster indices remain zero-based.
 
 The reusable preprocessing contract retains the
-cluster variables, exact fitted centers, source data context, available outputs,
+cluster variables, reported fitted centers rounded to six decimal places, source data context, available outputs,
 and cluster choices, and includes `enumeration_prefix`. It contains neither
 row-level assignments nor random seeds.
 
@@ -172,3 +196,11 @@ Compatibility: this intentionally replaces zero-based identifiers and scalar
 there is no schema-version field, migration, or legacy payload support. Update
 clients and service together; rollback requires restoring both the old service
 and its matching consumers/model payloads.
+
+Privacy compatibility: successful report and replay field shapes are unchanged.
+Manual requests previously returning small-cluster centers now fail. Elbow can
+select a different initialization or k and return fewer inertia entries than
+the requested range. Clients must handle analysis errors and sparse eligible
+candidate ranges. Independently fitted categorical preprocessing is unchanged;
+this release rule applies to public reports and exported centers. Rolling back
+this protection restores the disclosure risk and requires privacy review.

@@ -12,7 +12,7 @@ from tests.algorithm_validation_tests.exareme3.conftest import parse_response
 
 DATA_MODEL = "dementia:0.1"
 DATASETS = [f"edsd{index}" for index in range(10)]
-KMEANS_VARIABLES = ["lefthippocampus", "righthippocampus"]
+KMEANS_VARIABLES = ["leftamygdala", "rightamygdala"]
 GENERATED_CODE = "kmeans_cluster"
 
 
@@ -34,6 +34,7 @@ def _missing_values_step(variables):
 
 @pytest.fixture(scope="module")
 def creator_parameters():
+    # Keep three replay categories using a cohort whose clusters meet the floor.
     reporter_payload = {
         "inputdata": _inputdata(KMEANS_VARIABLES),
         "preprocessing": [_missing_values_step(KMEANS_VARIABLES)],

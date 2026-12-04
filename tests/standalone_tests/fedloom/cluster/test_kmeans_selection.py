@@ -3,6 +3,7 @@ import pytest
 
 from exaflow.algorithms.fedloom.cluster.kmeans import KMeans
 from exaflow.algorithms.fedloom.cluster.kmeans import KMeansResults
+from exaflow.algorithms.fedloom.cluster.kmeans import NoEligibleKMeansModelError
 from exaflow.algorithms.fedloom.exceptions import FedError
 from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
@@ -87,3 +88,134 @@ def test_kmeans_select_k_warns_when_elbow_is_ambiguous_with_two_values():
 
     assert selection.selected_k == 1
     assert selection.warning == "Elbow selection is ambiguous with two k values."
+
+
+@pytest.fixture
+def three_initializations(monkeypatch):
+    # Controlled fits isolate the selection policy from numerical convergence.
+    candidates = []
+    for init_idx, (counts, inertia) in enumerate(
+        [([79, 20, 1], 100.0), ([60, 25, 15], 120.0), ([50, 30, 20], 130.0)]
+    ):
+        candidates.append(
+            {
+                "centers": np.array([[0.0], [5.0], [10.0]]),
+                "labels": np.repeat(np.arange(3), counts),
+                "counts": np.asarray(counts),
+                "center_support_counts": np.asarray(counts),
+                "cluster_inertia": np.array([inertia, 0.0, 0.0]),
+                "inertia": inertia,
+                "n_iter": 1,
+                "converged": True,
+                "init_idx": init_idx,
+            }
+        )
+    monkeypatch.setattr(
+        KMeans,
+        "_fit_one_initialization",
+        lambda self, **kwargs: candidates[kwargs["init_idx"]],
+    )
+    return candidates
+
+
+def test_multi_start_keeps_lowest_inertia_eligible_fit(three_initializations):
+    result = KMeans(n_clusters=3, init_method="multi_start_random_range", n_init=3).fit(
+        np.arange(100).reshape(-1, 1), agg_client=_agg_client(), minimum_cluster_size=10
+    )
+
+    assert result.best_init_ == 1
+    assert result.inertia_ == 120.0
+    assert result.cluster_counts_ == [60, 25, 15]
+
+
+def test_unfiltered_multi_start_preserves_manual_selection(three_initializations):
+    result = KMeans(n_clusters=3, init_method="multi_start_random_range", n_init=3).fit(
+        np.arange(100).reshape(-1, 1), agg_client=_agg_client()
+    )
+
+    assert result.best_init_ == 0
+    assert result.inertia_ == 100.0
+    assert not result.meets_minimum_cluster_size(10)
+
+
+def test_multi_start_rejects_when_all_initializations_are_ineligible(
+    three_initializations,
+):
+    with pytest.raises(NoEligibleKMeansModelError, match="minimum cluster size"):
+        KMeans(n_clusters=3, init_method="multi_start_random_range", n_init=3).fit(
+            np.arange(100).reshape(-1, 1),
+            agg_client=_agg_client(),
+            minimum_cluster_size=31,
+        )
+
+
+def test_privacy_uses_centroid_contributors_after_early_stopping(monkeypatch):
+    monkeypatch.setattr(
+        KMeans,
+        "_initialize_centers",
+        lambda self, **kwargs: np.array([[0.0], [0.1]]),
+    )
+    X = np.arange(5, dtype=float).reshape(-1, 1)
+    model = KMeans(n_clusters=2, maxiter=1, tol=0)
+    result = model.fit(X, agg_client=_agg_client())
+
+    assert result.cluster_counts_ == [2, 3]
+    assert result.center_support_counts_ == [1, 4]
+    assert not result.meets_minimum_cluster_size(2)
+    assert result.n_iter_ == 1
+
+    with pytest.raises(NoEligibleKMeansModelError):
+        model.fit(X, agg_client=_agg_client(), minimum_cluster_size=2)
+
+
+@pytest.mark.parametrize("threshold", [0, -1, 1.5, True])
+def test_privacy_threshold_must_be_a_positive_integer(threshold):
+    with pytest.raises(FedError, match="minimum_cluster_size"):
+        KMeans(n_clusters=1).fit(
+            np.array([[0.0], [1.0]]),
+            agg_client=_agg_client(),
+            minimum_cluster_size=threshold,
+        )
+
+
+def test_privacy_filter_rejects_empty_input():
+    with pytest.raises(NoEligibleKMeansModelError):
+        KMeans(n_clusters=1).fit(
+            np.empty((0, 1)), agg_client=_agg_client(), minimum_cluster_size=2
+        )
+
+
+def test_elbow_omits_ineligible_models_and_their_inertias():
+    X = np.array([[0.0], [0.1], [0.2], [10.0], [10.1], [10.2]])
+    selection = KMeans.select_k(
+        X, k_min=1, k_max=2, agg_client=_agg_client(), minimum_cluster_size=4
+    )
+
+    assert selection.selected_k == 1
+    assert set(selection.models_by_k) == {1}
+    assert set(selection.inertia_by_k) == {1}
+    assert "excluded" in selection.warning
+    assert selection.best_model.meets_minimum_cluster_size(4)
+
+
+def test_elbow_fails_when_no_k_is_eligible():
+    with pytest.raises(NoEligibleKMeansModelError, match="requested k range"):
+        KMeans.select_k(
+            np.array([[0.0], [0.1], [10.0], [10.1]]),
+            k_min=2,
+            k_max=3,
+            agg_client=_agg_client(),
+            minimum_cluster_size=5,
+        )
+
+
+def test_elbow_does_not_swallow_unrelated_fit_errors():
+    with pytest.raises(FedError, match="maxiter"):
+        KMeans.select_k(
+            np.array([[0.0], [1.0]]),
+            k_min=1,
+            k_max=2,
+            agg_client=_agg_client(),
+            minimum_cluster_size=2,
+            maxiter=0,
+        )

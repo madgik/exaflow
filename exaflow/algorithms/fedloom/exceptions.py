@@ -224,6 +224,15 @@ class FedErrorReason(Enum):
     KMEANS_MIN_CLUSTERS_INVALID = error_reason(
         "k_min must be greater than or equal to 1.",
     )
+    KMEANS_MINIMUM_CLUSTER_SIZE_INVALID = error_reason(
+        "minimum_cluster_size must be a positive integer.",
+    )
+    KMEANS_NO_ELIGIBLE_INITIALIZATION = error_reason(
+        "No K-means initialization meets the minimum cluster size.",
+    )
+    KMEANS_NO_ELIGIBLE_MODEL = error_reason(
+        "No K-means model in the requested k range meets the minimum cluster size.",
+    )
     LMM_INITIAL_VARIANCE_INVALID = error_reason(
         "init_sigma2 and init_sigma_u2 must be within [lower_bound, upper_bound].",
     )
