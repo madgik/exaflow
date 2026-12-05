@@ -456,6 +456,14 @@ class FedErrorReason(Enum):
         "Fitted parameters must match the features, with finite means "
         "and positive finite scales.",
     )
+    ROBUST_SCALER_FITTED_PARAMETERS_INVALID = error_reason(
+        "Fitted parameters must match the features, with finite centers "
+        "and positive finite scales.",
+    )
+    ROBUST_SCALER_STATISTICS_INVALID = error_reason(
+        "Robust scaling could not compute ordered finite quartiles "
+        "and finite interquartile ranges.",
+    )
     STANDARD_SCALER_STATISTICS_INVALID = error_reason(
         "Computed standard-scaling parameters must match the features, with finite "
         "means and positive finite scales.",

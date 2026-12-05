@@ -32,6 +32,7 @@ availability.
 | Outlier Winsorizer | Clip numerical outliers using configured bounds. | [outliers/outlier_winsorizer.py](../../exaflow/algorithms/exareme3/outliers/outlier_winsorizer.py) |
 | Categorical Column Creator | Create a categorical column from filter rules. | [feature_engineering/categorical_column_creator.py](../../exaflow/algorithms/exareme3/feature_engineering/categorical_column_creator.py) |
 | Standard Scaler | Create numerical columns standardized using pooled sufficient statistics, retaining the sources. | [feature_engineering/standard_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/standard_scaler.py) |
+| Robust Scaler | Create median/IQR-scaled numerical columns using refined histogram quartiles, retaining the sources. | [feature_engineering/robust_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/robust_scaler.py) |
 | Longitudinal Transformer | Convert two-visit records into first, second, or difference variables. | [longitudinal/longitudinal_transformer.py](../../exaflow/algorithms/exareme3/longitudinal/longitudinal_transformer.py) |
 | KMeans Column Creator | Assign a categorical cluster using stored centers or an independently fitted model. | [cluster/kmeans_cluster_creator.py](../../exaflow/algorithms/exareme3/cluster/kmeans_cluster_creator.py) |
 | PCA Column Creator | Create selected numerical component scores using a stored or independently fitted model. | [decomposition/pca_column_creator.py](../../exaflow/algorithms/exareme3/decomposition/pca_column_creator.py) |
@@ -61,6 +62,7 @@ visit identifiers so records can be matched across visits.
 | Outlier Winsorizer | `folds` | Per-variable clipping threshold. |
 | Standard Scaler | `source_variables` | Ordered numerical sources to standardize independently. |
 | Standard Scaler | `new_column_names` | One new name per source, in the same order; sources are retained. |
+| Robust Scaler | `source_variables`, `new_column_names` | Ordered numerical sources and equally many new output names in matching order. |
 | Longitudinal Transformer | `visit1`, `visit2` | Visit identifiers to align. |
 | Longitudinal Transformer | `strategies` | Per-variable strategy: `first`, `second`, or `diff`. |
 | Column creators | `new_column_names` | Ordered names for the created columns. |
@@ -94,6 +96,13 @@ allowed by the execution path. The scaler relies on existing worker and report
 privacy policies, without its own per-dataset/non-missing count floor or silent
 group exclusion. See [Standard Scaler](standard_scaler.md) for the numerical and privacy
 contracts.
+
+### Robust scaling
+
+`robust_scaler` subtracts an estimated pooled median and divides by estimated
+pooled IQR. It reuses iteratively refined histograms, retains source columns,
+and preserves missing values. Exactly zero IQR uses one. See
+[Robust Scaler](robust_scaler.md) for its approximation and output contracts.
 
 ### Longitudinal transformation
 
@@ -145,6 +154,7 @@ K-means fitting also require aggregate computation.
 | Local outlier bounds | Clip numerical variables before downstream computation. |
 | Pooled observed sums and counts | Fit the standard scaler's global mean without exchanging observations. |
 | Pooled squared and residual deviation sums | Fit its corrected two-pass population variance. |
+| Pooled histogram bounds and counts | Fit robust-scaling quartiles through iterative refinement without exchanging observations. |
 | Dataset, subject, and visit identifiers | Match records for longitudinal transformations. |
 | Updated metadata | Preserve transformed variable types, names, and ranges. |
 

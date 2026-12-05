@@ -8,6 +8,14 @@ KEEP_MESSAGE = object()
 
 # Each reason explicitly chooses an application exception and message policy.
 _TRANSLATIONS = {
+    FedErrorReason.ROBUST_SCALER_FITTED_PARAMETERS_INVALID: (
+        RuntimeError,
+        KEEP_MESSAGE,
+    ),
+    FedErrorReason.ROBUST_SCALER_STATISTICS_INVALID: (
+        AnalysisExecutionError,
+        "Robust scaling could not compute valid median and interquartile ranges.",
+    ),
     FedErrorReason.DATAFRAME_COLUMNS_DUPLICATED: (ValueError, KEEP_MESSAGE),
     FedErrorReason.NUMERICAL_INPUT_INFINITE: (BadUserInput, KEEP_MESSAGE),
     FedErrorReason.NUMERICAL_FEATURES_REQUIRED: (ValueError, KEEP_MESSAGE),

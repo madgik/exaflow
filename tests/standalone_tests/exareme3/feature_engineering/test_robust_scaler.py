@@ -1,0 +1,289 @@
+"""RobustScaler specification, controller validation and worker integration."""
+
+from copy import deepcopy
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+from google.protobuf.json_format import MessageToDict
+from google.protobuf.json_format import ParseDict
+
+from exaflow import exareme3_preprocessing_step_classes
+from exaflow.algorithms.exareme3.feature_engineering.robust_scaler import (
+    RobustScalerStep,
+)
+from exaflow.algorithms.fedloom.exceptions import FedErrorReason
+from exaflow.algorithms.utils.inputdata_utils import Inputdata
+from exaflow.controller.services.api.algorithm_spec_dtos import (
+    _convert_transformer_specification_to_dto,
+)
+from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
+from exaflow.controller.services.api.analysis_request_validator import (
+    _validate_and_apply_preprocessing,
+)
+from exaflow.protos.worker import worker_pb2
+from exaflow.worker import config as worker_config
+from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker_communication import AnalysisExecutionError
+from exaflow.worker_communication import BadUserInput
+from exaflow.worker_communication import CommonDataElement
+from exaflow.worker_communication import InsufficientDataError
+from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
+
+
+def params(**overrides):
+    return {"source_variables": ["x"], "new_column_names": ["scaled"], **overrides}
+
+
+def metadata():
+    return {
+        name: {
+            "code": name,
+            "label": name,
+            "sql_type": "real",
+            "is_categorical": False,
+            "min": 0,
+            "max": 100,
+        }
+        for name in ["x", "y", "z"]
+    }
+
+
+def validate(parameters, meta=None):
+    meta = metadata() if meta is None else meta
+    request = AnalysisRequestDTO(
+        inputdata={
+            "data_model": "test:0.1",
+            "datasets": ["test"],
+            "variables": ["x", "y", "z"],
+        },
+        preprocessing=[{"name": "robust_scaler", "parameters": parameters}],
+        algorithm={"name": "describe", "x": [], "y": ["x"], "parameters": {}},
+    )
+    return _validate_and_apply_preprocessing(
+        request,
+        {"robust_scaler": RobustScalerStep.get_specification()},
+        {name: CommonDataElement(**value) for name, value in meta.items()},
+    )
+
+
+def test_registry_dto_and_aggregation_contract():
+    assert exareme3_preprocessing_step_classes["robust_scaler"] is RobustScalerStep
+    spec = RobustScalerStep.get_specification()
+    dto = _convert_transformer_specification_to_dto(spec).model_dump(mode="json")
+    assert dto["name"] == "robust_scaler"
+    assert set(dto["parameters"]) == {"source_variables", "new_column_names"}
+    assert dto["parameters"]["source_variables"]["multiple"]
+    assert dto["outputs"]["columns"][0]["column_count_param"] == "source_variables"
+    assert RobustScalerStep.aggregation_server_required()
+    assert "transform_data_and_metadata" not in RobustScalerStep.__dict__
+    validate(params())
+
+
+@pytest.mark.parametrize("sources", [["x"], ["y", "x"], ["z", "x", "y"]])
+def test_ordered_outputs_source_preservation_and_transport(sources):
+    names = [f"scaled_{i}" for i in range(len(sources))]
+    parameters = params(source_variables=sources, new_column_names=names)
+    validate(parameters)
+    # The actual protobuf Struct path must preserve lists, not normalize requests.
+    message = worker_pb2.RunUdfRequest()
+    ParseDict(
+        {"preprocessing": [{"name": "robust_scaler", "parameters": parameters}]},
+        message.system_args,
+    )
+    transported = MessageToDict(message.system_args)["preprocessing"][0]["parameters"]
+    assert transported == parameters
+    step = RobustScalerStep(params=transported)
+    frame = pd.DataFrame(
+        {"x": np.arange(101.0), "y": np.arange(101.0) * 10, "z": np.arange(101.0) + 100}
+    )
+    original = frame.copy(deep=True)
+    meta = metadata()
+    result, output_meta = step.transform_data_and_metadata(
+        data=frame, metadata=meta, agg_client=DummyAggClient()
+    )
+    pd.testing.assert_frame_equal(result[list(original.columns)], original)
+    assert step.transform_variables(variables=["x", "y", "z"]) == [
+        "x",
+        "y",
+        "z",
+        *names,
+    ]
+    assert list(result.columns) == ["x", "y", "z", *names]
+    for source, name in zip(sources, names):
+        np.testing.assert_allclose(
+            result[name],
+            (original[source] - original[source].median())
+            / (original[source].quantile(0.75) - original[source].quantile(0.25)),
+        )
+        assert output_meta[source] == meta[source]
+        assert output_meta[name] == {
+            "code": name,
+            "label": name,
+            "sql_type": "real",
+            "is_categorical": False,
+        }
+    assert meta == metadata()
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"source_variables": None},
+        {"source_variables": []},
+        {"source_variables": "x"},
+        {"source_variables": ["absent"]},
+        {"source_variables": [1]},
+        {"source_variables": ["x", "x"], "new_column_names": ["a", "b"]},
+        {"new_column_names": []},
+        {"new_column_names": ["a", "b"]},
+        {"new_column_names": [""]},
+        {"new_column_names": ["  "]},
+        {"new_column_names": ["x"]},
+        {"new_column_names": [1]},
+        {"source_variables": ["x", "y"], "new_column_names": ["same", "same"]},
+        {"recipe": {}},
+        {"n_variables": 1},
+    ],
+)
+def test_shared_and_step_request_validation(overrides):
+    with pytest.raises(BadUserInput):
+        validate(params(**overrides))
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"sql_type": "text"},
+        {"is_categorical": True},
+        {"sql_type": "int", "is_categorical": True},
+    ],
+)
+def test_column_references_still_require_numerical_metadata(changes):
+    meta = deepcopy(metadata())
+    meta["x"].update(changes)
+    with pytest.raises(BadUserInput, match="numerical"):
+        validate(params(), meta)
+
+
+def test_integer_constant_has_real_output_and_preserves_rows():
+    frame = pd.DataFrame({"x": pd.Series([7, pd.NA, 7], dtype="Int64")})
+    meta = metadata()
+    meta["x"]["sql_type"] = "int"
+    result, output_meta = RobustScalerStep(params=params()).transform_data_and_metadata(
+        data=frame, metadata=meta, agg_client=DummyAggClient()
+    )
+    np.testing.assert_allclose(result["scaled"], [0.0, np.nan, 0.0], equal_nan=True)
+    assert str(result["x"].dtype) == "Int64"
+    assert output_meta["scaled"]["sql_type"] == "real"
+
+
+class Client(DummyAggClient):
+    unregistered = False
+    closed = False
+
+    def unregister(self):
+        self.unregistered = True
+
+    def close(self):
+        self.closed = True
+
+
+def run_worker(monkeypatch, frame, client, check_min_rows=False):
+    monkeypatch.setattr(
+        udf_service, "_get_udf_or_raise", lambda _: lambda data: {"rows": len(data)}
+    )
+    monkeypatch.setattr(
+        udf_service, "_wrap_udf_with_lazy_aggregation_if_enabled", lambda _, udf: udf
+    )
+    monkeypatch.setattr(udf_service, "_load_worker_data_for_udf", lambda **_: frame)
+    monkeypatch.setattr(
+        udf_service, "_create_aggregation_client_if_required", lambda **_: client
+    )
+    monkeypatch.setattr(
+        udf_service.exareme3_registry,
+        "min_rows_check_required",
+        lambda _: check_min_rows,
+    )
+    monkeypatch.setattr(
+        udf_service.exareme3_registry, "aggregation_server_required", lambda _: False
+    )
+    return udf_service.run_udf(
+        request_id="robust-test",
+        udf_registry_key="robust-test",
+        kw_args={},
+        system_args=SimpleNamespace(
+            context_id="robust-test",
+            preprocessing=[{"name": "robust_scaler", "parameters": params()}],
+            metadata=metadata(),
+            inputdata=Inputdata(
+                data_model="test:0.1", datasets=["test"], variables=["x"]
+            ),
+            add_dataset_variable=False,
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    "values,target,reason",
+    [
+        (
+            [np.nan] * 10,
+            BadUserInput,
+            FedErrorReason.NUMERICAL_FEATURE_OBSERVATIONS_REQUIRED,
+        ),
+        ([np.inf] * 10, BadUserInput, FedErrorReason.NUMERICAL_INPUT_INFINITE),
+        (
+            [-1e308, 1e308] * 5,
+            AnalysisExecutionError,
+            FedErrorReason.ROBUST_SCALER_STATISTICS_INVALID,
+        ),
+    ],
+)
+def test_worker_translation_cleanup_and_following_request(
+    monkeypatch, values, target, reason
+):
+    client = Client()
+    with pytest.raises(target) as caught:
+        run_worker(monkeypatch, pd.DataFrame({"x": values}), client)
+    assert caught.value.__cause__.reason is reason
+    assert client.unregistered and client.closed
+    following = Client()
+    assert run_worker(monkeypatch, pd.DataFrame({"x": np.arange(20.0)}), following) == {
+        "rows": 20
+    }
+    assert following.closed and not following.unregistered
+
+
+def test_common_worker_privacy_is_not_bypassed(monkeypatch):
+    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 10)
+    client = Client()
+    with pytest.raises(InsufficientDataError):
+        run_worker(
+            monkeypatch,
+            pd.DataFrame({"x": np.arange(9.0)}),
+            client,
+            check_min_rows=True,
+        )
+    assert client.closed and client.unregistered
+
+
+def test_small_dataset_contributions_are_not_excluded_or_checked_separately():
+    frame = pd.DataFrame(
+        {
+            "dataset": ["small"] * 2 + ["large"] * 10,
+            "x": [100.0, 200.0] + list(np.arange(10.0)),
+        }
+    )
+    original = frame.copy(deep=True)
+    result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data=frame,
+        metadata=metadata(),
+        preprocessing=[{"name": "robust_scaler", "parameters": params()}],
+        check_min_rows=True,
+        agg_client=DummyAggClient(),
+    )
+    pd.testing.assert_frame_equal(result[list(original.columns)], original)
+    assert len(result) == 12
+    assert np.isfinite(result["scaled"]).all()
