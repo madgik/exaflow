@@ -37,6 +37,7 @@ availability.
 | Log1p | Create nonnegative-source log-one-plus outputs, retaining the sources. | [feature_engineering/log1p_transformer.py](../../exaflow/algorithms/exareme3/feature_engineering/log1p_transformer.py) |
 | Min-Max Scaler | Create numerical columns scaled using pooled minima and maxima, retaining the sources. | [feature_engineering/minmax_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/minmax_scaler.py) |
 | Max-Abs Scaler | Create numerical columns divided by pooled absolute maxima, retaining the sources. | [feature_engineering/maxabs_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/maxabs_scaler.py) |
+| Robust Scaler | Create median/IQR-scaled numerical columns using refined histogram quartiles, retaining the sources. | [feature_engineering/robust_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/robust_scaler.py) |
 | Longitudinal Transformer | Convert two-visit records into first, second, or difference variables. | [longitudinal/longitudinal_transformer.py](../../exaflow/algorithms/exareme3/longitudinal/longitudinal_transformer.py) |
 | KMeans Column Creator | Assign a categorical cluster using stored centers or an independently fitted model. | [cluster/kmeans_cluster_creator.py](../../exaflow/algorithms/exareme3/cluster/kmeans_cluster_creator.py) |
 | PCA Column Creator | Create selected numerical component scores using a stored or independently fitted model. | [decomposition/pca_column_creator.py](../../exaflow/algorithms/exareme3/decomposition/pca_column_creator.py) |
@@ -69,6 +70,7 @@ visit identifiers so records can be matched across visits.
 | Asinh / Square Root / Log1p | `source_variables`, `new_column_names` | Ordered numerical sources and equally many new names; sources are retained. |
 | Min-Max / Max-Abs Scaler | `source_variables`, `new_column_names` | Ordered numerical sources and equally many new output names; sources are retained. |
 | Min-Max Scaler | `feature_range` | Finite increasing lower and upper output bounds; defaults to `[0, 1]`. |
+| Robust Scaler | `source_variables`, `new_column_names` | Ordered numerical sources and equally many new output names in matching order. |
 | Longitudinal Transformer | `visit1`, `visit2` | Visit identifiers to align. |
 | Longitudinal Transformer | `strategies` | Per-variable strategy: `first`, `second`, or `diff`. |
 | Column creators | `new_column_names` | Ordered names for the created columns. |
@@ -121,6 +123,13 @@ without per-dataset/non-missing floors. See [Min-Max Scaler](minmax_scaler.md)
 and [Max-Abs Scaler](maxabs_scaler.md) for parameters and integration, and their
 linked library pages for mathematical and numerical contracts.
 
+### Robust scaling
+
+`robust_scaler` subtracts an estimated pooled median and divides by estimated
+pooled IQR. It reuses iteratively refined histograms, retains source columns,
+and preserves missing values. Exactly zero IQR uses one. See
+[Robust Scaler](robust_scaler.md) for its approximation and output contracts.
+
 ### Longitudinal transformation
 
 For two selected visits, records are matched by dataset and subject identifier.
@@ -159,9 +168,9 @@ or null. Overlapping matches are rejected.
 
 Preprocessing is applied without sharing row-level data. Most transformations
 are computed independently at each site. Steps that require alignment, such as
-longitudinal matching, use the requested fixed identifier columns. Standard
-scaling and extrema-based scaling fit pooled statistics through aggregation; independent PCA and
-K-means fitting also require aggregate computation.
+longitudinal matching, use the requested fixed identifier columns. Standard,
+extrema-based, and robust scaling fit pooled statistics through aggregation;
+independent PCA and K-means fitting also require aggregate computation.
 
 ### Aggregated quantities
 
@@ -174,6 +183,7 @@ K-means fitting also require aggregate computation.
 | None for Asinh / Square Root / Log1p | Pointwise computation uses only local observations and fitted feature schema. |
 | Pooled minima and maxima | Fit min-max scaling without transferring observations. |
 | Pooled maximum absolute values | Fit max-absolute scaling without additional count reductions. |
+| Pooled histogram bounds and counts | Fit robust-scaling quartiles through iterative refinement without exchanging observations. |
 | Dataset, subject, and visit identifiers | Match records for longitudinal transformations. |
 | Updated metadata | Preserve transformed variable types, names, and ranges. |
 
@@ -218,6 +228,7 @@ Step 6:
         standard: aggregate sums/counts, then centered deviation statistics
         min-max: aggregate minima and maxima
         max-absolute: aggregate absolute maxima
+        robust: aggregate refined-histogram quartiles
         retain the sources and append ordered numerical columns
 
 Step 7:
