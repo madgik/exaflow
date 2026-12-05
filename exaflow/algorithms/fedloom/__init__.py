@@ -2,8 +2,11 @@ from exaflow.algorithms.fedloom.compose import ColumnTransformer
 from exaflow.algorithms.fedloom.compose import make_column_selector
 from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
 from exaflow.algorithms.fedloom.decomposition import PCA
+from exaflow.algorithms.fedloom.feature_engineering import AsinhTransformer
+from exaflow.algorithms.fedloom.feature_engineering import Log1pTransformer
 from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.feature_engineering import OrdinalEncoder
+from exaflow.algorithms.fedloom.feature_engineering import SqrtTransformer
 from exaflow.algorithms.fedloom.feature_engineering import StandardScaler
 from exaflow.algorithms.fedloom.linear_model import OLS
 from exaflow.algorithms.fedloom.linear_model import ClassicalCoxRegression
@@ -46,6 +49,9 @@ __all__ = [
     "OneHotEncoder",
     "OrdinalEncoder",
     "StandardScaler",
+    "AsinhTransformer",
+    "Log1pTransformer",
+    "SqrtTransformer",
     "Passthrough",
     "Pipeline",
     "StackedCoxRegression",

@@ -1,0 +1,54 @@
+"""Public HTTP contract and independent fixture references for asinh_transformer."""
+
+import numpy as np
+import pytest
+
+from tests.prod_env_tests.pointwise_transformer_helpers import SOURCE
+from tests.prod_env_tests.pointwise_transformer_helpers import (
+    assert_invalid_contract_then_valid,
+)
+from tests.prod_env_tests.pointwise_transformer_helpers import (
+    assert_public_specification,
+)
+from tests.prod_env_tests.pointwise_transformer_helpers import (
+    assert_transformed_outputs,
+)
+
+NAME = "asinh_transformer"
+
+
+def test_asinh_transformer_public_specification():
+    assert_public_specification(NAME)
+
+
+@pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])
+@pytest.mark.parametrize(
+    "sources",
+    [
+        [SOURCE],
+        ["righthippocampus", SOURCE],
+        ["leftamygdala", SOURCE, "righthippocampus"],
+    ],
+)
+def test_asinh_transformer_preserves_sources_and_exposes_ordered_outputs(
+    datasets, sources
+):
+    assert_transformed_outputs(NAME, np.arcsinh, sources, datasets)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"new_column_names": [SOURCE]},
+        {"source_variables": [SOURCE, "righthippocampus"]},
+        {"source_variables": [SOURCE, SOURCE], "new_column_names": ["a", "b"]},
+        {"reusable_preprocessing": {}},
+    ],
+)
+def test_asinh_transformer_invalid_contract_then_valid_request(overrides):
+    assert_invalid_contract_then_valid(NAME, overrides)
+
+
+@pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])
+def test_asinh_supports_negative_derived_sources(datasets):
+    assert_transformed_outputs(NAME, np.arcsinh, [SOURCE], datasets, centered=True)

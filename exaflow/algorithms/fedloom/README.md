@@ -59,6 +59,9 @@ standards, and focused checks, read the [library guide](AGENTS.md).
 - [ONE_HOT_ENCODER](docs/one_hot_encoder.md)
 - [ORDINAL_ENCODER](docs/ordinal_encoder.md)
 - [STANDARD_SCALER](docs/standard_scaler.md)
+- [ASINH_TRANSFORMER](docs/asinh_transformer.md)
+- [SQRT_TRANSFORMER](docs/sqrt_transformer.md)
+- [LOG1P_TRANSFORMER](docs/log1p_transformer.md)
 
 ## outliers
 

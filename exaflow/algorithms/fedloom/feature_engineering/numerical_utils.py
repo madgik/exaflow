@@ -18,6 +18,15 @@ def reject_infinite(array: np.ndarray) -> None:
         raise FedValueError(FedErrorReason.NUMERICAL_INPUT_INFINITE)
 
 
+def require_nonnegative(array: np.ndarray, *, method: str) -> None:
+    """Check a pointwise domain locally; NaNs remain supported missing values."""
+    if np.any(array < 0):
+        raise FedObservationError(
+            FedErrorReason.NUMERICAL_TRANSFORM_NONNEGATIVE_REQUIRED,
+            method=method,
+        )
+
+
 def as_2d_numeric(data: Any, *, name: str = "Input") -> tuple[np.ndarray, bool]:
     if isinstance(data, pd.DataFrame):
         try:

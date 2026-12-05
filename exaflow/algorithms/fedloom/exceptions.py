@@ -452,6 +452,9 @@ class FedErrorReason(Enum):
     NUMERICAL_FEATURE_OBSERVATIONS_REQUIRED = error_reason(
         "At least one feature has no valid observations.",
     )
+    NUMERICAL_TRANSFORM_NONNEGATIVE_REQUIRED = error_reason(
+        "{method} requires nonnegative observations.",
+    )
     STANDARD_SCALER_FITTED_PARAMETERS_INVALID = error_reason(
         "Fitted parameters must match the features, with finite means "
         "and positive finite scales.",
