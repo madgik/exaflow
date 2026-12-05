@@ -4,6 +4,7 @@ from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
 from exaflow.algorithms.fedloom.decomposition import PCA
 from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.feature_engineering import OrdinalEncoder
+from exaflow.algorithms.fedloom.feature_engineering import RobustScaler
 from exaflow.algorithms.fedloom.feature_engineering import StandardScaler
 from exaflow.algorithms.fedloom.linear_model import OLS
 from exaflow.algorithms.fedloom.linear_model import ClassicalCoxRegression
@@ -46,6 +47,7 @@ __all__ = [
     "OneHotEncoder",
     "OrdinalEncoder",
     "StandardScaler",
+    "RobustScaler",
     "Passthrough",
     "Pipeline",
     "StackedCoxRegression",

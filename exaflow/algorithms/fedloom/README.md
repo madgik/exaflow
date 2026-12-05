@@ -58,6 +58,7 @@ standards, and focused checks, read the [library guide](AGENTS.md).
 
 - [ONE_HOT_ENCODER](docs/one_hot_encoder.md)
 - [ORDINAL_ENCODER](docs/ordinal_encoder.md)
+- [ROBUST_SCALER](docs/robust_scaler.md)
 - [STANDARD_SCALER](docs/standard_scaler.md)
 
 ## outliers
