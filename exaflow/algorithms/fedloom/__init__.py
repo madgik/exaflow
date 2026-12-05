@@ -8,6 +8,7 @@ from exaflow.algorithms.fedloom.feature_engineering import MaxAbsScaler
 from exaflow.algorithms.fedloom.feature_engineering import MinMaxScaler
 from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.feature_engineering import OrdinalEncoder
+from exaflow.algorithms.fedloom.feature_engineering import RobustScaler
 from exaflow.algorithms.fedloom.feature_engineering import SqrtTransformer
 from exaflow.algorithms.fedloom.feature_engineering import StandardScaler
 from exaflow.algorithms.fedloom.linear_model import OLS
@@ -56,6 +57,7 @@ __all__ = [
     "SqrtTransformer",
     "MinMaxScaler",
     "MaxAbsScaler",
+    "RobustScaler",
     "Passthrough",
     "Pipeline",
     "StackedCoxRegression",
