@@ -17,6 +17,9 @@ all of them through `exaflow.exareme3_preprocessing_step_classes` and
 | K-means cluster creator | [cluster/kmeans_cluster_creator.py](cluster/kmeans_cluster_creator.py) |
 | PCA column creator | [decomposition/pca_column_creator.py](decomposition/pca_column_creator.py) |
 | Standard scaler | [feature_engineering/standard_scaler.py](feature_engineering/standard_scaler.py) |
+| Asinh transformer | [feature_engineering/asinh_transformer.py](feature_engineering/asinh_transformer.py) |
+| Square-root transformer | [feature_engineering/sqrt_transformer.py](feature_engineering/sqrt_transformer.py) |
+| Log1p transformer | [feature_engineering/log1p_transformer.py](feature_engineering/log1p_transformer.py) |
 
 Outlier reporting reuses `OutlierWinsorizer.validate_outlier_configuration()`
 from `outliers/outlier_winsorizer.py`. K-means owns its replay models and

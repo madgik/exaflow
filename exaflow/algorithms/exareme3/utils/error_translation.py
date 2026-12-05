@@ -10,6 +10,10 @@ KEEP_MESSAGE = object()
 _TRANSLATIONS = {
     FedErrorReason.DATAFRAME_COLUMNS_DUPLICATED: (ValueError, KEEP_MESSAGE),
     FedErrorReason.NUMERICAL_INPUT_INFINITE: (BadUserInput, KEEP_MESSAGE),
+    FedErrorReason.NUMERICAL_TRANSFORM_NONNEGATIVE_REQUIRED: (
+        BadUserInput,
+        KEEP_MESSAGE,
+    ),
     FedErrorReason.NUMERICAL_FEATURES_REQUIRED: (ValueError, KEEP_MESSAGE),
     FedErrorReason.NUMERICAL_FEATURE_OBSERVATIONS_REQUIRED: (
         BadUserInput,
