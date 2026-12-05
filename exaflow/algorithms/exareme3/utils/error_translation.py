@@ -23,6 +23,26 @@ _TRANSLATIONS = {
         AnalysisExecutionError,
         "Standard scaling could not compute finite means and positive finite scales.",
     ),
+    FedErrorReason.MINMAX_SCALER_FITTED_PARAMETERS_INVALID: (
+        RuntimeError,
+        KEEP_MESSAGE,
+    ),
+    FedErrorReason.MINMAX_SCALER_STATISTICS_INVALID: (
+        AnalysisExecutionError,
+        "Min-max scaling could not compute finite scaling parameters.",
+    ),
+    FedErrorReason.MAXABS_SCALER_FITTED_PARAMETERS_INVALID: (
+        RuntimeError,
+        KEEP_MESSAGE,
+    ),
+    FedErrorReason.MAXABS_SCALER_STATISTICS_INVALID: (
+        AnalysisExecutionError,
+        "Max-absolute scaling could not compute finite scaling parameters.",
+    ),
+    FedErrorReason.NUMERICAL_TRANSFORM_OUTPUT_INVALID: (
+        AnalysisExecutionError,
+        "Scaling could not produce finite transformed values.",
+    ),
     FedErrorReason.TRANSFORMER_VARIABLE_LISTS_REQUIRED: (TypeError, KEEP_MESSAGE),
     FedErrorReason.TRANSFORMER_NUMERICAL_VARIABLES_REQUIRED: (ValueError, KEEP_MESSAGE),
     FedErrorReason.TRANSFORMER_FEATURE_NAMES_INVALID: (ValueError, KEEP_MESSAGE),
