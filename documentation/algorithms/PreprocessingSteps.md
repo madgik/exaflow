@@ -32,6 +32,8 @@ availability.
 | Outlier Winsorizer | Clip numerical outliers using configured bounds. | [outliers/outlier_winsorizer.py](../../exaflow/algorithms/exareme3/outliers/outlier_winsorizer.py) |
 | Categorical Column Creator | Create a categorical column from filter rules. | [feature_engineering/categorical_column_creator.py](../../exaflow/algorithms/exareme3/feature_engineering/categorical_column_creator.py) |
 | Standard Scaler | Create numerical columns standardized using pooled sufficient statistics, retaining the sources. | [feature_engineering/standard_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/standard_scaler.py) |
+| Min-Max Scaler | Create numerical columns scaled using pooled minima and maxima, retaining the sources. | [feature_engineering/minmax_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/minmax_scaler.py) |
+| Max-Abs Scaler | Create numerical columns divided by pooled absolute maxima, retaining the sources. | [feature_engineering/maxabs_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/maxabs_scaler.py) |
 | Longitudinal Transformer | Convert two-visit records into first, second, or difference variables. | [longitudinal/longitudinal_transformer.py](../../exaflow/algorithms/exareme3/longitudinal/longitudinal_transformer.py) |
 | KMeans Column Creator | Assign a categorical cluster using stored centers or an independently fitted model. | [cluster/kmeans_cluster_creator.py](../../exaflow/algorithms/exareme3/cluster/kmeans_cluster_creator.py) |
 | PCA Column Creator | Create selected numerical component scores using a stored or independently fitted model. | [decomposition/pca_column_creator.py](../../exaflow/algorithms/exareme3/decomposition/pca_column_creator.py) |
@@ -61,6 +63,8 @@ visit identifiers so records can be matched across visits.
 | Outlier Winsorizer | `folds` | Per-variable clipping threshold. |
 | Standard Scaler | `source_variables` | Ordered numerical sources to standardize independently. |
 | Standard Scaler | `new_column_names` | One new name per source, in the same order; sources are retained. |
+| Min-Max / Max-Abs Scaler | `source_variables`, `new_column_names` | Ordered numerical sources and equally many new output names; sources are retained. |
+| Min-Max Scaler | `feature_range` | Finite increasing lower and upper output bounds; defaults to `[0, 1]`. |
 | Longitudinal Transformer | `visit1`, `visit2` | Visit identifiers to align. |
 | Longitudinal Transformer | `strategies` | Per-variable strategy: `first`, `second`, or `diff`. |
 | Column creators | `new_column_names` | Ordered names for the created columns. |
@@ -94,6 +98,15 @@ allowed by the execution path. The scaler relies on existing worker and report
 privacy policies, without its own per-dataset/non-missing count floor or silent
 group exclusion. See [Standard Scaler](standard_scaler.md) for the numerical and privacy
 contracts.
+
+### Extrema-based scaling
+
+`minmax_scaler` uses pooled minima and maxima; `maxabs_scaler` uses pooled
+absolute maxima. Both retain sources, append one numerical output per source,
+and preserve missing observations. They reuse existing row and release policies,
+without per-dataset/non-missing floors. See [Min-Max Scaler](minmax_scaler.md)
+and [Max-Abs Scaler](maxabs_scaler.md) for parameters and integration, and their
+linked library pages for mathematical and numerical contracts.
 
 ### Longitudinal transformation
 
@@ -134,7 +147,7 @@ or null. Overlapping matches are rejected.
 Preprocessing is applied without sharing row-level data. Most transformations
 are computed independently at each site. Steps that require alignment, such as
 longitudinal matching, use the requested fixed identifier columns. Standard
-scaling instead fits pooled statistics through aggregation; independent PCA and
+scaling and extrema-based scaling fit pooled statistics through aggregation; independent PCA and
 K-means fitting also require aggregate computation.
 
 ### Aggregated quantities
@@ -145,6 +158,8 @@ K-means fitting also require aggregate computation.
 | Local outlier bounds | Clip numerical variables before downstream computation. |
 | Pooled observed sums and counts | Fit the standard scaler's global mean without exchanging observations. |
 | Pooled squared and residual deviation sums | Fit its corrected two-pass population variance. |
+| Pooled minima and maxima | Fit min-max scaling without transferring observations. |
+| Pooled maximum absolute values | Fit max-absolute scaling without additional count reductions. |
 | Dataset, subject, and visit identifiers | Match records for longitudinal transformations. |
 | Updated metadata | Preserve transformed variable types, names, and ranges. |
 
@@ -185,9 +200,11 @@ Step 5:
         create the declared numerical scores or categorical cluster column
 
 Step 6:
-    Apply standard scaling when configured:
-        aggregate sums/counts, then centered deviation statistics
-        retain the sources and append the ordered standardized numerical columns
+    Apply scaling when configured:
+        standard: aggregate sums/counts, then centered deviation statistics
+        min-max: aggregate minima and maxima
+        max-absolute: aggregate absolute maxima
+        retain the sources and append ordered numerical columns
 
 Step 7:
     Pass transformed data and metadata to the downstream algorithm.
