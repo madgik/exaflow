@@ -45,38 +45,19 @@ The wrapper chooses manual fitting or elbow selection, supplies request defaults
 
 ### Minimum cohort size and model selection
 
-The reporter uses the configured minimum row count, shared by participating
-workers. This is not a caller-controlled parameter. Fitting uses full precision;
-final centers are rounded to six decimal places and rows are reassigned using
-exactly those centers. Counts, compactness, and exported inertia diagnostics
-describe these rounded centers, which are also used for replay.
+The reporter applies the server-configured minimum row count, not a request
+parameter. Fitting uses full precision; final centers are rounded to six decimal
+places, and assignments and diagnostics are recomputed using those same centers.
+Both nonempty assigned groups and positive contributor counts from the last
+centroid update must meet the minimum before any report or reusable model is
+released. Report and replay use identical centers; no extra fitting iteration is
+added.
 
-Both final nonempty clusters and positive contributor counts used in the last
-full-precision centroid update must meet the floor. Checking only final
-assignments is insufficient after early stopping:
-a center computed from one observation may subsequently attract more observations.
-Empty centers are reset to zero and contain no participant measurements.
-
-Manual mode keeps the ordinary lowest-inertia initialization, then rejects the
-whole analysis if it fails the floor. No report, profiles, or reusable centers
-are returned, and k is not changed automatically.
-
-Elbow mode keeps the lowest-fitting-inertia eligible initialization for each k.
-Eligibility uses the rounded-center counts and the original contributor counts;
-the initialization ranking still uses the full-precision fitting inertia. A k with
-no eligible initialization is omitted from selection and exported inertia
-diagnostics. The existing geometric criterion is applied to eligible k values.
-A single eligible k is returned with a warning; with two eligible values the
-smaller is selected with an ambiguity warning. If none qualify, the analysis
-fails. Rejected candidates' centers, counts, and inertias are not exported.
-
-The final assignment check can reject a model whose full-precision counts passed
-the floor. Rounding can move a boundary or collapse nearby centers. No extra
-centroid update is performed and the iteration budget is unchanged.
-
-All observations remain in fitting; this policy does not drop outliers or merge
-clusters. It addresses small-cohort centroid disclosure, but is not differential
-privacy or protection against all inference from repeated or overlapping analyses.
+Manual mode rejects the selected model if it fails the checks, without changing
+k. Elbow mode considers only eligible initializations and k values; rejected
+candidates' centers and inertia are not returned. Selection details and edge
+cases are described in the [library method](../../exaflow/algorithms/fedloom/docs/kmeans.md).
+These checks do not provide differential privacy.
 
 ## Health use cases
 
@@ -164,9 +145,8 @@ per-cluster minimum for downstream analysis. Reporter release checks apply to
 the fitting cohort, not to populations changed by preprocessing or downstream
 algorithms. Such changes can produce small groups even when the total row count
 passes. The API executes preprocessing in request order and does not enforce a
-UI restriction on steps after cluster creation.
-The fingerprint checks context but does not authenticate replay coordinates.
-The existing row checks do not guarantee downstream group privacy or differential privacy.
+UI restriction on steps after cluster creation. Neither input authentication nor
+the existing row checks guarantee downstream group privacy or differential privacy.
 
 Preprocessing requests accept `k` from 1 to 100, including when replaying a
 fitted model. The fitting parameters have the same accepted ranges as K-means:
@@ -183,8 +163,37 @@ Internal cluster indices remain zero-based.
 
 The reusable preprocessing contract retains the
 cluster variables, reported fitted centers rounded to six decimal places, source data context, available outputs,
-and cluster choices, and includes `enumeration_prefix`. It contains neither
+and cluster choices, and includes `enumeration_prefix` and a required `signature`.
+It contains neither
 row-level assignments nor random seeds.
+
+### Authenticated replay
+
+After the fitted model passes the release checks, the controller signs the
+normalized replay contract using HMAC-SHA256. This binds the exported rounded
+centers, ordered feature names, source data context and fingerprint, cluster
+identifiers, and output metadata. The `signature` is a lowercase 64-character
+hex digest. The signature itself and the caller's new column name are not signed.
+JSON object order and numeric representation are normalized before verification;
+zero and negative zero represent the same center coordinate.
+
+The controller verifies the signature during preprocessing validation, before
+worker dispatch. A changed center or recomputed public fingerprint cannot bypass
+this check. Missing, malformed, or invalid signatures reject the request with
+HTTP 460. Workers receive only the signed payload, never the signing key; they
+apply the verified centers to create the cluster column.
+
+The signature authenticates content, not a user or an immutable dataset snapshot.
+The existing source-context fingerprint does not record dataset versions or the
+upstream preprocessing sequence; signing does not extend that context contract.
+It does not encrypt centers, establish clinical validity, or replace access
+control or downstream disclosure controls. This is stateless reuse of a controller-issued
+model, not a server-side model store: there is no model ID, ownership registry,
+expiry timer, or per-model revocation. A requirement to bind one stored fit to an
+owner/lifecycle needs a separate model-ID contract.
+
+Controller key provisioning, deployment requirements and rotation are documented
+in [Controller output signing](../context/commands.md#controller-output-signing).
 
 Use `build_kmeans_preprocessing_parameters(reusable, new_column_names=["group"])`
 to populate the creator request. This supplies the complete
@@ -217,7 +226,10 @@ there is no schema-version field, migration, or legacy payload support. Update
 clients and service together; rollback requires restoring both the old service
 and its matching consumers/model payloads.
 
-Privacy compatibility: successful report and replay field shapes are unchanged.
+Privacy compatibility: replay payloads now require a controller `signature`;
+previously exported unsigned payloads are rejected and must be regenerated.
+Configure the signing key before upgrading the service. Existing fitting and
+report fields otherwise retain their shapes.
 Manual requests previously returning small-cluster centers now fail. Elbow can
 select a different initialization or k and return fewer inertia entries than
 the requested range. Clients must handle analysis errors and sparse eligible

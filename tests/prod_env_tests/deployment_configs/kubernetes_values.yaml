@@ -12,6 +12,10 @@ grpc_max_message_mb: 100
 
 max_concurrent_experiments: 32
 
+output_signing:
+  existing_secret: "exaflow-output-signing-test"
+  signing_key_key: "signing-key"
+
 
 aggregation_server:
   enabled: true

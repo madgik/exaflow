@@ -78,6 +78,13 @@
   Aggregation-aware preprocessing steps
   should use the base `transform_data_and_metadata()` implementation instead of
   overriding it. Do not rely on `**kwargs` for aggregation-client injection.
+- K-means replay signatures are issued after the release checks and verified in
+  controller preprocessing validation, not in Fedloom or on workers. The key is
+  the controller's generic `output_signing_key`, validated at startup, masked with
+  `SecretBytes` and provisioned through a managed secret. Unsigned or modified
+  replay contracts are rejected. See
+  [Controller output signing](commands.md#controller-output-signing)
+  for rollout and key-rotation behavior.
 - New algorithm work should use `.agents/skills/exaflow-algorithm-scaffold` and
   `.agents/skills/exaflow-algorithm-validate`.
 

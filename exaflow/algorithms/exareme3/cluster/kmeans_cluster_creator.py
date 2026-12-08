@@ -13,7 +13,9 @@ from exaflow.algorithms.exareme3.cluster.kmeans import KMEANS_MAX_INITIALIZATION
 from exaflow.algorithms.exareme3.cluster.kmeans import KMEANS_MAX_ITERATIONS
 from exaflow.algorithms.exareme3.cluster.kmeans import KMEANS_MAX_RANDOM_STATE
 from exaflow.algorithms.exareme3.cluster.kmeans import KMEANS_MAX_TOLERANCE
+from exaflow.algorithms.exareme3.cluster.kmeans import KMEANS_REPLAY_SIGNING_PURPOSE
 from exaflow.algorithms.exareme3.cluster.kmeans import KMeansReusablePreprocessing
+from exaflow.algorithms.exareme3.cluster.kmeans import kmeans_replay_signature_content
 from exaflow.algorithms.exareme3.cluster.kmeans import make_kmeans_input_fingerprint
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.cluster.kmeans import INIT_MULTI_START_RANDOM_RANGE
@@ -22,6 +24,7 @@ from exaflow.algorithms.fedloom.cluster.kmeans import KMeans
 from exaflow.algorithms.fedloom.cluster.kmeans import assign_clusters
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
+from exaflow.utils import verify_output_signature
 from exaflow.worker_communication import BadUserInput
 
 
@@ -209,6 +212,23 @@ class KMeansClusterCreator(PreprocessingStep):
                 "K-means replay source does not match the current input filters "
                 "or cluster variables, or its fingerprint is invalid."
             )
+        self._verify_replay_signature()
+
+    def _verify_replay_signature(self) -> None:
+        from exaflow.controller import config
+
+        reusable = self._reusable_preprocessing
+        if verify_output_signature(
+            kmeans_replay_signature_content(reusable.model_dump(mode="json")),
+            reusable.signature,
+            key=config.output_signing_key.get_secret_value(),
+            purpose=KMEANS_REPLAY_SIGNING_PURPOSE,
+        ):
+            return
+        raise BadUserInput(
+            "K-means replay signature is missing or invalid. Run K-means again "
+            "to obtain an authenticated result."
+        )
 
     def transform_variables(self, *, variables: List[str]) -> List[str]:
         return list(variables) + [self._code]

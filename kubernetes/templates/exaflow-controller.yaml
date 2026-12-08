@@ -42,6 +42,12 @@ spec:
               command: ["sleep", {{ quote .Values.controller.shutdown_prestop_delay }}]
 
         env:
+        - name: OUTPUT_SIGNING_KEY
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.output_signing.existing_secret | quote }}
+              key: {{ .Values.output_signing.signing_key_key | quote }}
+              optional: true
         - name: RABBITMQ_ENABLED
           value: "true"
         - name: RABBITMQ_URL

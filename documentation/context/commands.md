@@ -100,6 +100,59 @@ Dry-run an analysis request:
 ./run_analysis -a pca -y leftamygdala lefthippocampus -d ppmi0 -m dementia:0.1 -n
 ```
 
+## Controller Output Signing
+
+The top-level controller setting `output_signing_key` reads `OUTPUT_SIGNING_KEY`
+through the existing config template. Supply at least 32 cryptographically random
+bytes encoded as standard Base64. For a local shell, generate a key without
+printing its value:
+
+```bash
+set +x
+export OUTPUT_SIGNING_KEY="$(uv run python -c 'import base64, secrets; print(base64.b64encode(secrets.token_bytes(32)).decode())')"
+```
+
+Load the same managed secret on subsequent starts, rather than rerunning this
+command. All replicas must use the same key. If a custom controller config is
+selected, regenerate it or add `output_signing_key = "${OUTPUT_SIGNING_KEY:-}"`
+before the first TOML section. The config loader does not override older files
+that lack this setting.
+
+In Kubernetes the controller always references this externally provisioned Secret:
+
+```yaml
+output_signing:
+  existing_secret: exaflow-output-signing
+  signing_key_key: signing-key
+```
+
+The Secret entry contains the application's Base64 key text. The chart does not
+generate the key or send it to workers. Its reference uses Kubernetes'
+`optional: true`: a missing Secret or entry does not block controller startup.
+The existing config default leaves the signing key empty; signing/replay then
+fails closed while unrelated algorithms remain available. No unsigned fallback
+is enabled. The production-test workflow provisions a separate test Secret.
+
+A nonempty key is decoded and validated once during controller initialization,
+then retained as masked `SecretBytes`. Invalid Base64 or fewer than 32 decoded
+bytes prevent controller startup with a configuration error. An absent key is
+allowed, but signing and replay cannot use an empty key.
+
+Migration: replace the old `[kmeans_replay]` or `input_signing_key` setting and
+`KMEANS_REPLAY_SIGNING_KEY` or `INPUT_SIGNING_KEY` with the top-level setting and
+environment variable above; rename the Helm values to `output_signing`. There
+are no legacy aliases. Existing Secrets can be referenced by their current name;
+do not generate a different key merely to rename its reference.
+Moving the same key preserves existing signed replay payloads. Changing the key
+invalidates them. Restart controllers after a key change; no old-key fallback is
+provided. Without a valid key, operations that sign or verify payloads fail closed.
+
+Never commit or log the key. Base64 and `SecretBytes` masking are not encryption;
+protect Secret storage, access and backups according to the
+[Kubernetes Secrets guidance](https://kubernetes.io/docs/concepts/security/secrets-good-practices/).
+Key compromise permits forged signatures, not direct decryption of patient data.
+Signing does not replace authorization or cohort privacy checks.
+
 ## Build
 
 Controller Docker image:

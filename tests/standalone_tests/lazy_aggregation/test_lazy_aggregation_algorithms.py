@@ -226,7 +226,7 @@ MAX_LAZY_ROUNDS = {
     "glmm_binary": 53,  # eager: 54
     "glmm_ordinal": 62,  # eager: 63
     "histogram": 3,  # eager: 6
-    "kmeans": 15,  # eager: 26
+    "kmeans": 17,  # eager: 28; includes rounded-center counts and inertia
     "linear_regression": 3,  # eager: 8
     "linear_regression_cv": 13,  # eager: 40
     "linear_svm": 1,  # eager: 1
@@ -505,17 +505,21 @@ def test_every_aggregation_algorithm_has_a_lazy_case():
 @pytest.mark.slow
 @pytest.mark.parametrize("algorithm_name", sorted(CASES))
 def test_lazy_aggregation_batches_algorithm(
-    algorithm_name, worker_duckdb, aggregation_server, monkeypatch
+    algorithm_name, worker_duckdb, aggregation_server, monkeypatch, request
 ):
-    request = _request(algorithm_name, CASES[algorithm_name])
+    if algorithm_name == "kmeans":
+        request.getfixturevalue("configured_output_signing_key")
+    analysis_request = _request(algorithm_name, CASES[algorithm_name])
 
     eager_rounds, eager_result = _rounds_and_result(
-        algorithm_name, request, aggregation_server, monkeypatch, lazy=False
+        algorithm_name, analysis_request, aggregation_server, monkeypatch, lazy=False
     )
     lazy_rounds, lazy_result = _rounds_and_result(
-        algorithm_name, request, aggregation_server, monkeypatch, lazy=True
+        algorithm_name, analysis_request, aggregation_server, monkeypatch, lazy=True
     )
 
     # Same operations and payloads, canonical server reduction: identical results.
     assert json.dumps(lazy_result) == json.dumps(eager_result)
-    assert lazy_rounds <= MAX_LAZY_ROUNDS[algorithm_name] <= eager_rounds
+    assert lazy_rounds <= MAX_LAZY_ROUNDS[algorithm_name] <= eager_rounds, (
+        f"{algorithm_name}: eager={eager_rounds}, lazy={lazy_rounds}"
+    )
