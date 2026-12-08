@@ -1,9 +1,12 @@
+import base64
+import binascii
 import os
 from enum import Enum
 from enum import unique
 from importlib.resources import open_binary
 
 import envtoml
+from pydantic import SecretBytes
 
 from exaflow import AttrDict
 from exaflow import controller
@@ -34,6 +37,23 @@ def _ensure_log_levels(cfg: AttrDict) -> None:
         cfg[name] = "INFO" if value is None or value == "" else value
 
 
+def _ensure_output_signing_key(cfg: AttrDict) -> None:
+    secret = cfg.get("output_signing_key", "")
+    message = (
+        "OUTPUT_SIGNING_KEY must contain at least 32 random bytes, "
+        "encoded as standard Base64."
+    )
+    if not isinstance(secret, str):
+        raise ValueError(message)
+    try:
+        key = base64.b64decode(secret, validate=True)
+    except (ValueError, binascii.Error):
+        raise ValueError(message) from None
+    if secret and len(key) < 32:
+        raise ValueError(message)
+    cfg.output_signing_key = SecretBytes(key)
+
+
 # Initializing the configurations from the config file
 config = None
 if config_file := os.getenv("EXAFLOW_CONTROLLER_CONFIG_FILE"):
@@ -45,5 +65,6 @@ else:
 
 _ensure_grpc_message_config(config)
 _ensure_log_levels(config)
+_ensure_output_signing_key(config)
 
 worker_landscape_aggregator = None

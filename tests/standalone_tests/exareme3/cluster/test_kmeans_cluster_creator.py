@@ -1,12 +1,15 @@
 import numpy as np
 import pandas as pd
 import pytest
+from pydantic import SecretBytes
 
 from exaflow.algorithms.exareme3.cluster.kmeans import make_kmeans_input_fingerprint
+from exaflow.algorithms.exareme3.cluster.kmeans import sign_kmeans_replay
 from exaflow.algorithms.exareme3.cluster.kmeans_cluster_creator import (
     KMeansClusterCreator,
 )
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
+from exaflow.controller import config as controller_config
 from exaflow.worker_communication import BadUserInput
 from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
@@ -50,6 +53,7 @@ def _params(**replay_overrides):
         ],
     }
     replay_payload.update(replay_overrides)
+    replay_payload["signature"] = sign_kmeans_replay(replay_payload)
     return {
         "new_column_names": ["cluster"],
         "k": 2,
@@ -104,7 +108,8 @@ def test_creator_assigns_rows_to_supplied_centers_without_aggregation():
     assert transformed["cluster"].tolist() == ["cluster_1", "cluster_2", "cluster_1"]
 
 
-def test_creator_can_fit_kmeans_without_a_reusable_recipe():
+def test_creator_can_fit_kmeans_without_a_reusable_recipe(monkeypatch):
+    monkeypatch.setattr(controller_config, "output_signing_key", SecretBytes(b""))
     creator = KMeansClusterCreator(params=_independent_params())
     inputdata = Inputdata(
         data_model="dm:0.1",

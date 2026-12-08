@@ -4,6 +4,7 @@ from exaflow.algorithms.exareme3.cluster.kmeans import KMeansReusablePreprocessi
 from exaflow.algorithms.exareme3.cluster.kmeans import (
     build_kmeans_preprocessing_parameters,
 )
+from exaflow.algorithms.exareme3.cluster.kmeans import sign_kmeans_replay
 from exaflow.algorithms.exareme3.cluster.kmeans_cluster_creator import (
     KMeansClusterCreator,
 )
@@ -12,6 +13,7 @@ from exaflow.algorithms.exareme3.cluster.kmeans_cluster_creator import (
 def test_full_kmeans_column_can_be_consumed_as_categorical_covariate():
     reusable = KMeansReusablePreprocessing.model_validate(
         {
+            "signature": "",
             "enumeration_prefix": "cluster_",
             "preprocessing_name": "kmeans_cluster_creator",
             "cluster_variables": ["x", "y"],
@@ -41,6 +43,7 @@ def test_full_kmeans_column_can_be_consumed_as_categorical_covariate():
             ],
         }
     )
+    reusable.signature = sign_kmeans_replay(reusable.model_dump(mode="json"))
     creator = KMeansClusterCreator(
         params=build_kmeans_preprocessing_parameters(
             reusable, new_column_names=["cluster"]

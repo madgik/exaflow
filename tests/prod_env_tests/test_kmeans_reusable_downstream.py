@@ -1,5 +1,6 @@
 import json
 import math
+from copy import deepcopy
 
 import pytest
 
@@ -7,6 +8,7 @@ from exaflow.algorithms.exareme3.cluster.kmeans import KMeansReusablePreprocessi
 from exaflow.algorithms.exareme3.cluster.kmeans import (
     build_kmeans_preprocessing_parameters,
 )
+from exaflow.algorithms.exareme3.cluster.kmeans import make_kmeans_input_fingerprint
 from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
 from tests.algorithm_validation_tests.exareme3.conftest import parse_response
 
@@ -54,6 +56,7 @@ def creator_parameters():
         json.loads(json.dumps(report["reusable_preprocessing"]))
     )
     assert list(reusable.centers) == ["cluster_1", "cluster_2", "cluster_3"]
+    assert len(reusable.signature) == 64
     assert [output.output_mode for output in reusable.available_outputs] == ["full"]
     return build_kmeans_preprocessing_parameters(
         reusable, new_column_names=[GENERATED_CODE]
@@ -83,3 +86,41 @@ def test_saved_centers_replay_into_logistic_regression(creator_parameters):
     assert any(GENERATED_CODE in name for name in result["indep_vars"])
     for value in result["summary"]["coefficients"]:
         assert math.isfinite(float(value))
+
+
+@pytest.mark.parametrize("tampering", ["center", "feature_order", "unsigned"])
+def test_controller_rejects_modified_or_unsigned_replay(creator_parameters, tampering):
+    parameters = deepcopy(creator_parameters)
+    replay = parameters["reusable_preprocessing"]
+    if tampering == "center":
+        replay["centers"]["cluster_1"][KMEANS_VARIABLES[0]] += 1.0
+    elif tampering == "feature_order":
+        replay["cluster_variables"].reverse()
+        replay["source_context"]["input_fingerprint"] = make_kmeans_input_fingerprint(
+            data_model=DATA_MODEL,
+            datasets=DATASETS,
+            filters=None,
+            feature_names=replay["cluster_variables"],
+        )
+    else:
+        replay.pop("signature")
+    variables = KMEANS_VARIABLES + ["gender"]
+    response = analysis_request(
+        "logistic_regression",
+        {
+            "inputdata": _inputdata(variables),
+            "preprocessing": [
+                _missing_values_step(variables),
+                {"name": "kmeans_cluster_creator", "parameters": parameters},
+            ],
+            "algorithm": {
+                "x": [GENERATED_CODE],
+                "y": ["gender"],
+                "parameters": {"positive_class": "F"},
+            },
+        },
+        drop_na=False,
+    )
+    assert response.status_code == 460, response.text
+    assert '"coefficients"' not in response.text
+    assert "signature" in response.text or "replay payload" in response.text

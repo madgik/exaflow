@@ -161,6 +161,15 @@ jobs:
           kubectl apply -f tests/prod_env_tests/deployment_configs/rabbitmq.yaml
           kubectl rollout status statefulset/exaflow-rabbitmq --timeout=180s
 
+      - name: Provision test output signing key
+        run: |
+          set +x
+          key=$(openssl rand -base64 32)
+          echo "::add-mask::$key"
+          kubectl create secret generic exaflow-output-signing-test \
+            --from-literal=signing-key="$key" \
+            --dry-run=client -o yaml | kubectl apply -f -
+
       - name: Deploy Helm
         run: helm install exaflow kubernetes/ --debug
 

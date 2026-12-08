@@ -15,6 +15,7 @@ from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.cluster.kmeans import INIT_MULTI_START_RANDOM_RANGE
 from exaflow.algorithms.fedloom.cluster.kmeans import INIT_RANDOM_RANGE
 from exaflow.algorithms.fedloom.cluster.kmeans import KMeans as FedloomKMeans
+from exaflow.utils import sign_output
 from exaflow.worker_communication import BadUserInput
 
 K_SELECTION_MANUAL = "manual"
@@ -26,6 +27,7 @@ KMEANS_MAX_TOLERANCE = 1.0
 # Each initialization adds its zero-based index to the seed.
 KMEANS_MAX_RANDOM_STATE = 2**32 - KMEANS_MAX_INITIALIZATIONS
 KMEANS_CENTER_DECIMALS = 6
+KMEANS_REPLAY_SIGNING_PURPOSE = b"exaflow.kmeans.replay\0"
 
 
 class KMeansClusterQuality(BaseModel):
@@ -72,6 +74,7 @@ class KMeansClusterChoice(BaseModel):
 
 
 class KMeansReusablePreprocessing(BaseModel):
+    signature: str
     enumeration_prefix: str
     preprocessing_name: str
     cluster_variables: List[str]
@@ -431,6 +434,30 @@ def _compute_global_mean(*, agg_client, data):
     return total_sum / total_n
 
 
+def kmeans_replay_signature_content(payload: dict) -> dict:
+    """Normalize the K-means contract before generic output authentication."""
+    content = {name: value for name, value in payload.items() if name != "signature"}
+    # JSON clients may serialize -0.0 as 0; both denote the same coordinate.
+    content["centers"] = {
+        cluster_id: {
+            feature: 0.0 if value == 0 else float(value)
+            for feature, value in center.items()
+        }
+        for cluster_id, center in content["centers"].items()
+    }
+    return content
+
+
+def sign_kmeans_replay(payload: dict) -> str:
+    from exaflow.controller import config
+
+    return sign_output(
+        kmeans_replay_signature_content(payload),
+        key=config.output_signing_key.get_secret_value(),
+        purpose=KMEANS_REPLAY_SIGNING_PURPOSE,
+    )
+
+
 def _build_reusable_preprocessing(
     *,
     result: KMeansResult,
@@ -454,7 +481,8 @@ def _build_reusable_preprocessing(
         )
     ]
 
-    return KMeansReusablePreprocessing(
+    reusable = KMeansReusablePreprocessing(
+        signature="",
         enumeration_prefix=enumeration_prefix,
         preprocessing_name="kmeans_cluster_creator",
         cluster_variables=list(cluster_variables),
@@ -475,6 +503,8 @@ def _build_reusable_preprocessing(
             for cluster in result.clusters
         ],
     )
+    reusable.signature = sign_kmeans_replay(reusable.model_dump(mode="json"))
+    return reusable
 
 
 def make_kmeans_input_fingerprint(*, data_model, datasets, filters, feature_names):

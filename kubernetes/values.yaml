@@ -22,6 +22,11 @@ grpc_max_message_mb: 100
 
 max_concurrent_experiments: 32
 
+# Optional at controller startup; signing/replay requires a valid key.
+output_signing:
+  existing_secret: "exaflow-output-signing"
+  signing_key_key: "signing-key"
+
 controller:
   workers_dns: "exaflow-workers-service"
   worker_landscape_aggregator_update_interval: 30
