@@ -11,6 +11,7 @@ from exaflow.algorithms.exareme3.cluster.kmeans_cluster_creator import (
 )
 from exaflow.protos.worker import worker_pb2
 from exaflow.worker.exareme3.udf import udf_service
+from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 
 
 def _reusable():
@@ -82,7 +83,8 @@ def test_reusable_parameters_replay_same_assignments():
     assert transformed["cluster"].tolist() == ["cluster_1", "cluster_2"]
 
 
-def test_reusable_parameters_replay_after_worker_protobuf_round_trip():
+def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch):
+    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 1)
     parameters = build_kmeans_preprocessing_parameters(
         _reusable(), new_column_names=["cluster"]
     )
@@ -104,7 +106,7 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip():
         metadata={},
         preprocessing=system_args["preprocessing"],
         check_min_rows=False,
-        agg_client=None,
+        agg_client=DummyAggClient(),
     )
     assert data["cluster"].tolist() == ["cluster_1", "cluster_2"]
     assert metadata["cluster"]["enumerations"] == {

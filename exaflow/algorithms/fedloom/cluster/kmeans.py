@@ -123,20 +123,21 @@ class KMeans(Estimator):
         self.random_state = as_scalar(random_state, int, name="random_state")
 
     def fit(
-        self, x, y=None, *, agg_client, feature_names=None, minimum_cluster_size=None
+        self,
+        x,
+        y=None,
+        *,
+        agg_client,
+        feature_names=None,
+        minimum_cluster_size=None,
+        center_decimals=None,
     ):
         del y
         self._agg_client = agg_client
-        self._validate_hyperparameters()
-        if minimum_cluster_size is not None:
-            if isinstance(minimum_cluster_size, (bool, np.bool_)):
-                raise FedValueError(FedErrorReason.KMEANS_MINIMUM_CLUSTER_SIZE_INVALID)
-            check_scalar(
-                minimum_cluster_size,
-                name="minimum_cluster_size",
-                minimum=1,
-                target_type=Integral,
-            )
+        self._validate_parameters(
+            center_decimals=center_decimals,
+            minimum_cluster_size=minimum_cluster_size,
+        )
         X = to_numpy(x)
         check_dimensions(X, (1, 2), input_name="Features")
         if X.ndim == 1:
@@ -160,7 +161,6 @@ class KMeans(Estimator):
         # If there is no data at all, return empty centers
         if total_n_obs == 0:
             if minimum_cluster_size is not None:
-                del self._agg_client
                 raise NoEligibleKMeansModelError(
                     FedErrorReason.KMEANS_NO_ELIGIBLE_INITIALIZATION
                 )
@@ -188,6 +188,7 @@ class KMeans(Estimator):
         global_max = np.asarray(self._agg_client.max(local_max), dtype=float)
 
         best_result = None
+        best_inertia = None
         for init_idx in range(self.n_init_):
             centers = self._initialize_centers(
                 global_min=global_min,
@@ -202,6 +203,16 @@ class KMeans(Estimator):
                 n_features=n_features,
                 init_idx=init_idx,
             )
+            fitting_inertia = result["inertia"]
+            if center_decimals is not None:
+                centers = np.asarray(
+                    [
+                        [round(float(value), int(center_decimals)) for value in center]
+                        for center in result["centers"]
+                    ],
+                    dtype=float,
+                )
+                result = dict(result, **self._evaluate_centers(X=X, centers=centers))
             if minimum_cluster_size is not None and not (
                 _counts_meet_minimum(result["counts"], minimum_cluster_size)
                 and _counts_meet_minimum(
@@ -209,11 +220,11 @@ class KMeans(Estimator):
                 )
             ):
                 continue
-            if best_result is None or result["inertia"] < best_result["inertia"]:
+            if best_result is None or fitting_inertia < best_inertia:
                 best_result = result
+                best_inertia = fitting_inertia
 
         if best_result is None:
-            del self._agg_client
             raise NoEligibleKMeansModelError(
                 FedErrorReason.KMEANS_NO_ELIGIBLE_INITIALIZATION
             )
@@ -257,6 +268,7 @@ class KMeans(Estimator):
         random_state=123,
         feature_names=None,
         minimum_cluster_size=None,
+        center_decimals=None,
     ):
         k_min = as_scalar(k_min, int, name="k_min")
         k_max = as_scalar(k_max, int, name="k_max")
@@ -281,6 +293,7 @@ class KMeans(Estimator):
                     agg_client=agg_client,
                     feature_names=feature_names,
                     minimum_cluster_size=minimum_cluster_size,
+                    center_decimals=center_decimals,
                 )
             except NoEligibleKMeansModelError:
                 continue
@@ -376,12 +389,17 @@ class KMeans(Estimator):
                 converged = True
                 break
 
-        labels = self._assign_labels(X, centers) if n_local > 0 else labels
-        _, final_count_local = self._compute_local_sums_and_counts(
-            X=X,
-            labels=labels,
-            n_features=n_features,
-        )
+        return {
+            **self._evaluate_centers(X=X, centers=centers),
+            "center_support_counts": count_global,
+            "n_iter": n_iter,
+            "converged": converged,
+            "init_idx": int(init_idx),
+        }
+
+    def _evaluate_centers(self, *, X, centers):
+        labels = assign_clusters(X, centers)
+        final_count_local = np.bincount(labels, minlength=self.n_clusters).astype(float)
         final_count_global_arr = self._agg_client.sum(final_count_local)
         final_count_global = np.asarray(final_count_global_arr, dtype=float)
         cluster_inertia_local = self._compute_cluster_inertia(
@@ -395,12 +413,8 @@ class KMeans(Estimator):
             "centers": centers,
             "labels": labels,
             "counts": final_count_global,
-            "center_support_counts": count_global,
             "cluster_inertia": cluster_inertia_global,
             "inertia": float(cluster_inertia_global.sum()),
-            "n_iter": n_iter,
-            "converged": converged,
-            "init_idx": int(init_idx),
         }
 
     def _initialize_centers(self, *, global_min, global_max, n_features, init_idx):
@@ -431,7 +445,7 @@ class KMeans(Estimator):
             init_method=self.init_method,
         )
 
-    def _validate_hyperparameters(self):
+    def _validate_parameters(self, *, center_decimals, minimum_cluster_size):
         for name in ("n_clusters", "maxiter", "n_init"):
             check_scalar(
                 getattr(self, name), name=name, minimum=1, target_type=Integral
@@ -445,6 +459,30 @@ class KMeans(Estimator):
             target_type=Integral,
         )
         self._effective_n_init()
+        for name, value, minimum, maximum in (
+            ("center_decimals", center_decimals, 0, 15),
+            ("minimum_cluster_size", minimum_cluster_size, 1, None),
+        ):
+            if value is None:
+                continue
+            # check_scalar accepts Python bool as Integral; these options do not.
+            if isinstance(value, (bool, np.bool_)):
+                if name == "minimum_cluster_size":
+                    raise FedValueError(
+                        FedErrorReason.KMEANS_MINIMUM_CLUSTER_SIZE_INVALID
+                    )
+                raise FedValueError(
+                    FedErrorReason.PARAMETER_TYPE_INVALID,
+                    name=name,
+                    description="an integer",
+                )
+            check_scalar(
+                value,
+                name=name,
+                minimum=minimum,
+                maximum=maximum,
+                target_type=Integral,
+            )
 
     @staticmethod
     def _select_k(inertia_by_k):
