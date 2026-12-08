@@ -45,10 +45,15 @@ The wrapper chooses manual fitting or elbow selection, supplies request defaults
 
 ### Minimum cohort size and model selection
 
-The reporter uses the strictest configured minimum row count among participating
-workers. This is not a caller-controlled parameter. Both final nonempty clusters
-and positive contributor counts used in the last centroid update must meet that
-floor. Checking only final assignments is insufficient after early stopping:
+The reporter uses the configured minimum row count, shared by participating
+workers. This is not a caller-controlled parameter. Fitting uses full precision;
+final centers are rounded to six decimal places and rows are reassigned using
+exactly those centers. Counts, compactness, and exported inertia diagnostics
+describe these rounded centers, which are also used for replay.
+
+Both final nonempty clusters and positive contributor counts used in the last
+full-precision centroid update must meet the floor. Checking only final
+assignments is insufficient after early stopping:
 a center computed from one observation may subsequently attract more observations.
 Empty centers are reset to zero and contain no participant measurements.
 
@@ -56,12 +61,18 @@ Manual mode keeps the ordinary lowest-inertia initialization, then rejects the
 whole analysis if it fails the floor. No report, profiles, or reusable centers
 are returned, and k is not changed automatically.
 
-Elbow mode keeps the lowest-inertia eligible initialization for each k. A k with
+Elbow mode keeps the lowest-fitting-inertia eligible initialization for each k.
+Eligibility uses the rounded-center counts and the original contributor counts;
+the initialization ranking still uses the full-precision fitting inertia. A k with
 no eligible initialization is omitted from selection and exported inertia
 diagnostics. The existing geometric criterion is applied to eligible k values.
 A single eligible k is returned with a warning; with two eligible values the
 smaller is selected with an ambiguity warning. If none qualify, the analysis
 fails. Rejected candidates' centers, counts, and inertias are not exported.
+
+The final assignment check can reject a model whose full-precision counts passed
+the floor. Rounding can move a boundary or collapse nearby centers. No extra
+centroid update is performed and the iteration budget is unchanged.
 
 All observations remain in fitting; this policy does not drop outliers or merge
 clusters. It addresses small-cohort centroid disclosure, but is not differential
@@ -148,6 +159,15 @@ The `kmeans_cluster_creator` preprocessing step creates a categorical cluster
 variable for downstream algorithms. It uses the supplied fitted centers when
 `reusable_preprocessing` is provided and fits a new model otherwise.
 
+The creator uses the existing worker minimum-row checks; it adds no separate
+per-cluster minimum for downstream analysis. Reporter release checks apply to
+the fitting cohort, not to populations changed by preprocessing or downstream
+algorithms. Such changes can produce small groups even when the total row count
+passes. The API executes preprocessing in request order and does not enforce a
+UI restriction on steps after cluster creation.
+The fingerprint checks context but does not authenticate replay coordinates.
+The existing row checks do not guarantee downstream group privacy or differential privacy.
+
 Preprocessing requests accept `k` from 1 to 100, including when replaying a
 fitted model. The fitting parameters have the same accepted ranges as K-means:
 `maxiter` from 1 to 100, `n_init` from 1 to 20, `tol` from 0 to 1.0, and
@@ -201,6 +221,7 @@ Privacy compatibility: successful report and replay field shapes are unchanged.
 Manual requests previously returning small-cluster centers now fail. Elbow can
 select a different initialization or k and return fewer inertia entries than
 the requested range. Clients must handle analysis errors and sparse eligible
-candidate ranges. Independently fitted categorical preprocessing is unchanged;
-this release rule applies to public reports and exported centers. Rolling back
-this protection restores the disclosure risk and requires privacy review.
+candidate ranges. Independent creator fitting still uses its existing numerical
+method and the worker's existing row checks, without a creator-specific group floor.
+Rolling back these protections restores disclosure risks and requires privacy
+review.

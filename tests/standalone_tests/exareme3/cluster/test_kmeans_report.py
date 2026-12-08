@@ -1,5 +1,4 @@
 from concurrent.futures import ThreadPoolExecutor
-from threading import local
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -200,20 +199,14 @@ def test_report_privacy_uses_global_counts_and_workers_agree(
 
 
 @pytest.mark.parametrize("n_workers", [1, 5])
-def test_report_uses_strictest_participating_worker_floor(monkeypatch, n_workers):
-    settings = local()
-
-    class PrivacyConfig:
-        @property
-        def minimum_row_count(self):
-            return settings.minimum
-
-    monkeypatch.setattr(worker_config, "privacy", PrivacyConfig())
+def test_report_rejects_small_clusters_with_the_shared_worker_floor(
+    monkeypatch, n_workers
+):
+    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 11)
     data = pd.DataFrame({"x": np.repeat([0.0, 10.0], 10)})
     coordinator = AggregationCoordinator(n_workers)
 
     def run(worker_id):
-        settings.minimum = 11 if worker_id == 0 else 1
         try:
             local_step(
                 agg_client=SimulatedAggClient(
@@ -315,3 +308,86 @@ def test_custom_prefix_and_one_based_ids_in_empty_cluster_warnings():
     assert "Empty clusters were produced: segment_1." in report["warnings"]
     assert report["clusters"][0]["label"] == "Cluster 1"
     assert "segment_1" in report["clusters"][0]["interpretation"]
+
+
+@pytest.mark.parametrize("n_workers", [1, 3])
+@pytest.mark.parametrize("selection", ["manual", "elbow"])
+def test_report_rejects_small_clusters_created_by_export_rounding(
+    monkeypatch, n_workers, selection
+):
+    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 10)
+    monkeypatch.setattr(
+        FedloomKMeans,
+        "_initialize_centers",
+        lambda self, **kwargs: np.array([[0.00000045], [0.0000014]]),
+    )
+    data = pd.DataFrame({"x": [0.0000004] * 9 + [0.0000009] + [0.0000014] * 10})
+    coordinator = AggregationCoordinator(n_workers)
+
+    def run(worker_id):
+        try:
+            local_step(
+                agg_client=SimulatedAggClient(
+                    worker_id=worker_id, coordinator=coordinator
+                ),
+                data=data.iloc[worker_id::n_workers],
+                variables=["x"],
+                k_selection=selection,
+                n_clusters=2,
+                k_min=2,
+                k_max=2,
+                tol=0,
+                maxiter=1,
+            )
+        except (BadUserInput, FedError) as exc:
+            return str(exc)
+        except Exception as exc:
+            coordinator.abort(exc)
+            raise
+        return None
+
+    with ThreadPoolExecutor(max_workers=n_workers) as executor:
+        futures = [executor.submit(run, worker_id) for worker_id in range(n_workers)]
+        errors = [future.result(timeout=10) for future in futures]
+
+    assert all(error == errors[0] for error in errors)
+    assert "minimum" in errors[0]
+
+
+def test_rounded_report_sizes_and_replay_assignments_are_identical(monkeypatch):
+    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 5)
+    monkeypatch.setattr(
+        FedloomKMeans,
+        "_initialize_centers",
+        lambda self, **kwargs: np.array([[0.00000045], [0.0000014]]),
+    )
+    data = pd.DataFrame({"x": [0.0000004] * 9 + [0.0000009] + [0.0000014] * 10})
+    client = SimulatedAggClient(worker_id=0, coordinator=AggregationCoordinator(1))
+    algorithm = KMeans(
+        engine=SimpleNamespace(),
+        logger=Mock(),
+        inputdata=Inputdata(data_model="dm:1", datasets=["ds"], variables=["x"]),
+        y=["x"],
+        parameters={"k": 2, "maxiter": 1, "tol": 0},
+    )
+    monkeypatch.setattr(
+        algorithm,
+        "run_local_udf",
+        lambda **kwargs: local_step(data=data, agg_client=client, **kwargs["kw_args"]),
+    )
+
+    result = algorithm.run()
+    reusable = result.reusable_preprocessing
+    assert reusable.centers == {"cluster_1": {"x": 0.0}, "cluster_2": {"x": 0.000001}}
+    assert reusable.centers == {
+        cluster.cluster_id: cluster.center for cluster in result.clusters
+    }
+    assert [cluster.size_interval for cluster in result.clusters] == ["5-9", "10-14"]
+    parameters = build_kmeans_preprocessing_parameters(
+        reusable, new_column_names=["group"]
+    )
+    transformed = KMeansClusterCreator(params=parameters).transform_data(data=data)
+    assert transformed["group"].value_counts().to_dict() == {
+        "cluster_1": 9,
+        "cluster_2": 11,
+    }

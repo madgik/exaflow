@@ -6,7 +6,7 @@ K-means partitions numeric observations using squared Euclidean distance and agg
 
 ## Library interface
 
-`KMeans(n_clusters=..., init_method="random_range", n_init=1, tol=1e-4, maxiter=100, random_state=123).fit(x, y=None, *, agg_client, feature_names=None, minimum_cluster_size=None)` fits numerical features. Constructor settings are keyword-only. `select_k(x, *, k_min, k_max, agg_client, minimum_cluster_size=None, ...)` evaluates a candidate range for elbow selection.
+`KMeans(n_clusters=..., init_method="random_range", n_init=1, tol=1e-4, maxiter=100, random_state=123).fit(x, y=None, *, agg_client, feature_names=None, minimum_cluster_size=None, center_decimals=None)` fits numerical features. Constructor settings are keyword-only. `select_k(x, *, k_min, k_max, agg_client, minimum_cluster_size=None, center_decimals=None, ...)` evaluates a candidate range for elbow selection.
 
 `KMeansResults` includes centers, exact counts, local labels, inertia, iterations, and convergence/selection diagnostics. These are library results; callers decide which fitted statistics to release. The library default is one initialization; multi-start behavior is explicit.
 
@@ -23,6 +23,14 @@ Passing `minimum_cluster_size` filters initializations before choosing the lowes
 inertia. `select_k` also skips k values with no eligible initialization. Empty
 centers are zero constants, so zero counts do not fail this condition. Without
 the optional floor, ordinary fitting and selection behavior is unchanged.
+
+`center_decimals` optionally rounds completed centers using Python's scalar
+`round`, then recomputes labels, global counts, and cluster inertia. It accepts
+integers from 0 to 15; booleans are rejected. Iterative updates and convergence
+checks always use full precision. Initialization ranking retains the original
+fitting inertia; the optional floor uses counts from the returned rounded centers
+and unchanged contributor counts. `select_k` uses the returned models' inertias
+for its curve. Without `center_decimals`, centers retain full precision.
 
 ## Statistical method
 
@@ -63,8 +71,9 @@ For each requested initialization:
     update centers as sums / counts; reset empty clusters to zero
     repeat until center-update norm <= tol or maxiter is reached
     compute global inertia
+    optionally round completed centers and recompute assignments, counts, inertia
     retain the run only if its final and contributor counts meet an optional floor
-Keep the eligible initialization with the lowest inertia.
+Keep the eligible initialization with the lowest full-precision fitting inertia.
 Return fitted centers, exact counts, local assignments, and diagnostics.
 For select_k, repeat fitting over the candidate range and locate the elbow.
 ```

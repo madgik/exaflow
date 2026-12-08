@@ -25,6 +25,7 @@ KMEANS_MAX_INITIALIZATIONS = 20
 KMEANS_MAX_TOLERANCE = 1.0
 # Each initialization adds its zero-based index to the seed.
 KMEANS_MAX_RANDOM_STATE = 2**32 - KMEANS_MAX_INITIALIZATIONS
+KMEANS_CENTER_DECIMALS = 6
 
 
 class KMeansClusterQuality(BaseModel):
@@ -357,11 +358,7 @@ def local_step(
 ):
     from exaflow.worker import config as worker_config
 
-    # Use the strictest participating requirement so every worker makes the same
-    # candidate-selection decisions and follows the same aggregation sequence.
-    minimum_row_count = int(
-        agg_client.max([worker_config.privacy.minimum_row_count])[0]
-    )
+    minimum_row_count = int(worker_config.privacy.minimum_row_count)
     X = data.loc[:, variables]
     global_mean = _compute_global_mean(
         agg_client=agg_client,
@@ -375,7 +372,12 @@ def local_step(
             tol=tol,
             maxiter=maxiter,
             random_state=random_state,
-        ).fit(X, agg_client=agg_client, feature_names=variables)
+        ).fit(
+            X,
+            agg_client=agg_client,
+            feature_names=variables,
+            center_decimals=KMEANS_CENTER_DECIMALS,
+        )
         elbow = None
     elif k_selection == K_SELECTION_ELBOW:
         selection = FedloomKMeans.select_k(
@@ -390,6 +392,7 @@ def local_step(
             random_state=random_state,
             feature_names=variables,
             minimum_cluster_size=minimum_row_count,
+            center_decimals=KMEANS_CENTER_DECIMALS,
         )
         model = selection.best_model
         elbow = {
@@ -562,9 +565,10 @@ def _build_report(
         "selected_initialization": int(model.best_init_),
         "n_obs_interval": n_obs_interval,
         "center_definition": (
-            "Each data-derived center is the per-variable mean of the "
-            "observations used in its last centroid update. After early "
-            "stopping, these may differ from the final assigned observations."
+            "Each data-derived center is the per-variable mean from its last "
+            "centroid update, rounded to six decimal places. Assignments and "
+            "reported sizes use these rounded centers; their contributing "
+            "observations can differ from the final assigned observations."
         ),
         "intended_use": [
             "Explore baseline covariate patterns.",
@@ -603,7 +607,7 @@ def _count_interval(count, *, minimum_row_count):
 
 
 def _named_center(*, variables, center):
-    return {variable: _round_float(value) for variable, value in zip(variables, center)}
+    return {variable: float(value) for variable, value in zip(variables, center)}
 
 
 def _profile_cluster(*, variables, center, global_mean):
@@ -668,4 +672,4 @@ def _round_inertia_by_k(inertia_by_k):
 def _round_float(value):
     if value is None or not np.isfinite(value):
         return None
-    return float(round(float(value), 6))
+    return float(round(float(value), KMEANS_CENTER_DECIMALS))
