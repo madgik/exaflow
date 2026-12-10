@@ -65,7 +65,7 @@ def _validate_dataset_uniqueness_with_sql(
         "       header=true, all_varchar=true, nullstr=[''], "
         "       filename=true, union_by_name=true)"
         "), normalized AS ("
-        "  SELECT filename, NULLIF(LOWER(TRIM(dataset)), '') AS dataset_normalized "
+        "  SELECT filename, TRY_CAST(dataset AS INTEGER) AS dataset_normalized "
         "  FROM csv_rows "
         "  WHERE dataset IS NOT NULL"
         ") "
@@ -94,7 +94,7 @@ def _validate_dataset_uniqueness_with_sql(
             ValidationIssue(
                 rule="folder.dataset_uniqueness",
                 message=(
-                    "Dataset code collision after normalization (trim+lower) for "
+                    "Dataset code collision after normalization to an integer for "
                     f"'{dataset_normalized}' across files: {file_names}"
                 ),
             )
