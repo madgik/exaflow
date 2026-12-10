@@ -40,3 +40,8 @@ The wrapper uses the requested fold count (default 5), runs the required missing
 |---|---|
 | `confusion_matrix` | Aggregated multiclass confusion matrix. |
 | `classification_summary` | Accuracy, precision, recall, F-score, and observation counts by fold and class. |
+
+## Variable types and coding
+
+`x` is numerical. `y` is categorical and the classes are its level codes in every fold. There is no covariate coding.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

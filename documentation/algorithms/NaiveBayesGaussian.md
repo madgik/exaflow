@@ -36,3 +36,8 @@ The wrapper supplies numerical features and globally aligned class labels, then 
 | `var` | Class-feature variances after smoothing. |
 | `class_prior` | Estimated class prior probabilities. |
 | `feature_names` | Feature names in model order. |
+
+## Variable types and coding
+
+`x` is numerical. `y` is categorical and the classes are its level codes. There is no covariate coding.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

@@ -39,3 +39,8 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 | `ms_within` | Within-group mean square. |
 | `group_stats` | Counts, means, standard deviations, minima, and maxima by group. |
 | `tukey_hsd` | Pairwise group comparisons. |
+
+## Variable types and coding
+
+`y` is numerical. `x` is one categorical variable (`nominal`, `ordinal` or `binary`); its levels are the groups and are reported by code. There is no covariate coding.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

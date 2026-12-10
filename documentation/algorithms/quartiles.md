@@ -8,7 +8,7 @@ Runtime wrapper: [statistics/quartiles.py](../../exaflow/algorithms/exareme3/sta
 - `num_bins`: integer from 2 to 100, default 20.
 
 Quartile levels are fixed at 0.25, 0.5, and 0.75. Integer mode is derived from
-the selected variable's metadata. Refinement depth is internal; this request
+the selected variable's CDE `type` (`discrete`). Refinement depth is internal; this request
 does not expose `max_iterations` or `threshold` parameters.
 
 ## Method
@@ -24,3 +24,8 @@ quartile using the same aggregation session.
 `actual_q` is null when the achieved cumulative fraction matches the target;
 otherwise it reports the achieved fraction. When the library returns no estimate,
 both `value` and `actual_q` are null.
+
+## Variable types and coding
+
+Only a numerical variable is accepted.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

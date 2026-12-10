@@ -50,3 +50,8 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 | `f_pvalue` | P-value for testable terms. |
 
 Residual rows do not have F statistics or p-values.
+
+## Variable types and coding
+
+`y` is numerical. `x` holds two categorical factors (`nominal`, `ordinal` or `binary`); factor levels are used by code and results are keyed by code. There is no covariate coding.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

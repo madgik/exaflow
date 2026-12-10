@@ -41,3 +41,8 @@ The wrapper supplies `dataset` as the library grouping column and provides metad
 | `data.q1`, `data.q2`, `data.q3` | Quartiles for numerical variables. Per-dataset: exact (pandas). Combined: federated histogram-based estimate. |
 | `data.median` | Alias for `q2` on the combined record; not set on per-dataset records. |
 | `data.counts` | Category counts for nominal variables. |
+
+## Variable types and coding
+
+Numerical variables are summarised numerically. Categorical variables (`nominal`, `ordinal`, `binary`) report counts keyed by level code; the names come from the enumeration labels.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

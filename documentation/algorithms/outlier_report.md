@@ -60,3 +60,8 @@ The wrapper validates numerical variable metadata and dictionary parameters, sup
 | `data.lower_outlier_count`, `data.upper_outlier_count` | Outlier counts by side, possibly masked. |
 | `data.total_outlier_count` | Total outlier count, possibly masked. |
 | `data.total_outlier_percentage` | Percentage of non-missing observations flagged as outliers. |
+
+## Variable types and coding
+
+Only numerical variables are accepted; a categorical variable is rejected.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

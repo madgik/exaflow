@@ -39,3 +39,8 @@ The step validates numerical metadata and configured rules, removes rows missing
 |---|---|
 | Transformed data | Data with configured numerical variables clipped. |
 | Transformed metadata | Metadata with updated `min` and/or `max` for clipped variables. |
+
+## Variable types and coding
+
+Only numerical variables are accepted; a categorical variable is rejected.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

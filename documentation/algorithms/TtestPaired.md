@@ -38,3 +38,8 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 | `ci_lower` | Lower confidence interval bound. |
 | `ci_upper` | Upper confidence interval bound. |
 | `cohens_d` | Standardized paired mean difference. |
+
+## Variable types and coding
+
+Both variables are numerical.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

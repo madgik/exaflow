@@ -1,5 +1,7 @@
 # Binary logistic regression
 
+> **Storage and coding.** Categorical CDEs are stored as integer codes (binary `0`/`1`, nominal and ordinal from `1`; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach this code as text codes. See [Data Types, Storage and Variable Coding](../../../../documentation/data-types-and-coding.md).
+
 Implementation: [linear_model/logistic_regression.py](../linear_model/logistic_regression.py).
 
 Binary logistic regression estimates a probability from a numeric design matrix and an already binary-encoded outcome.

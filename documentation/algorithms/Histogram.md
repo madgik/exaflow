@@ -48,3 +48,8 @@ variable level.
 For numerical histograms, `bins` contains bin edges and therefore has one more
 entry than `counts`. For categorical histograms, `bins` contains category labels
 and has the same length as `counts`.
+
+## Variable types and coding
+
+The histogram variable is numerical or categorical; categorical bins are the level codes (names from the enumeration labels). Grouping variables are categorical and are keyed by code.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

@@ -1,5 +1,7 @@
 # Categorical Naive Bayes
 
+> **Storage and coding.** Categorical CDEs are stored as integer codes (binary `0`/`1`, nominal and ordinal from `1`; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach this code as text codes. See [Data Types, Storage and Variable Coding](../../../../documentation/data-types-and-coding.md).
+
 Implementation: [naive_bayes/naive_bayes_categorical.py](../naive_bayes/naive_bayes_categorical.py).
 
 Categorical Naive Bayes classifies observations with nominal features by

@@ -172,3 +172,8 @@ Compatibility: this intentionally replaces zero-based identifiers and scalar
 there is no schema-version field, migration, or legacy payload support. Update
 clients and service together; rollback requires restoring both the old service
 and its matching consumers/model payloads.
+
+## Variable types and coding
+
+Only numerical variables are accepted.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

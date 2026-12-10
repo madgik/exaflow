@@ -1,5 +1,7 @@
 # Independent-samples t-test
 
+> **Storage and coding.** Categorical CDEs are stored as integer codes (binary `0`/`1`, nominal and ordinal from `1`; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach this code as text codes. See [Data Types, Storage and Variable Coding](../../../../documentation/data-types-and-coding.md).
+
 Implementation: [statistics/ttest_independent.py](../statistics/ttest_independent.py).
 
 The independent t-test compares the mean of a numerical variable between two

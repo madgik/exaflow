@@ -31,3 +31,8 @@ A successful response contains `comparisons`, a list whose entries contain:
 - `smd`: pooled-variance Cohen's d.
 
 When fewer than two eligible groups remain, the analysis fails with an insufficient-data error. `POST /analysis` returns HTTP 461, and RabbitMQ reports `insufficient_data`. Previously, this case returned a successful response with an empty `comparisons` list.
+
+## Variable types and coding
+
+`y` is numerical. `x` is a categorical variable; groups are its level codes, ordered by sorted code, and pairs are reported by code.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.
