@@ -7,15 +7,18 @@ from pydantic import BaseModel
 
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
+from exaflow.algorithms.exareme3.utils.covariate_encoding import (
+    build_covariate_transformer,
+)
+from exaflow.algorithms.exareme3.utils.positive_class import encode_positive_class
+from exaflow.algorithms.exareme3.utils.positive_class import (
+    require_binary_positive_class,
+)
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
-from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.linear_model.cox_regression_classical import (
     ClassicalCoxRegression as FedloomClassicalCoxRegression,
 )
-from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
-    LogisticRegression,
-)
+from exaflow.datatypes import CATEGORICAL_CDE_TYPES
 from exaflow.worker_communication import BadUserInput
 
 
@@ -64,19 +67,21 @@ class ClassicalCoxRegression(Algorithm):
                 "event variable and covariates in x. The 'event_var' setting "
                 "identifies which x variable is used to build the event vector; "
                 "all other selected x variables are modeled as covariates.\n\n"
-                "The event variable is never one-hot encoded. It is converted "
-                "to a single binary event vector where 1 means the selected "
-                "event occurred and 0 means censoring or any other category. "
-                "Variables stored as 0/1 or false/true are detected "
-                "automatically. Use 'positive_class' when the event variable is "
-                "categorical, such as diagnosis category or vital status; that "
-                "level is converted to event=1 and all other observed levels "
-                "are converted to event=0. Because "
+                "The event variable must be declared as binary in the data "
+                "model; nominal and ordinal variables are rejected and never "
+                "collapsed into an event indicator. It is never one-hot "
+                "encoded. 'positive_class' is required and must be one of the "
+                "level codes declared for the event variable; that level "
+                "means the event occurred (event=1) and the other level is "
+                "event=0. Nothing is inferred from the stored values. Because "
                 "'event_var' is selected from a multi-variable x input, the "
                 "current specification schema cannot expose 'positive_class' "
-                "as a dynamic dropdown from the selected event variable.\n\n"
-                "Categorical covariates are one-hot encoded before estimation. "
-                "The result includes coefficients, hazard ratios, Wald "
+                "as a dynamic dropdown, so the level is validated against the "
+                "event variable's declared levels when the analysis runs.\n\n"
+                "Nominal covariates are one-hot encoded with the first sorted "
+                "level as reference; binary covariates become one 0/1 column in "
+                "declared level order and ordinal covariates one integer column "
+                "in declared order. The result includes coefficients, hazard ratios, Wald "
                 "statistics, p-values, 95% confidence intervals, partial "
                 "log-likelihood, and convergence diagnostics.\n\n"
                 "Reference behavior is aligned with standard Cox proportional "
@@ -90,8 +95,7 @@ class ClassicalCoxRegression(Algorithm):
             y=specs.InputDataSpecification(
                 label="Follow-up time",
                 desc="Positive numerical duration until event or censoring.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.InputDataStatType.NUMERICAL],
                 required=True,
                 max_count=1,
             ),
@@ -99,13 +103,8 @@ class ClassicalCoxRegression(Algorithm):
                 label="Event variable and covariates",
                 desc="Select the event variable and one or more covariates.",
                 types=[
-                    specs.InputDataType.REAL,
-                    specs.InputDataType.INT,
-                    specs.InputDataType.TEXT,
-                ],
-                stattypes=[
                     specs.InputDataStatType.NUMERICAL,
-                    specs.InputDataStatType.NOMINAL,
+                    *specs.CATEGORICAL_STATTYPES,
                 ],
                 required=True,
                 min_count=2,
@@ -113,10 +112,14 @@ class ClassicalCoxRegression(Algorithm):
             parameters={
                 "event_var": specs.ParameterSpecification(
                     label="Event variable",
-                    desc="Variable from x used to build the binary event vector.",
+                    desc=(
+                        "Binary variable from x used to build the event "
+                        "vector. Only variables declared as binary are accepted."
+                    ),
                     types=[specs.ParameterType.TEXT],
                     required=True,
                     multiple=False,
+                    variable_types=[specs.InputDataStatType.BINARY],
                     enums=specs.ParameterEnumSpecification(
                         type=specs.ParameterEnumType.INPUT_VAR_NAMES,
                         source=["x"],
@@ -125,11 +128,12 @@ class ClassicalCoxRegression(Algorithm):
                 "positive_class": specs.ParameterSpecification(
                     label="Event of interest",
                     desc=(
-                        "Event level mapped to 1; other observed levels are "
-                        "mapped to 0."
+                        "Level code of the binary event variable mapped to 1; "
+                        "the other level is mapped to 0. It must be one of the "
+                        "levels declared for the event variable."
                     ),
                     types=[specs.ParameterType.TEXT, specs.ParameterType.INT],
-                    required=False,
+                    required=True,
                     multiple=False,
                 ),
             },
@@ -146,6 +150,9 @@ class ClassicalCoxRegression(Algorithm):
             raise BadUserInput(
                 "event_var must refer to one of the selected x variables."
             )
+        require_binary_positive_class(
+            self.metadata, event_var, positive_class, role="event variable"
+        )
 
         covariate_vars = [var for var in self.x if var != event_var]
         if not covariate_vars:
@@ -154,10 +161,14 @@ class ClassicalCoxRegression(Algorithm):
             )
 
         categorical_vars = [
-            var for var in covariate_vars if self.metadata[var]["is_categorical"]
+            var
+            for var in covariate_vars
+            if self.metadata[var]["type"] in CATEGORICAL_CDE_TYPES
         ]
         numerical_vars = [
-            var for var in covariate_vars if not self.metadata[var]["is_categorical"]
+            var
+            for var in covariate_vars
+            if self.metadata[var]["type"] not in CATEGORICAL_CDE_TYPES
         ]
 
         model_stats = self.run_local_udf(
@@ -180,48 +191,6 @@ class ClassicalCoxRegression(Algorithm):
         )
 
 
-def _to_binary_event_array(series, *, positive_class, agg_client) -> np.ndarray:
-    non_null = series.dropna()
-    if non_null.empty:
-        raise BadUserInput("Event indicator contains only missing values.")
-
-    global_levels = list(agg_client.union(non_null.tolist()))
-    if positive_class is not None:
-        coerced = LogisticRegression.coerce_positive_class(
-            series,
-            positive_class,
-        )
-        coerced_global_levels = {
-            LogisticRegression.coerce_positive_class(series, level)
-            for level in global_levels
-        }
-        if coerced not in coerced_global_levels:
-            raise BadUserInput(
-                "positive_class for event_var should match one of the observed "
-                "event variable levels."
-            )
-        return series.eq(coerced).to_numpy(dtype=float, copy=False)
-
-    try:
-        numeric_levels = np.asarray(global_levels, dtype=float)
-    except (TypeError, ValueError):
-        numeric_levels = None
-
-    if (
-        numeric_levels is not None
-        and np.isin(np.unique(numeric_levels), [0.0, 1.0]).all()
-    ):
-        return series.astype(float).to_numpy(copy=False)
-
-    if set(global_levels).issubset({False, True}):
-        return series.astype(float).to_numpy(copy=False)
-
-    raise BadUserInput(
-        "Event variable must be stored as 0/1 or false/true, or positive_class "
-        "must be provided to define which observed level maps to event=1."
-    )
-
-
 @exareme3_udf(with_aggregation_server=True)
 def cox_regression_classical_local_step(
     agg_client,
@@ -231,11 +200,9 @@ def cox_regression_classical_local_step(
     positive_class,
     categorical_vars,
     numerical_vars,
+    metadata,
 ):
-    transformer = ColumnTransformer(
-        [("cat", OneHotEncoder(), categorical_vars)],
-        remainder="passthrough",
-    )
+    transformer = build_covariate_transformer(categorical_vars, metadata)
     transformer.fit(
         agg_client=agg_client,
         data=data,
@@ -252,11 +219,7 @@ def cox_regression_classical_local_step(
         numerical_vars=numerical_vars,
     )
     times = data[time_var].to_numpy(dtype=float, copy=False)
-    events = _to_binary_event_array(
-        data[event_var],
-        positive_class=positive_class,
-        agg_client=agg_client,
-    )
+    events = encode_positive_class(data[event_var], positive_class)
 
     y_survival = np.column_stack([times.astype(float), events.astype(float)])
 

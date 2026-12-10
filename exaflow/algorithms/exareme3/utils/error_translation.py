@@ -64,6 +64,7 @@ _TRANSLATIONS = {
     ),
     FedErrorReason.ENCODED_FEATURES_INVALID: (ValueError, KEEP_MESSAGE),
     FedErrorReason.ENCODER_CATEGORIES_REQUIRED: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.ENCODER_MISSING_COLUMN: (ValueError, KEEP_MESSAGE),
     FedErrorReason.ENCODER_UNKNOWN_CATEGORY: (BadUserInput, KEEP_MESSAGE),
     FedErrorReason.EVENT_TIMES_EMPTY: (ValueError, KEEP_MESSAGE),
     FedErrorReason.EVENT_TIMES_ORDER_INVALID: (ValueError, KEEP_MESSAGE),

@@ -10,7 +10,9 @@ from exaflow.algorithms.exareme3.naive_bayes.naive_bayes_common import (
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.feature_engineering import OrdinalEncoder
+from exaflow.algorithms.fedloom.feature_engineering._ordinal_encoder import (
+    _OrdinalEncoder,
+)
 from exaflow.algorithms.fedloom.model_selection.cross_validation import CrossValidator
 from exaflow.algorithms.fedloom.model_selection.cross_validation import KFoldSplitter
 from exaflow.algorithms.fedloom.model_selection.cross_validation import (
@@ -24,6 +26,7 @@ from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_multicla
 )
 from exaflow.algorithms.fedloom.naive_bayes import CategoricalNB
 from exaflow.algorithms.fedloom.pipeline import Pipeline
+from exaflow.algorithms.fedloom.utils import sort_levels
 
 
 class NaiveBayesCategorical(Algorithm):
@@ -52,16 +55,14 @@ class NaiveBayesCategorical(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Nominal outcome variable.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[*specs.CATEGORICAL_STATTYPES],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Features",
                 desc="Nominal features used for classification.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[*specs.CATEGORICAL_STATTYPES],
                 required=True,
             ),
             parameters={
@@ -85,7 +86,8 @@ class NaiveBayesCategorical(Algorithm):
         x_vars = list(self.x)
         n_splits = self.get_parameter("n_splits")
         categories: Dict[str, List[str]] = {
-            var: sorted(get_enum_codes(self.metadata, var)) for var in x_vars + [y_var]
+            var: sort_levels(get_enum_codes(self.metadata, var))
+            for var in x_vars + [y_var]
         }
 
         metrics = self.run_local_udf(
@@ -148,7 +150,7 @@ def local_step(
         [
             (
                 "features",
-                OrdinalEncoder(
+                _OrdinalEncoder(
                     categories=categories,
                     handle_unknown="error",
                 ),

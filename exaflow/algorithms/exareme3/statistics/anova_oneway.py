@@ -13,12 +13,12 @@ from exaflow.algorithms.fedloom.statistics.anova_oneway import (
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
+from exaflow.algorithms.specifications import CATEGORICAL_STATTYPES
 from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import AlgorithmType
 from exaflow.algorithms.specifications import ComponentType
 from exaflow.algorithms.specifications import InputDataSpecification
 from exaflow.algorithms.specifications import InputDataStatType
-from exaflow.algorithms.specifications import InputDataType
 
 
 class AnovaResult(BaseModel):
@@ -54,16 +54,14 @@ class AnovaOneWay(Algorithm):
             y=InputDataSpecification(
                 label="Outcome",
                 desc="Numerical outcome variable.",
-                types=[InputDataType.REAL, InputDataType.INT],
-                stattypes=[InputDataStatType.NUMERICAL],
+                types=[InputDataStatType.NUMERICAL],
                 required=True,
                 max_count=1,
             ),
             x=InputDataSpecification(
                 label="Grouping variable",
                 desc="Categorical variable defining the groups.",
-                types=[InputDataType.TEXT],
-                stattypes=[InputDataStatType.NOMINAL],
+                types=[*CATEGORICAL_STATTYPES],
                 required=True,
                 max_count=1,
             ),

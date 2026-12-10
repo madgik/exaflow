@@ -14,6 +14,7 @@ from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.column_names import DATASET_COL
 from exaflow.column_names import SUBJECT_ID_COL
 from exaflow.column_names import VISIT_ID_COL
+from exaflow.datatypes import CATEGORICAL_CDE_TYPES
 from exaflow.worker_communication import BadUserInput
 
 
@@ -220,12 +221,19 @@ class LongitudinalTransformer(PreprocessingStep):
 
         left = data[data[VISIT_ID_COL] == self._visit1]
         right = data[data[VISIT_ID_COL] == self._visit2]
-        merged = left.merge(
-            right,
-            on=key_cols,
-            suffixes=(VISIT1_VALUE_SUFFIX, VISIT2_VALUE_SUFFIX),
-            how="inner",
-        )
+        try:
+            merged = left.merge(
+                right,
+                on=key_cols,
+                suffixes=(VISIT1_VALUE_SUFFIX, VISIT2_VALUE_SUFFIX),
+                how="inner",
+                validate="one_to_one",
+            )
+        except pd.errors.MergeError as exc:
+            raise BadUserInput(
+                "Longitudinal data must contain at most one row per subject and visit "
+                "within each dataset."
+            ) from exc
         result = merged[key_cols].copy(deep=False)
 
         strategy_dispatch = {
@@ -250,9 +258,10 @@ class LongitudinalTransformer(PreprocessingStep):
         self, *, strategies: Dict[str, str], metadata: Dict[str, dict]
     ) -> None:
         for name, strategy in strategies.items():
-            if strategy == LongitudinalStrategy.DIFF.value and metadata.get(
-                name, {}
-            ).get("is_categorical"):
+            if (
+                strategy == LongitudinalStrategy.DIFF.value
+                and metadata.get(name, {}).get("type") in CATEGORICAL_CDE_TYPES
+            ):
                 raise BadUserInput(
                     f"Cannot take the difference for the nominal variable '{name}'."
                 )
