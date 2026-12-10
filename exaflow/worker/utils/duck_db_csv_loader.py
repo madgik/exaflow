@@ -11,6 +11,8 @@ from typing import NamedTuple
 import duckdb
 
 from exaflow.column_names import DATASET_COL
+from exaflow.datatypes import CDEType
+from exaflow.datatypes import is_integer_coded
 from exaflow.worker import config as worker_config
 from exaflow.worker.utils.logger import init_logger
 
@@ -71,30 +73,45 @@ def _collect_all_variables(metadata: dict) -> list[dict]:
     return _walk(metadata)
 
 
-_SQL_TYPE_TO_DUCKDB = {
-    "text": "VARCHAR",
-    "int": "INTEGER",
-    "real": "DOUBLE",
-}
-
-
 def _build_column_types(metadata: dict) -> dict[str, str]:
     """Map each variable code to its DuckDB column type.
 
-    Categorical variables are always stored as VARCHAR regardless of their
-    declared ``sql_type`` so that nominal codes are never silently cast to
-    integers or floats by DuckDB's type inference.
+    continuous is DOUBLE and discrete is INTEGER (subject identifiers are
+    discrete whole numbers). Every categorical variable (nominal, ordinal,
+    binary, the dataset CDE and visitid included) is stored as INTEGER codes,
+    the readable name living in the enumeration label. A categorical variable
+    without enumerations, or whose enumeration codes are not integers, is
+    rejected: there is no text fallback.
     """
+    valid_types = [member.value for member in CDEType]
     column_types: dict[str, str] = {}
     for var in _collect_all_variables(metadata):
         code = var.get("code")
         if not code:
             continue
-        if var.get("isCategorical"):
-            column_types[code] = "VARCHAR"
+        cde_type = var.get("type")
+        if cde_type not in valid_types:
+            raise ValueError(
+                f"The CDE '{code}' has invalid type '{cde_type}'; "
+                f"valid types are: {valid_types}."
+            )
+        if cde_type == CDEType.CONTINUOUS:
+            column_type = "DOUBLE"
+        elif cde_type == CDEType.DISCRETE:
+            column_type = "INTEGER"
+        elif is_integer_coded(cde_type, var.get("enumerations")):
+            if cde_type == CDEType.BINARY and sorted(
+                map(str, _reformat_metadata(var)["enumerations"])
+            ) != ["0", "1"]:
+                raise ValueError(f"Binary CDE '{code}' must declare codes 0 and 1.")
+            column_type = "INTEGER"
         else:
-            sql_type = var.get("sql_type", "text")
-            column_types[code] = _SQL_TYPE_TO_DUCKDB.get(sql_type, "VARCHAR")
+            raise ValueError(
+                f"The categorical CDE '{code}' of type '{cde_type}' must declare "
+                "enumerations with integer codes; categorical CDEs are stored "
+                "as integer codes and there is no text fallback."
+            )
+        column_types[code] = column_type
     return column_types
 
 
@@ -116,6 +133,25 @@ def _load_variables_metadata(
         )
 
 
+def _dataset_sort_key(dataset_code: str):
+    return (
+        (0, int(dataset_code), "") if dataset_code.isdigit() else (1, 0, dataset_code)
+    )
+
+
+def _dataset_labels(metadata: dict) -> dict[str, str]:
+    """Dataset code -> readable name, from the dataset CDE enumerations."""
+    for variable in _collect_all_variables(metadata):
+        if variable.get("code") == DATASET_COL:
+            enumerations = variable.get("enumerations") or []
+            if isinstance(enumerations, dict):
+                return {str(code): label for code, label in enumerations.items()}
+            return {
+                str(enum.get("code")): enum.get("label", "") for enum in enumerations
+            }
+    return {}
+
+
 def _build_dataset_properties(csv_columns: list[str], cde_codes: set[str]) -> dict:
     """CSV header columns that are CDEs, in header order."""
     variables = [column for column in csv_columns if column in cde_codes]
@@ -124,7 +160,6 @@ def _build_dataset_properties(csv_columns: list[str], cde_codes: set[str]) -> di
 
 def _reformat_metadata(metadata: dict) -> dict:
     new_key_assign = {
-        "isCategorical": "is_categorical",
         "minValue": "min",
         "maxValue": "max",
     }
@@ -170,7 +205,12 @@ def _create_primary_data_table(
     if not csv_paths:
         raise ValueError("No CSV files provided to create the primary data table.")
 
-    column_types = _build_column_types(metadata) if metadata else None
+    column_types = _build_column_types(metadata) if metadata else {}
+    binary_columns = {
+        var["code"]
+        for var in _collect_all_variables(metadata or {})
+        if var.get("code") and var.get("type") == CDEType.BINARY
+    }
 
     table_name = f"{table_prefix}__primary_data"
     conn.execute(f"DROP TABLE IF EXISTS {_quote_identifier(table_name)}")
@@ -197,7 +237,7 @@ def _create_primary_data_table(
 
     select_statements = []
     params: list[str] = []
-    for csv_path in csv_paths:
+    for source_idx, csv_path in enumerate(csv_paths):
         csv_columns = column_map[csv_path]
 
         # Build a per-CSV types= clause.  DuckDB's types= parameter only
@@ -209,21 +249,34 @@ def _create_primary_data_table(
             for col in csv_columns:
                 if col in column_types:
                     escaped = col.replace("'", "''")
-                    type_entries.append(f"'{escaped}': '{column_types[col]}'")
+                    csv_type = "VARCHAR" if col in binary_columns else column_types[col]
+                    type_entries.append(f"'{escaped}': '{csv_type}'")
             if type_entries:
                 types_clause = ", types={" + ", ".join(type_entries) + "}"
 
         select_fields = []
         for column in combined_columns:
-            quoted_column = column.replace('"', '""')
-            if column in csv_columns:
-                select_fields.append(f'"{quoted_column}"')
-            else:
+            quoted_column = _quote_identifier(column)
+            if column not in csv_columns:
                 # Use a typed NULL so the column has the correct DuckDB type.
-                col_type = (column_types or {}).get(column, "VARCHAR")
-                select_fields.append(f'CAST(NULL AS {col_type}) AS "{quoted_column}"')
+                col_type = column_types.get(column, "VARCHAR")
+                select_fields.append(f"CAST(NULL AS {col_type}) AS {quoted_column}")
+            elif column in binary_columns:
+                # Reading as INTEGER directly would round fractional values.
+                integer_value = f"TRY_CAST({quoted_column} AS INTEGER)"
+                select_fields.append(
+                    f"CASE WHEN {quoted_column} IS NULL THEN NULL "
+                    f"WHEN regexp_full_match({quoted_column}, '-?[0-9]+') "
+                    f"AND {integer_value} IN (0, 1) THEN {integer_value} "
+                    f"ELSE error(?) END AS {quoted_column}"
+                )
+                params.append(
+                    f"Binary column '{column}' must contain only codes 0 and 1."
+                )
+            else:
+                select_fields.append(quoted_column)
 
-        select_fields.append(f'{len(params)} AS "{_SOURCE_CSV_COL}"')
+        select_fields.append(f'{source_idx} AS "{_SOURCE_CSV_COL}"')
         select_statements.append(
             "SELECT "
             + ", ".join(select_fields)
@@ -365,6 +418,7 @@ def load_all_csvs_from_data_folder(request_id: str) -> str:
     models = _preflight_data_models(folder_path)
     conn = duckdb.connect(str(db_path), read_only=False)
     try:
+        conn.begin()
         _reset_metadata_tables(conn)
         data_model_id = 0
         dataset_id = 0
@@ -392,8 +446,15 @@ def load_all_csvs_from_data_folder(request_id: str) -> str:
                 ],
             )
 
-            assigned_datasets = sorted(dataset_csv_map.keys())
+            assigned_datasets = sorted(dataset_csv_map.keys(), key=_dataset_sort_key)
             cde_codes = set(_build_column_types(metadata))
+            dataset_labels = _dataset_labels(metadata)
+            # Datasets are identified by label across the federation.
+            if len(set(dataset_labels.values())) != len(dataset_labels):
+                raise ValueError(
+                    f"Data model '{code}:{version}' declares the same dataset "
+                    "label for more than one dataset code."
+                )
 
             for dataset_code in assigned_datasets:
                 dataset_id += 1
@@ -414,12 +475,13 @@ def load_all_csvs_from_data_folder(request_id: str) -> str:
                         dataset_id,
                         data_model_id,
                         dataset_code,
-                        dataset_code,
+                        dataset_labels.get(dataset_code, dataset_code),
                         "ENABLED",
                         str(dataset_csv_path),
                         json.dumps(dataset_properties),
                     ],
                 )
+        conn.commit()
     finally:
         conn.close()
 
