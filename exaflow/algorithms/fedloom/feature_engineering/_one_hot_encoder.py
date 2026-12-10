@@ -7,13 +7,14 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 
+from exaflow.algorithms.fedloom.utils import sort_levels
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
 from exaflow.algorithms.fedloom.utils.interfaces import Transformer
 from exaflow.algorithms.fedloom.validation import as_numeric_array
 from exaflow.algorithms.fedloom.validation import check_dataframe
 
 
-class OneHotEncoder(Transformer):
+class _OneHotEncoder(Transformer):
     """Federated one-hot encoder without intercept support."""
 
     def __init__(self) -> None:
@@ -37,7 +38,7 @@ class OneHotEncoder(Transformer):
         for var in categorical_vars:
             levels = local_levels.get(var, [])
             global_levels = agg_client.union([lvl for lvl in levels if lvl is not None])
-            merged[var] = sorted(global_levels)
+            merged[var] = sort_levels(global_levels)
 
         self.dummy_categories = {var: levels[1:] for var, levels in merged.items()}
 

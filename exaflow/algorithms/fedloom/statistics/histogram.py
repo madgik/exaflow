@@ -311,9 +311,7 @@ class GroupedHistogram:
     ) -> HistogramResult:
         check_dataframe(data, [y_var] + list(x_vars))
         y_meta = metadata.get(y_var, {})
-        is_categorical = y_meta.get("is_categorical", False)
-
-        if is_categorical:
+        if y_meta.get("type") in ("nominal", "ordinal", "binary"):
             return self._categorical_histogram(
                 data=data,
                 y_var=y_var,
@@ -408,7 +406,7 @@ class GroupedHistogram:
         values = data[y_var].to_numpy(dtype=float, copy=False)
         bins = max(1, int(round(bins)))
 
-        is_integer = is_integer or metadata.get(y_var, {}).get("sql_type") == "int"
+        is_integer = is_integer or metadata.get(y_var, {}).get("type") == "discrete"
 
         check_choice(histogram_type, ("wilkinson", "simple"), name="histogram_type")
         if histogram_type == "wilkinson":

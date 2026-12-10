@@ -105,10 +105,14 @@ class FedErrorReason(Enum):
         "Encoded features must be a rectangular array.",
     )
     ENCODER_CATEGORIES_REQUIRED = error_reason(
-        "OrdinalEncoder requires categories to be provided via the constructor.",
+        "_OrdinalEncoder requires categories to be provided via the constructor.",
+    )
+    ENCODER_MISSING_COLUMN = error_reason(
+        "Missing column '{var}' in input data.",
     )
     ENCODER_UNKNOWN_CATEGORY = error_reason(
-        "Unknown categories encountered in column '{var}'.",
+        "Unknown categories encountered in column '{var}': missing "
+        "values or levels that are not declared.",
     )
     EVENT_TIMES_EMPTY = error_reason(
         "event_times must contain at least one failure time.",
