@@ -22,6 +22,9 @@ uv run python -m grpc_tools.protoc \
   exaflow/protos/worker/worker.proto
 ```
 
+Stage the regenerated files with the schema changes so the commit hooks apply
+the repository's import ordering and formatting.
+
 ## Execution context compatibility
 
 Aggregation RPCs carry `request_id` for logical request tracing and a required

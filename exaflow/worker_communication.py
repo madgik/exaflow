@@ -14,6 +14,8 @@ from pydantic import field_validator
 from exaflow import DType
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.column_names import DATASET_COL
+from exaflow.datatypes import CATEGORICAL_CDE_TYPES
+from exaflow.datatypes import CDEType
 
 
 class RequestIDNotFound(Exception):
@@ -136,22 +138,38 @@ class DatasetsInfoPerDataModel(ImmutableBaseModel):
 
 
 class CommonDataElement(ImmutableBaseModel):
+    model_config = ConfigDict(frozen=True, use_enum_values=True)
+
     code: str
     label: str
-    sql_type: str
-    is_categorical: bool
+    type: CDEType
     enumerations: Optional[Dict[str, str]] = None
     min: Optional[float] = None
     max: Optional[float] = None
+
+    @property
+    def is_categorical(self) -> bool:
+        return self.type in CATEGORICAL_CDE_TYPES
+
+    def _enumerations_equal(self, other: "CommonDataElement") -> bool:
+        if self.enumerations == other.enumerations:
+            if not self.is_categorical or self.enumerations is None:
+                return True
+            # Dict equality ignores key order, but the declared order defines
+            # ordinal ranks and binary 0/1 coding, so only those levels must
+            # be declared in the same order on every worker.
+            if self.type in (CDEType.ORDINAL, CDEType.BINARY):
+                return list(self.enumerations) == list(other.enumerations)
+            return True
+        return False
 
     def __eq__(self, other):
         return (
             isinstance(other, CommonDataElement)
             and self.code == other.code
             and self.label == other.label
-            and self.sql_type == other.sql_type
-            and self.is_categorical == other.is_categorical
-            and self.enumerations == other.enumerations
+            and self.type == other.type
+            and self._enumerations_equal(other)
             and self.max == other.max
             and self.min == other.min
         )
@@ -165,7 +183,8 @@ class CommonDataElements(BaseModel):
         """
         We are overriding the equals function to check that the two cdes have identical fields except one edge case.
         The edge case is that the two comparing cdes can only contain a difference in the field of enumerations in
-        the cde with code 'dataset' and still be considered compatible.
+        the cde with code 'dataset' and still be considered compatible. A label that
+        appears under different codes on the two workers is not compatible.
         """
         if set(self.values.keys()) != set(other.values.keys()):
             return False
@@ -184,12 +203,24 @@ class CommonDataElements(BaseModel):
 
         if (
             cde1.label != cde2.label
-            or cde1.sql_type != cde2.sql_type
-            or cde1.is_categorical != cde2.is_categorical
+            or cde1.type != cde2.type
             or cde1.max != cde2.max
             or cde1.min != cde2.min
         ):
             return False
+
+        enumerations1 = cde1.enumerations or {}
+        enumerations2 = cde2.enumerations or {}
+        for code in enumerations1.keys() & enumerations2.keys():
+            if enumerations1[code] != enumerations2[code]:
+                return False
+
+        # The same label under two codes makes one worker return no rows.
+        label_codes = {label: code for code, label in enumerations1.items()}
+        for code, label in enumerations2.items():
+            other_code = label_codes.get(label)
+            if other_code is not None and other_code != code:
+                return False
 
         return True
 
