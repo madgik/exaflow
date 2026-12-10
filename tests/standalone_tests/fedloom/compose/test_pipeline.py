@@ -2,7 +2,9 @@ import numpy as np
 import pandas as pd
 
 from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
-from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
+from exaflow.algorithms.fedloom.feature_engineering._one_hot_encoder import (
+    _OneHotEncoder,
+)
 from exaflow.algorithms.fedloom.linear_model.ols import OLS
 from exaflow.algorithms.fedloom.pipeline import Pipeline
 from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
@@ -18,7 +20,7 @@ def test_pipeline_fit_transform_and_estimator():
 
     agg_client = DummyAggClient()
     column_transformer = ColumnTransformer(
-        [("cat", OneHotEncoder(), ["sex"])],
+        [("cat", _OneHotEncoder(), ["sex"])],
         remainder="passthrough",
     )
     pipeline = Pipeline(
@@ -55,7 +57,7 @@ def test_pipeline_transformers_only():
 
     agg_client = DummyAggClient()
     column_transformer = ColumnTransformer(
-        [("cat", OneHotEncoder(), ["sex"])],
+        [("cat", _OneHotEncoder(), ["sex"])],
         remainder="passthrough",
     )
     pipeline = Pipeline([("features", column_transformer)])

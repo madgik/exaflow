@@ -54,7 +54,8 @@ def strategy(monkeypatch):
     strategy._worker_tasks_handlers = []
     strategy._controller = types.SimpleNamespace(
         worker_landscape_aggregator=types.SimpleNamespace(
-            get_metadata=lambda data_model, variable_names: {}
+            get_metadata=lambda data_model, variable_names: {},
+            get_dataset_codes=lambda data_model, labels: list(labels),
         )
     )
     return strategy

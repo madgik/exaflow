@@ -66,8 +66,7 @@ def _build_dataset_cde(
     return CommonDataElement(
         code="dataset",
         label="Dataset",
-        sql_type="text",
-        is_categorical=True,
+        type="nominal",
         enumerations=enumerations,
         min=min_value,
         max=max_value,
@@ -160,15 +159,13 @@ def mocked_data_models_cdes():
                     "dataset": CommonDataElement(
                         code="dataset",
                         label="Dataset",
-                        sql_type="text",
-                        is_categorical=True,
+                        type="nominal",
                         enumerations=dementia_enums,
                     ),
                     "alzheimerbroadcategory": CommonDataElement(
                         code="alzheimerbroadcategory",
                         label="Alzheimer Broad Category",
-                        sql_type="text",
-                        is_categorical=True,
+                        type="nominal",
                         enumerations={
                             "AD": "Alzheimer’s disease",
                             "CN": "Cognitively Normal",
@@ -179,8 +176,7 @@ def mocked_data_models_cdes():
                     "minimentalstate": CommonDataElement(
                         code="minimentalstate",
                         label="MMSE Total scores",
-                        sql_type="int",
-                        is_categorical=False,
+                        type="discrete",
                         min=0,
                         max=30,
                     ),
@@ -191,15 +187,13 @@ def mocked_data_models_cdes():
                     "dataset": CommonDataElement(
                         code="dataset",
                         label="Dataset",
-                        sql_type="text",
-                        is_categorical=True,
+                        type="nominal",
                         enumerations=tbi_enums,
                     ),
                     "gender_type": CommonDataElement(
                         code="gender_type",
                         label="Gender",
-                        sql_type="text",
-                        is_categorical=True,
+                        type="nominal",
                         enumerations={
                             "M": "Male",
                             "F": "Female",
@@ -427,16 +421,16 @@ def get_parametrization_cases():
         datasets_locations=DatasetsLocations(
             datasets_locations={
                 "data_model:1": {
-                    "dataset1": "localworker1",
-                    "dataset2": "localworker1",
-                    "dataset3": "localworker2",
-                    "dataset4": "localworker2",
-                    "dataset5": "localworker3",
-                    "dataset6": "localworker3",
+                    "DATASET1": "localworker1",
+                    "DATASET2": "localworker1",
+                    "DATASET3": "localworker2",
+                    "DATASET4": "localworker2",
+                    "DATASET5": "localworker3",
+                    "DATASET6": "localworker3",
                 },
                 "data_model:2": {
-                    "dataset1": "localworker1",
-                    "dataset2": "localworker3",
+                    "DATASET1": "localworker1",
+                    "DATASET2": "localworker3",
                 },
             }
         ),
@@ -529,14 +523,14 @@ def get_parametrization_cases():
         datasets_locations=DatasetsLocations(
             datasets_locations={
                 "data_model:1": {
-                    "dataset3": "localworker2",
-                    "dataset4": "localworker2",
-                    "dataset5": "localworker3",
-                    "dataset6": "localworker3",
+                    "DATASET3": "localworker2",
+                    "DATASET4": "localworker2",
+                    "DATASET5": "localworker3",
+                    "DATASET6": "localworker3",
                 },
                 "data_model:2": {
-                    "dataset1": "localworker1",
-                    "dataset2": "localworker3",
+                    "DATASET1": "localworker1",
+                    "DATASET2": "localworker3",
                 },
             }
         ),
@@ -552,8 +546,7 @@ def get_parametrization_cases():
                             "age": CommonDataElement(
                                 code="age",
                                 label="Age",
-                                sql_type="int",
-                                is_categorical=False,
+                                type="discrete",
                                 min=0,
                                 max=130,
                             )
@@ -570,8 +563,7 @@ def get_parametrization_cases():
                             "age": CommonDataElement(
                                 code="age",
                                 label="Age",
-                                sql_type="int",
-                                is_categorical=False,
+                                type="discrete",
                                 min=1,
                                 max=130,
                             )
@@ -605,8 +597,8 @@ def get_parametrization_cases():
         datasets_locations=DatasetsLocations(
             datasets_locations={
                 "data_model:2": {
-                    "dataset1": "localworker1",
-                    "dataset2": "localworker3",
+                    "DATASET1": "localworker1",
+                    "DATASET2": "localworker3",
                 }
             }
         ),
@@ -654,7 +646,7 @@ def get_parametrization_cases():
         datasets_locations=DatasetsLocations(
             datasets_locations={
                 "data_model:2": {
-                    "dataset2": "localworker3",
+                    "DATASET2": "localworker3",
                 }
             }
         ),
@@ -735,12 +727,12 @@ def get_parametrization_cases():
         datasets_locations=DatasetsLocations(
             datasets_locations={
                 "data_model:1": {
-                    "dataset1": "localworker1",
-                    "dataset2": "localworker1",
-                    "dataset3": "localworker2",
-                    "dataset4": "localworker2",
-                    "dataset5": "localworker3",
-                    "dataset6": "localworker3",
+                    "DATASET1": "localworker1",
+                    "DATASET2": "localworker1",
+                    "DATASET3": "localworker2",
+                    "DATASET4": "localworker2",
+                    "DATASET5": "localworker3",
+                    "DATASET6": "localworker3",
                 }
             }
         ),
@@ -877,14 +869,12 @@ def test_crunch_data_model_registry_data_includes_datasets_variables(
                                 "var1": CommonDataElement(
                                     code="var1",
                                     label="Variable 1",
-                                    sql_type="text",
-                                    is_categorical=False,
+                                    type="nominal",
                                 ),
                                 "var2": CommonDataElement(
                                     code="var2",
                                     label="Variable 2",
-                                    sql_type="text",
-                                    is_categorical=False,
+                                    type="nominal",
                                 ),
                             }
                         ),
@@ -898,7 +888,7 @@ def test_crunch_data_model_registry_data_includes_datasets_variables(
         metadata, worker_landscape_aggregator._logger
     )
     assert dmr.datasets_variables.datasets_variables == {
-        "data_model:1": {"dataset1": ["var1", "var2"]}
+        "data_model:1": {"DATASET1": ["var1", "var2"]}
     }
 
 
@@ -931,8 +921,7 @@ def test_crunch_data_model_registry_data_omits_datasets_without_variables(
                                 "var1": CommonDataElement(
                                     code="var1",
                                     label="Variable 1",
-                                    sql_type="text",
-                                    is_categorical=False,
+                                    type="nominal",
                                 ),
                             }
                         ),
@@ -955,7 +944,7 @@ def test_crunch_data_model_registry_data_omits_datasets_without_variables(
         metadata, worker_landscape_aggregator._logger
     )
     assert dmr.datasets_variables.datasets_variables == {
-        "data_model:1": {"known": ["var1"]},
+        "data_model:1": {"KNOWN": ["var1"]},
         "data_model:2": {},
     }
 
@@ -1278,7 +1267,7 @@ def test_metadata_is_fetched_once_per_worker_on_each_refresh(metadata_refresh):
             address: refresh_count for address in outcomes
         }
         assert aggregator.get_all_available_datasets_per_data_model() == {
-            "dm:1": ["worker-1", "worker-2"]
+            "dm:1": ["WORKER-1", "WORKER-2"]
         }
 
 
@@ -1300,7 +1289,7 @@ def test_metadata_recovers_on_next_refresh(metadata_refresh, first_outcome):
 
     assert all(len(values) == 1 for values in calls.values())
     assert aggregator.get_all_available_datasets_per_data_model() == {
-        "dm:1": ["worker-2"]
+        "dm:1": ["WORKER-2"]
     }
 
     outcomes[address] = available
@@ -1308,5 +1297,181 @@ def test_metadata_recovers_on_next_refresh(metadata_refresh, first_outcome):
 
     assert all(len(values) == 2 for values in calls.values())
     assert aggregator.get_all_available_datasets_per_data_model() == {
-        "dm:1": ["worker-1", "worker-2"]
+        "dm:1": ["WORKER-1", "WORKER-2"]
+    }
+
+
+def test_get_dataset_codes_translates_labels_to_stored_codes():
+    wla = WorkerLandscapeAggregator.__new__(WorkerLandscapeAggregator)
+    wla.get_cdes = lambda data_model: {
+        "dataset": _build_dataset_cde({"1": "PPMI", "12": "EDSD"})
+    }
+
+    assert wla.get_dataset_codes("data_model:1", ["EDSD", "PPMI"]) == ["12", "1"]
+
+
+def _build_single_dataset_metadata(code: str, label: str) -> DataModelMetadata:
+    return DataModelMetadata(
+        dataset_infos=[DatasetInfo(code=code, label=label)],
+        cdes=CommonDataElements(values={"dataset": _build_dataset_cde({code: label})}),
+        attributes=DataModelAttributes(tags=[], properties={}),
+    )
+
+
+def test_crunch_data_model_registry_drops_conflicting_dataset_codes_across_workers(
+    worker_landscape_aggregator,
+):
+    # Worker 2 and worker 3 map the same dataset code "2" to different labels.
+    # The pairwise cdes comparison only checks every worker against the first
+    # worker seen for a data model, so this collision is never compared and the
+    # aggregated catalog would silently drop worker 3's mapping while its
+    # location keeps routing to worker 3.
+    metadata = DataModelsMetadataPerWorker(
+        data_models_metadata_per_worker={
+            "localworker1": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("1", "A")
+                }
+            ),
+            "localworker2": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("2", "B")
+                }
+            ),
+            "localworker3": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("2", "C")
+                }
+            ),
+        }
+    )
+
+    dmr = _crunch_data_model_registry_data(
+        metadata, worker_landscape_aggregator._logger
+    )
+
+    assert "data_model:1" not in dmr.data_models_cdes.data_models_cdes
+    assert "data_model:1" not in dmr.datasets_locations.datasets_locations
+
+
+def test_crunch_data_model_registry_drops_dataset_label_reused_under_two_codes(
+    worker_landscape_aggregator,
+):
+    # Worker 2 and worker 3 map the same dataset label "A" to different codes.
+    # The reference worker (worker 1) does not carry the label at all, so the
+    # pairwise comparison never sees the collision either.
+    metadata = DataModelsMetadataPerWorker(
+        data_models_metadata_per_worker={
+            "localworker1": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("1", "B")
+                }
+            ),
+            "localworker2": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("2", "A")
+                }
+            ),
+            "localworker3": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("3", "A")
+                }
+            ),
+        }
+    )
+
+    dmr = _crunch_data_model_registry_data(
+        metadata, worker_landscape_aggregator._logger
+    )
+
+    assert "data_model:1" not in dmr.data_models_cdes.data_models_cdes
+    assert "data_model:1" not in dmr.datasets_locations.datasets_locations
+
+
+def test_crunch_data_model_registry_keeps_disjoint_dataset_mappings(
+    worker_landscape_aggregator,
+):
+    # Standard federated topology: every worker hosts distinct codes and
+    # labels, so the data model must survive aggregation untouched.
+    metadata = DataModelsMetadataPerWorker(
+        data_models_metadata_per_worker={
+            "localworker1": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("1", "A")
+                }
+            ),
+            "localworker2": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("2", "B")
+                }
+            ),
+            "localworker3": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("3", "C")
+                }
+            ),
+        }
+    )
+
+    dmr = _crunch_data_model_registry_data(
+        metadata, worker_landscape_aggregator._logger
+    )
+
+    dataset_cde = dmr.data_models_cdes.data_models_cdes["data_model:1"].values[
+        "dataset"
+    ]
+    assert dataset_cde.enumerations == {"1": "A", "2": "B", "3": "C"}
+    assert dmr.datasets_locations.datasets_locations["data_model:1"] == {
+        "A": "localworker1",
+        "B": "localworker2",
+        "C": "localworker3",
+    }
+
+
+def test_crunch_data_model_registry_ignores_dataset_mappings_of_partial_workers(
+    worker_landscape_aggregator,
+):
+    # A worker whose cdes or attributes metadata is missing is excluded from the
+    # pairwise comparison and from the aggregation, so its dataset_infos must not
+    # count as conflicts either; the healthy worker's mapping stays routable.
+    metadata = DataModelsMetadataPerWorker(
+        data_models_metadata_per_worker={
+            "localworker1": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": _build_single_dataset_metadata("1", "A")
+                }
+            ),
+            "localworker2": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": DataModelMetadata(
+                        dataset_infos=[DatasetInfo(code="1", label="B")],
+                        cdes=None,
+                        attributes=DataModelAttributes(tags=[], properties={}),
+                    )
+                }
+            ),
+            "localworker3": DataModelsMetadata(
+                data_models_metadata={
+                    "data_model:1": DataModelMetadata(
+                        dataset_infos=[DatasetInfo(code="1", label="C")],
+                        cdes=CommonDataElements(
+                            values={"dataset": _build_dataset_cde({"1": "C"})}
+                        ),
+                        attributes=None,
+                    )
+                }
+            ),
+        }
+    )
+
+    dmr = _crunch_data_model_registry_data(
+        metadata, worker_landscape_aggregator._logger
+    )
+
+    dataset_cde = dmr.data_models_cdes.data_models_cdes["data_model:1"].values[
+        "dataset"
+    ]
+    assert dataset_cde.enumerations == {"1": "A"}
+    assert dmr.datasets_locations.datasets_locations["data_model:1"] == {
+        "A": "localworker1"
     }

@@ -8,9 +8,11 @@ from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransfor
 from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
 from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
-from exaflow.algorithms.fedloom.feature_engineering.one_hot_encoder import OneHotEncoder
-from exaflow.algorithms.fedloom.feature_engineering.ordinal_encoder import (
-    OrdinalEncoder,
+from exaflow.algorithms.fedloom.feature_engineering._one_hot_encoder import (
+    _OneHotEncoder,
+)
+from exaflow.algorithms.fedloom.feature_engineering._ordinal_encoder import (
+    _OrdinalEncoder,
 )
 from exaflow.algorithms.fedloom.model_selection.cross_validation.cross_validator import (
     CrossValidator,
@@ -32,7 +34,7 @@ from exaflow.algorithms.fedloom.outliers.outlier_report import WinsorizationHelp
 from exaflow.algorithms.fedloom.pipeline import Pipeline
 
 
-@pytest.mark.parametrize("encoder", [OneHotEncoder, OrdinalEncoder, Passthrough])
+@pytest.mark.parametrize("encoder", [_OneHotEncoder, _OrdinalEncoder, Passthrough])
 def test_transformers_report_invalid_frame_types(encoder):
     with pytest.raises(FedError, match="DataFrame"):
         encoder().transform(None, categorical_vars=[], numerical_vars=[])
@@ -40,13 +42,13 @@ def test_transformers_report_invalid_frame_types(encoder):
 
 def test_ordinal_unknown_policy_is_checked_even_for_empty_columns():
     client = Mock()
-    encoder = OrdinalEncoder(categories={"x": ["a"]}, handle_unknown="private-value")
+    encoder = _OrdinalEncoder(categories={"x": ["a"]}, handle_unknown="private-value")
     with pytest.raises(FedError, match="handle_unknown"):
         encoder.fit(agg_client=client, data=pd.DataFrame(), categorical_vars=[])
     assert client.mock_calls == []
 
 
-@pytest.mark.parametrize("transformer", [OneHotEncoder, Passthrough])
+@pytest.mark.parametrize("transformer", [_OneHotEncoder, Passthrough])
 def test_numerical_conversion_errors_do_not_echo_data(transformer):
     with pytest.raises(FedError) as error:
         transformer().transform(
@@ -197,7 +199,7 @@ def test_direct_outlier_rules_are_validated(strategy, tail, fold):
 @pytest.mark.parametrize("categories", [["a", "a"], [None, "a"], None])
 def test_ordinal_category_order_is_checked_without_aggregation(categories):
     client = Mock()
-    encoder = OrdinalEncoder(categories={"x": categories})
+    encoder = _OrdinalEncoder(categories={"x": categories})
     with pytest.raises(FedError, match="Category ordering"):
         encoder.fit(
             agg_client=client, data=pd.DataFrame({"x": ["a"]}), categorical_vars=["x"]

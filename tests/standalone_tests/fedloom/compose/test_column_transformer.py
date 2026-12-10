@@ -4,7 +4,9 @@ import pandas as pd
 from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
 from exaflow.algorithms.fedloom.compose.column_transformer import make_column_selector
 from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
-from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
+from exaflow.algorithms.fedloom.feature_engineering._one_hot_encoder import (
+    _OneHotEncoder,
+)
 
 
 class DummyAggClient:
@@ -25,7 +27,7 @@ def test_column_transformer_feature_names_and_shape():
 
     agg_client = DummyAggClient(values_per_call=[["F", "M", "O"]])
     transformer = ColumnTransformer(
-        [("cat", OneHotEncoder(), ["sex"])],
+        [("cat", _OneHotEncoder(), ["sex"])],
         remainder="passthrough",
     )
     transformer.fit(
@@ -59,7 +61,7 @@ def test_column_transformer_handles_missing_and_prefix():
 
     agg_client = DummyAggClient(values_per_call=[["F", "M"]])
     transformer = ColumnTransformer(
-        [("cat", OneHotEncoder(), ["sex"])],
+        [("cat", _OneHotEncoder(), ["sex"])],
         prefix_feature_names=True,
         remainder="passthrough",
     )
@@ -123,7 +125,7 @@ def test_column_transformer_selector_callable():
     agg_client = DummyAggClient(values_per_call=[["F", "M"]])
     selector = make_column_selector(dtype_include=["category", "object"])
     transformer = ColumnTransformer(
-        [("cat", OneHotEncoder(), selector)],
+        [("cat", _OneHotEncoder(), selector)],
         remainder="passthrough",
     )
     transformer.fit(
