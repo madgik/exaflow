@@ -7,8 +7,8 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.feature_engineering.ordinal_encoder import (
-    OrdinalEncoder,
+from exaflow.algorithms.fedloom.feature_engineering._ordinal_encoder import (
+    _OrdinalEncoder,
 )
 from exaflow.algorithms.fedloom.naive_bayes import CategoricalNB
 from exaflow.worker_communication import BadUserInput
@@ -32,16 +32,14 @@ class CategoricalNBTestingPredict(Algorithm):
             y=specs.InputDataSpecification(
                 label="Variable (dependent)",
                 desc="A unique nominal variable.",
-                types=[specs.InputDataType.TEXT, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[specs.InputDataStatType.NOMINAL],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Covariates (independent)",
                 desc="One or more nominal variables.",
-                types=[specs.InputDataType.TEXT, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[specs.InputDataStatType.NOMINAL],
                 required=True,
             ),
             parameters={},
@@ -92,7 +90,7 @@ def categorical_nb_predict_udf(
 ):
     df = _prepare_dataframe(data, x_vars, y_var)
 
-    encoder = OrdinalEncoder(
+    encoder = _OrdinalEncoder(
         categories=categories,
         handle_unknown="error",
     )
