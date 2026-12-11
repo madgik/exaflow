@@ -20,6 +20,7 @@ def payload(sources, *, steps=None, outputs=None, datasets=None):
         "preprocessing": [
             {
                 "name": "missing_values_handler",
+                "variables": sources,
                 "parameters": {"strategies": {source: "drop" for source in sources}},
             },
             *(steps or []),
@@ -33,12 +34,12 @@ def payload(sources, *, steps=None, outputs=None, datasets=None):
     }
 
 
-def step(sources, names, **parameters):
+def step(variables, new_column_names, **parameters):
     return {
         "name": "maxabs_scaler",
+        "variables": variables,
         "parameters": {
-            "source_variables": sources,
-            "new_column_names": names,
+            "new_column_names": new_column_names,
             **parameters,
         },
     }
@@ -59,9 +60,10 @@ def test_maxabs_scaler_public_specification():
     response.raise_for_status()
     spec = next(item for item in response.json() if item["name"] == "maxabs_scaler")
     assert spec["required_preprocessing"] == ["missing_values_handler"]
-    assert set(spec["parameters"]) == {"source_variables", "new_column_names"}
-    assert spec["parameters"]["source_variables"]["multiple"]
-    assert spec["outputs"]["columns"][0]["column_count_param"] == "source_variables"
+    assert set(spec["parameters"]) == {"new_column_names"}
+    assert spec["variables"]["required"]
+    assert spec["variables"]["min_count"] == 1
+    assert spec["outputs"]["columns"][0]["column_count_from_variables"]
     assert spec["outputs"]["columns"][0]["type"] == "real"
 
 
@@ -105,9 +107,9 @@ def test_maxabs_scaler_preserves_sources_and_exposes_pooled_outputs(datasets, so
     "overrides",
     [
         {"new_column_names": ["lefthippocampus"]},
-        {"source_variables": ["lefthippocampus", "righthippocampus"]},
+        {"variables": ["lefthippocampus", "righthippocampus"]},
         {
-            "source_variables": ["lefthippocampus", "lefthippocampus"],
+            "variables": ["lefthippocampus", "lefthippocampus"],
             "new_column_names": ["a", "b"],
         },
         {"feature_range": [0, 1]},
@@ -115,8 +117,13 @@ def test_maxabs_scaler_preserves_sources_and_exposes_pooled_outputs(datasets, so
 )
 def test_maxabs_scaler_invalid_request_then_valid_request_succeeds(overrides):
     sources = ["lefthippocampus", "righthippocampus"]
-    entry = step([sources[0]], ["maxabs_output"])
-    entry["parameters"].update(overrides)
+    entry = step(
+        **{
+            "variables": [sources[0]],
+            "new_column_names": ["maxabs_output"],
+            **overrides,
+        }
+    )
     response = requests.post(
         analysis_url, json=payload(sources, steps=[entry]), timeout=(5, 60)
     )

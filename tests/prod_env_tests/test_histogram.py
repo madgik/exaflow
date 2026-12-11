@@ -88,6 +88,7 @@ def test_histogram_insufficient_data_after_filters_returns_461():
         "preprocessing": [
             {
                 "name": "missing_values_handler",
+                "variables": ["lefthippocampus"],
                 "parameters": {"strategies": {"lefthippocampus": "drop"}},
             }
         ],

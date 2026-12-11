@@ -14,10 +14,10 @@ def test_asinh_transformer_wrapper_retains_source_without_an_aggregation_client(
     frame = pd.DataFrame({"x": [-math.sinh(1.0), 0.0, math.sinh(1.0)]})
     source = frame["x"].copy()
     step = AsinhTransformerStep(
+        variables=["x"],
         params={
-            "source_variables": ["x"],
             "new_column_names": ["derived"],
-        }
+        },
     )
     result, metadata = step.transform_data_and_metadata(
         data=frame,

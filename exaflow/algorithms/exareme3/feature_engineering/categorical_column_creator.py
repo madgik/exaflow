@@ -20,9 +20,10 @@ class CategoricalColumnCreator(PreprocessingStep):
     def __init__(
         self,
         *,
+        variables: List[str],
         params: Dict[str, object],
     ):
-        super().__init__(params=params)
+        super().__init__(variables=variables, params=params)
         self._code = next(
             iter(resolve_output_metadata(self.get_specification(), self._params, {}))
         )
@@ -50,6 +51,21 @@ class CategoricalColumnCreator(PreprocessingStep):
             ),
             label="Categorical Column Creator",
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Rule variables",
+                desc="Variables used by the category rules.",
+                types=[
+                    specs.InputDataType.INT,
+                    specs.InputDataType.REAL,
+                    specs.InputDataType.TEXT,
+                ],
+                stattypes=[
+                    specs.InputDataStatType.NUMERICAL,
+                    specs.InputDataStatType.NOMINAL,
+                ],
+                required=True,
+                min_count=1,
+            ),
             parameters={
                 "new_column_names": specs.ParameterSpecification(
                     label="New column names",
@@ -103,30 +119,6 @@ class CategoricalColumnCreator(PreprocessingStep):
             type=specs.PreprocessingStepType.EXAREME3_PREPROCESSING_STEP,
             components=[],
         )
-
-    def validate_params(
-        self,
-        *,
-        inputdata: Inputdata,
-        metadata: Dict[str, dict],
-    ) -> None:
-        if self._code in metadata:
-            raise BadUserInput(
-                f"Preprocessing step 'categorical_column_creator' cannot create CDE '{self._code}' because it already exists."
-            )
-        if self._strategy != FILTER_RULES_STRATEGY:
-            raise BadUserInput(
-                f"'strategy' should be '{FILTER_RULES_STRATEGY}'. Value provided: '{self._strategy}'."
-            )
-        if not self._rules:
-            raise BadUserInput("'rules' parameter should not be blank.")
-        invalid_enumerations = [
-            key for key in self._rules.keys() if not isinstance(key, str) or not key
-        ]
-        if invalid_enumerations:
-            raise BadUserInput(
-                f"Rule enumeration values should be non-empty strings: {invalid_enumerations}."
-            )
 
     def transform_variables(
         self,

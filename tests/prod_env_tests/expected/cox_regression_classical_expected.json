@@ -20,6 +20,12 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "lefthippocampus",
+                            "leftamygdala"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",
@@ -70,6 +76,13 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "gender",
+                            "agegroup",
+                            "lefthippocampus"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",
@@ -121,6 +134,12 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "leftamygdala",
+                            "righthippocampus"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",
@@ -171,6 +190,13 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "gender",
+                            "leftamygdala",
+                            "lefthippocampus"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",
@@ -223,6 +249,13 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "agegroup",
+                            "leftamygdala",
+                            "righthippocampus"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",
@@ -275,6 +308,13 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "lefthippocampus",
+                            "leftamygdala",
+                            "rightpcggposteriorcingulategyrus"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",
@@ -327,6 +367,13 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "gender",
+                            "cerebellarvermallobulesviiix",
+                            "leftacgganteriorcingulategyrus"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",
@@ -379,6 +426,13 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "agegroup",
+                            "cerebellarvermallobulesviiix",
+                            "rightpcggposteriorcingulategyrus"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",
@@ -431,6 +485,13 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "leftamygdala",
+                            "leftacgganteriorcingulategyrus",
+                            "lefthippocampus"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",
@@ -484,6 +545,14 @@
                 "preprocessing": [
                     {
                         "name": "longitudinal_transformer",
+                        "variables": [
+                            "timesincebaseline",
+                            "alzheimerbroadcategory",
+                            "gender",
+                            "agegroup",
+                            "leftamygdala",
+                            "lefthippocampus"
+                        ],
                         "parameters": {
                             "visit1": "BL",
                             "visit2": "FL2",

@@ -6,7 +6,6 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.feature_engineering import SqrtTransformer
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
-from exaflow.worker_communication import BadUserInput
 
 
 class SqrtTransformerStep(PreprocessingStep):
@@ -21,7 +20,7 @@ class SqrtTransformerStep(PreprocessingStep):
                 "Apply the square root independently to each numerical source. "
                 "Non-missing observations must be nonnegative; negative values are rejected. "
                 "Infinite observations are rejected. Select distinct numerical "
-                "source_variables and equally many new_column_names in source order. "
+                "variables and equally many new_column_names in source order. "
                 "Original columns are retained; each output is numerical. "
                 "Missing observations remain missing. Empty and all-missing inputs "
                 "are supported; downstream analysis applies its own data requirements. "
@@ -31,18 +30,15 @@ class SqrtTransformerStep(PreprocessingStep):
                 "Methodology is aligned with the corresponding NumPy transformation."
             ),
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Source variables",
+                desc="Numerical variables to transform independently.",
+                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+                min_count=1,
+            ),
             parameters={
-                "source_variables": specs.ParameterSpecification(
-                    label="Source variables",
-                    desc="Numerical variables to transform independently.",
-                    types=[specs.ParameterType.TEXT],
-                    required=True,
-                    multiple=True,
-                    enums=specs.ParameterEnumSpecification(
-                        type=specs.ParameterEnumType.INPUT_VAR_NAMES,
-                        source=["variables"],
-                    ),
-                ),
                 "new_column_names": specs.ParameterSpecification(
                     label="New column names",
                     desc="Names assigned to transformed outputs in source order.",
@@ -57,35 +53,24 @@ class SqrtTransformerStep(PreprocessingStep):
                     specs.PreprocessingOutputColumnSpecification(
                         type=specs.InputDataType.REAL,
                         stattype=specs.InputDataStatType.NUMERICAL,
-                        column_count_param="source_variables",
+                        column_count_from_variables=True,
                     )
                 ],
             ),
             components=[],
         )
 
-    def validate_params(self, *, inputdata, metadata):
-        sources = self._params["source_variables"]
-        if len(set(sources)) != len(sources):
-            raise BadUserInput("Select distinct source variables.")
-        for source in sources:
-            source_metadata = metadata[source]
-            if source_metadata.get("is_categorical") or source_metadata.get(
-                "sql_type"
-            ) not in {"int", "real"}:
-                raise BadUserInput("Select numerical source variables.")
-
     def transform_variables(self, *, variables):
         return [*variables, *self._params["new_column_names"]]
 
     def transform_metadata(self, *, metadata):
         outputs = resolve_output_metadata(
-            self.get_specification(), self._params, metadata
+            self.get_specification(), self._params, metadata, variables=self._variables
         )
         return {**deepcopy(metadata), **outputs}
 
     def transform_data(self, *, data):
-        sources = self._params["source_variables"]
+        sources = self._variables
         transformer = SqrtTransformer()
         transformer.fit(
             agg_client=None,

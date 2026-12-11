@@ -241,6 +241,9 @@
                 "preprocessing": [
                     {
                         "name": "missing_values_handler",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
                         "parameters": {
                             "strategies": {
                                 "alzheimerbroadcategory": "drop"
@@ -281,6 +284,9 @@
                 "preprocessing": [
                     {
                         "name": "missing_values_handler",
+                        "variables": [
+                            "lefthippocampus"
+                        ],
                         "parameters": {
                             "strategies": {
                                 "lefthippocampus": "drop"
@@ -324,6 +330,9 @@
                 "preprocessing": [
                     {
                         "name": "missing_values_handler",
+                        "variables": [
+                            "lefthippocampus"
+                        ],
                         "parameters": {
                             "strategies": {
                                 "lefthippocampus": "drop"

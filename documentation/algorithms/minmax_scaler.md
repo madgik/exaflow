@@ -10,26 +10,26 @@ analysis in the same request; stored datasets are unchanged.
 
 ## Inputs
 
-Run Missing Values Handler before this step.
+Run Missing Values Handler before this step. Select ordered, distinct numerical
+sources in the step's required `variables` list.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `source_variables` | Ordered, distinct numerical variables available in the request. | Required |
 | `new_column_names` | One unique, nonblank, noncolliding name per source in matching order. | Required |
 | `feature_range` | Two finite increasing bounds for the fitted output range. | `[0, 1]` |
 
 ```json
 {
   "name": "minmax_scaler",
+  "variables": ["crp", "subjectage"],
   "parameters": {
-    "source_variables": ["crp", "subjectage"],
     "new_column_names": ["crp_minmax", "age_minmax"],
     "feature_range": [0, 1]
   }
 }
 ```
 
-Output count is inferred from `source_variables`; no count parameter is needed.
+Output count comes from the length of `variables`.
 Each source is fitted independently. Numerical integer and real sources are
 accepted; categorical sources are rejected.
 

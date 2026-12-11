@@ -37,6 +37,7 @@ def _add_dropna_preprocessing(test_input):
     payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": variables,
             "parameters": {"strategies": {var: "drop" for var in variables}},
         }
     ]

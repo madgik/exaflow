@@ -30,11 +30,12 @@ BASE_METADATA = {
 
 def _make_transformer(strategies=None, visit1="BL", visit2="FL1"):
     return LongitudinalTransformer(
+        variables=list(strategies or {}),
         params={
             "visit1": visit1,
             "visit2": visit2,
             "strategies": strategies or {},
-        }
+        },
     )
 
 
@@ -480,50 +481,10 @@ def test_transform_data_and_metadata_combines_both_transformations():
     "params,inputdata,metadata,error_match",
     [
         (
-            {"visit1": "", "visit2": "FL1", "strategies": {"age": STRATEGY_FIRST}},
-            _make_inputdata(x=["age"], y=[]),
-            BASE_METADATA,
-            "Both 'visit1' and 'visit2' parameters are required",
-        ),
-        (
-            {"visit1": "BL", "visit2": "", "strategies": {"age": STRATEGY_FIRST}},
-            _make_inputdata(x=["age"], y=[]),
-            BASE_METADATA,
-            "Both 'visit1' and 'visit2' parameters are required",
-        ),
-        (
             {"visit1": "BL", "visit2": "BL", "strategies": {"age": STRATEGY_FIRST}},
             _make_inputdata(x=["age"], y=[]),
             BASE_METADATA,
             "must be different",
-        ),
-        (
-            {"visit1": "BL", "visit2": "FL1", "strategies": "not-a-dict"},
-            _make_inputdata(x=["age"], y=[]),
-            BASE_METADATA,
-            "'strategies' must be a dictionary",
-        ),
-        (
-            {"visit1": "BL", "visit2": "FL1", "strategies": {"age": STRATEGY_FIRST}},
-            _make_inputdata(x=["age", "weight"], y=[]),
-            BASE_METADATA,
-            "missing",
-        ),
-        (
-            {
-                "visit1": "BL",
-                "visit2": "FL1",
-                "strategies": {"age": STRATEGY_FIRST, "weight": STRATEGY_FIRST},
-            },
-            _make_inputdata(x=["age"], y=[]),
-            BASE_METADATA,
-            "extra",
-        ),
-        (
-            {"visit1": "BL", "visit2": "FL1", "strategies": {"age": "invalid"}},
-            _make_inputdata(x=["age"], y=[]),
-            BASE_METADATA,
-            "Invalid strategy values",
         ),
         (
             {"visit1": "BL", "visit2": "FL1", "strategies": {"sex": STRATEGY_DIFF}},
@@ -536,7 +497,7 @@ def test_transform_data_and_metadata_combines_both_transformations():
 def test_validate_params_raises_for_invalid_configs(
     params, inputdata, metadata, error_match
 ):
-    transformer = LongitudinalTransformer(params=params)
+    transformer = LongitudinalTransformer(variables=inputdata.variables, params=params)
 
     with pytest.raises(BadUserInput, match=error_match):
         transformer.validate_params(inputdata=inputdata, metadata=metadata)

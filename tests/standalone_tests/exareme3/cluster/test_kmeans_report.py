@@ -287,7 +287,10 @@ def test_fitted_count_and_custom_prefix_survive_replay(monkeypatch, selection):
         "group__9_1",
         "group__9_2",
     ]
-    transformed = KMeansClusterCreator(params=parameters).transform_data(
+    transformed = KMeansClusterCreator(
+        variables=parameters["reusable_preprocessing"]["cluster_variables"],
+        params=parameters,
+    ).transform_data(
         data=pd.DataFrame({"age": [0.0, 5.0], "crp": [0.0, 5.0]}),
     )
     assert set(transformed["group"]) == {"group__9_1", "group__9_2"}
@@ -386,7 +389,10 @@ def test_rounded_report_sizes_and_replay_assignments_are_identical(monkeypatch):
     parameters = build_kmeans_preprocessing_parameters(
         reusable, new_column_names=["group"]
     )
-    transformed = KMeansClusterCreator(params=parameters).transform_data(data=data)
+    transformed = KMeansClusterCreator(
+        variables=parameters["reusable_preprocessing"]["cluster_variables"],
+        params=parameters,
+    ).transform_data(data=data)
     assert transformed["group"].value_counts().to_dict() == {
         "cluster_1": 9,
         "cluster_2": 11,

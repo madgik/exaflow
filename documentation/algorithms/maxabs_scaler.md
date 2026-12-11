@@ -8,24 +8,24 @@ Runtime wrapper: [feature_engineering/maxabs_scaler.py](../../exaflow/algorithms
 absolute observations. Sources and stored datasets are unchanged. Derived
 columns are available to downstream analysis within the same request.
 
-Run Missing Values Handler before this step.
+Run Missing Values Handler before this step. Select ordered, distinct numerical
+sources in the step's required `variables` list.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `source_variables` | Ordered, distinct numerical variables available in the request. | Required |
 | `new_column_names` | One unique, nonblank, noncolliding name per source in matching order. | Required |
 
 ```json
 {
   "name": "maxabs_scaler",
+  "variables": ["crp", "subjectage"],
   "parameters": {
-    "source_variables": ["crp", "subjectage"],
     "new_column_names": ["crp_maxabs", "age_maxabs"]
   }
 }
 ```
 
-Output count comes from the source-list length. Integer and real numerical
+Output count comes from the length of `variables`. Integer and real numerical
 sources are accepted; categorical sources are rejected. There are no method,
 count, recipe, or cross-request replay parameters.
 

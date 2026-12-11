@@ -25,6 +25,7 @@ def build_analysis_request_payload(
                     0,
                     {
                         "name": MISSING_VALUES_STEP_NAME,
+                        "variables": list(strategies),
                         "parameters": {"strategies": strategies},
                     },
                 )

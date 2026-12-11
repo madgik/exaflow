@@ -94,7 +94,13 @@ def test_final_udf_checks_its_input_after_preprocessing(monkeypatch, two_row_wor
         udf_service.exareme3_registry, "min_rows_check_required", lambda key: True
     )
     args = _system_args(
-        preprocessing=[{"name": "missing_values_handler", "parameters": {}}]
+        preprocessing=[
+            {
+                "name": "missing_values_handler",
+                "variables": ["x"],
+                "parameters": {"strategies": {"x": "drop"}},
+            }
+        ]
     )
 
     with pytest.raises(InsufficientDataError, match="returned 1 rows"):
@@ -108,12 +114,11 @@ def test_final_udf_checks_its_input_after_preprocessing(monkeypatch, two_row_wor
     [
         (
             "standard_scaler",
-            {"source_variables": ["x"], "new_column_names": ["scaled"]},
+            {"new_column_names": ["scaled"]},
         ),
         (
             "pca_column_creator",
             {
-                "variables": ["x"],
                 "selected_components": ["PC1"],
                 "new_column_names": ["pc1"],
                 "n_components": 1,
@@ -149,9 +154,10 @@ def test_fitted_step_checks_after_drops_even_when_udf_opts_out(
         preprocessing=[
             {
                 "name": "missing_values_handler",
+                "variables": ["x"],
                 "parameters": {"strategies": {"x": "drop"}},
             },
-            {"name": step, "parameters": parameters},
+            {"name": step, "variables": ["x"], "parameters": parameters},
         ]
     )
 

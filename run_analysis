@@ -54,7 +54,7 @@ ARGUMENTS
         A preprocessing step as a JSON object. Repeat in execution order.
         Put missing_values_handler before other built-in steps. Example:
 
-        --preprocessing-json '{"name":"missing_values_handler","parameters":{"strategies":{"lefthippocampus":"drop"}}}'
+        --preprocessing-json '{"name":"missing_values_handler","variables":["lefthippocampus"],"parameters":{"strategies":{"lefthippocampus":"drop"}}}'
 
     -n, --dry-run
         Print request object without making actual request.
@@ -245,6 +245,19 @@ def parse_preprocessing_step_json(value: str) -> dict:
 
     if not isinstance(step.get("name"), str) or not step["name"].strip():
         raise ArgumentTypeError("Preprocessing JSON should include a non-empty 'name'.")
+
+    variables = step.get("variables")
+    if (
+        not isinstance(variables, list)
+        or not variables
+        or any(
+            not isinstance(variable, str) or not variable.strip()
+            for variable in variables
+        )
+    ):
+        raise ArgumentTypeError(
+            "Preprocessing JSON should include a non-empty list of 'variables'."
+        )
 
     parameters = step.get("parameters")
     if parameters is None:

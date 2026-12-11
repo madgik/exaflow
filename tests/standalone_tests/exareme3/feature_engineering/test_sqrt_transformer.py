@@ -12,10 +12,10 @@ def test_sqrt_transformer_wrapper_retains_source_without_an_aggregation_client()
     frame = pd.DataFrame({"x": [0.0, 4.0, 9.0]})
     source = frame["x"].copy()
     step = SqrtTransformerStep(
+        variables=["x"],
         params={
-            "source_variables": ["x"],
             "new_column_names": ["derived"],
-        }
+        },
     )
     result, metadata = step.transform_data_and_metadata(
         data=frame,

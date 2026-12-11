@@ -60,12 +60,13 @@ def _creator(selected_components, new_column_names=None, n_components=None):
     if n_components is None:
         n_components = len(selected_components)
     return PCAColumnCreator(
+        variables=VARIABLES,
         params={
             "reusable_preprocessing": _recipe(),
             "selected_components": selected_components,
             "new_column_names": new_column_names,
             "n_components": n_components,
-        }
+        },
     )
 
 
@@ -77,12 +78,12 @@ def _independent_creator(selected_components, new_column_names=None, n_component
     if n_components is None:
         n_components = len(selected_components)
     return PCAColumnCreator(
+        variables=VARIABLES,
         params={
-            "variables": VARIABLES,
             "selected_components": selected_components,
             "new_column_names": new_column_names,
             "n_components": n_components,
-        }
+        },
     )
 
 
@@ -170,12 +171,13 @@ def test_creator_resolves_reordered_recipe_components_by_identifier():
         ],
     ).model_dump()
     creator = PCAColumnCreator(
+        variables=VARIABLES,
         params={
             "reusable_preprocessing": recipe,
             "selected_components": ["PC2", "PC1"],
             "new_column_names": ["score_2", "score_1"],
             "n_components": 2,
-        }
+        },
     )
     _validate(creator)
     data = _data()
@@ -231,4 +233,4 @@ def test_creator_declares_dynamic_numerical_output_contract():
     assert specification.outputs.columns[0].column_count_param == "n_components"
     assert specification.outputs.columns[0].stattype.value == "numerical"
     assert specification.parameters["reusable_preprocessing"].required is False
-    assert specification.parameters["variables"].multiple is True
+    assert specification.variables.required

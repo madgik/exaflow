@@ -10,7 +10,7 @@ analysis within the same request; stored datasets are unchanged.
 
 ## Inputs
 
-Select distinct numerical sources in `parameters.source_variables`. Run Missing
+Select distinct numerical sources in the step’s `variables` list. Run Missing
 Values Handler first to drop or fill missing source values.
 
 | Parameter | Description | Default |
@@ -21,14 +21,13 @@ Values Handler first to drop or fill missing source values.
 [
   {
     "name": "missing_values_handler",
+    "variables": ["crp", "subjectage"],
     "parameters": {"strategies": {"crp": "median", "subjectage": "median"}}
   },
   {
     "name": "log1p_transformer",
-    "parameters": {
-      "source_variables": ["crp", "subjectage"],
-      "new_column_names": ["crp_prepared", "age_prepared"]
-    }
+    "variables": ["crp", "subjectage"],
+    "parameters": {"new_column_names": ["crp_prepared", "age_prepared"]}
   }
 ]
 ```
