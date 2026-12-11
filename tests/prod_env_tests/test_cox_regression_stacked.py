@@ -18,10 +18,10 @@ def _load_test_cases():
         return json.load(f)["test_cases"]
 
 
-def _longitudinal_transformer_parameters(request: dict) -> dict:
+def _longitudinal_transformer_step(request: dict) -> dict:
     for step in request["preprocessing"]:
         if step["name"] == "longitudinal_transformer":
-            return step["parameters"]
+            return step
     raise AssertionError("longitudinal_transformer preprocessing step missing")
 
 
@@ -51,7 +51,7 @@ def test_cox_regression_stacked_expected_fixture_has_10_real_cases():
         assert (
             request["algorithm"]["parameters"]["event_var"] == "alzheimerbroadcategory"
         )
-        transformer = _longitudinal_transformer_parameters(request)
+        transformer = _longitudinal_transformer_step(request)["parameters"]
         assert transformer["visit1"] == "BL"
         assert transformer["visit2"] == "FL2"
 
@@ -72,10 +72,12 @@ def test_cox_regression_stacked_invalid_positive_class():
 def test_cox_regression_stacked_rejects_multiple_time_variables():
     request = _load_test_cases()[0]["input"]
     request = json.loads(json.dumps(request))
-    request["inputdata"]["variables"].append("righthippocampus")
-    request["algorithm"]["y"] = ["timesincebaseline", "righthippocampus"]
-    transformer = _longitudinal_transformer_parameters(request)
-    transformer["strategies"]["righthippocampus"] = "first"
+    extra_time_variable = "righthippocampus"
+    request["inputdata"]["variables"].append(extra_time_variable)
+    request["algorithm"]["y"].append(extra_time_variable)
+    transformer = _longitudinal_transformer_step(request)
+    transformer["variables"].append(extra_time_variable)
+    transformer["parameters"]["strategies"][extra_time_variable] = "first"
 
     response = analysis_request(algorithm_name, request)
     assert response.status_code == 460, response.text

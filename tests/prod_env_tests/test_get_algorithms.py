@@ -58,13 +58,13 @@ def test_preprocessing_specifications_include_kmeans_cluster_creator():
         "k",
         "enumeration_prefix",
         "reusable_preprocessing",
-        "variables",
         "init_method",
         "n_init",
         "tol",
         "maxiter",
         "random_state",
     }
+    assert kmeans_spec["variables"]["required"] is True
     assert kmeans_spec["outputs"] == {
         "new_column_names_param": "new_column_names",
         "columns": [
@@ -72,6 +72,7 @@ def test_preprocessing_specifications_include_kmeans_cluster_creator():
                 "type": "text",
                 "stattype": "nominal",
                 "column_count_param": None,
+                "column_count_from_variables": False,
                 "enumerations": {
                     "source_parameter_name": "k",
                     "source_type": "prefixed_range",
