@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 from typing import Dict
 from typing import List
 
@@ -23,7 +22,6 @@ from exaflow.algorithms.fedloom.cluster.kmeans import INIT_RANDOM_RANGE
 from exaflow.algorithms.fedloom.cluster.kmeans import KMeans
 from exaflow.algorithms.fedloom.cluster.kmeans import assign_clusters
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.utils import verify_output_signature
 from exaflow.worker_communication import BadUserInput
 
@@ -33,7 +31,7 @@ class KMeansClusterCreator(PreprocessingStep):
 
     def __init__(self, *, variables: List[str], params: Dict[str, object]):
         super().__init__(variables=variables, params=params)
-        declared = resolve_output_metadata(self.get_specification(), self._params, {})
+        declared = self.output_metadata
         self._code = next(iter(declared))
         self._cluster_ids = list(declared[self._code]["enumerations"])
         self._reusable_preprocessing = self._parse_reusable_preprocessing()
@@ -226,16 +224,6 @@ class KMeansClusterCreator(PreprocessingStep):
             "K-means replay signature is missing or invalid. Run K-means again "
             "to obtain an authenticated result."
         )
-
-    def transform_variables(self, *, variables: List[str]) -> List[str]:
-        return list(variables) + [self._code]
-
-    def transform_metadata(self, *, metadata: Dict[str, dict]) -> Dict[str, dict]:
-        transformed = deepcopy(metadata)
-        transformed.update(
-            resolve_output_metadata(self.get_specification(), self._params, metadata)
-        )
-        return transformed
 
     def transform_data(self, *, data: pd.DataFrame, agg_client=None) -> pd.DataFrame:
         if self._centers is None:

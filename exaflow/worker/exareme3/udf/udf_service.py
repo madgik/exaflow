@@ -267,10 +267,7 @@ def _apply_preprocessing_steps_to_data_and_metadata(
         if len(expected_index) != len(data):
             data = data.loc[expected_index]
 
-        outputs = preprocessing_step.get_specification().outputs
-        output_names = (
-            step_config["parameters"][outputs.new_column_names_param] if outputs else []
-        )
+        output_names = preprocessing_step.output_metadata
         if set(output_names).intersection(data.columns):
             raise AnalysisExecutionError(
                 f"Preprocessing step '{name}' overwrote a column."

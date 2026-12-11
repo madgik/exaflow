@@ -1,11 +1,8 @@
 """Source-preserving log1p_transformer preprocessing without fitting collectives."""
 
-from copy import deepcopy
-
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.feature_engineering import Log1pTransformer
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 
 
 class Log1pTransformerStep(PreprocessingStep):
@@ -60,15 +57,6 @@ class Log1pTransformerStep(PreprocessingStep):
             components=[],
         )
 
-    def transform_variables(self, *, variables):
-        return [*variables, *self._params["new_column_names"]]
-
-    def transform_metadata(self, *, metadata):
-        outputs = resolve_output_metadata(
-            self.get_specification(), self._params, metadata, variables=self._variables
-        )
-        return {**deepcopy(metadata), **outputs}
-
     def transform_data(self, *, data):
         sources = self._variables
         transformer = Log1pTransformer()
@@ -78,7 +66,7 @@ class Log1pTransformerStep(PreprocessingStep):
             categorical_vars=[],
             numerical_vars=sources,
         )
-        data[self._params["new_column_names"]] = transformer.transform(
+        data[list(self.output_metadata)] = transformer.transform(
             data, categorical_vars=[], numerical_vars=sources
         )
         return data

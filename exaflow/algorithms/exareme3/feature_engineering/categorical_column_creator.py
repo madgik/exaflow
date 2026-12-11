@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 from typing import Any
 from typing import Dict
 from typing import List
@@ -10,7 +9,6 @@ import pandas as pd
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput
 
 FILTER_RULES_STRATEGY = "filter_rules"
@@ -24,9 +22,7 @@ class CategoricalColumnCreator(PreprocessingStep):
         params: Dict[str, object],
     ):
         super().__init__(variables=variables, params=params)
-        self._code = next(
-            iter(resolve_output_metadata(self.get_specification(), self._params, {}))
-        )
+        self._code = next(iter(self.output_metadata))
         self._strategy = str(self._params.get("strategy", ""))
         rules = self._params.get("rules", {})
         self._rules: Dict[str, dict] = dict(rules) if isinstance(rules, dict) else {}
@@ -119,24 +115,6 @@ class CategoricalColumnCreator(PreprocessingStep):
             type=specs.PreprocessingStepType.EXAREME3_PREPROCESSING_STEP,
             components=[],
         )
-
-    def transform_variables(
-        self,
-        *,
-        variables: List[str],
-    ) -> List[str]:
-        return list(variables) + [self._code]
-
-    def transform_metadata(
-        self,
-        *,
-        metadata: Dict[str, dict],
-    ) -> Dict[str, dict]:
-        transformed_metadata = deepcopy(metadata)
-        transformed_metadata.update(
-            resolve_output_metadata(self.get_specification(), self._params, metadata)
-        )
-        return transformed_metadata
 
     def transform_data(
         self,

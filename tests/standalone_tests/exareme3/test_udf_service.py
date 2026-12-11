@@ -67,9 +67,9 @@ class _BaseStep:
     def required_input_variables(cls):
         return []
 
-    @classmethod
-    def get_specification(cls):
-        return SimpleNamespace(outputs=None)
+    @property
+    def output_metadata(self):
+        return {}
 
     def __init__(self, *, variables, params):
         self._params = params
