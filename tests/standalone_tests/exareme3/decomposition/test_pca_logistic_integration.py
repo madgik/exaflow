@@ -172,7 +172,6 @@ def _apply_pca_creator(*, selected_components):
                         "new_column_names": [
                             f"pca_{component}" for component in selected_components
                         ],
-                        "n_components": len(selected_components),
                     },
                 }
             ],

@@ -168,7 +168,6 @@ def test_pca_pc1_is_consumed_by_classical_cox():
                 "reusable_preprocessing": recipe,
                 "selected_components": ["PC1"],
                 "new_column_names": ["pca_PC1"],
-                "n_components": 1,
             },
         },
     ]

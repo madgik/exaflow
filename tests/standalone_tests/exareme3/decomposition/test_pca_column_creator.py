@@ -52,37 +52,31 @@ def _data():
     )
 
 
-def _creator(selected_components, new_column_names=None, n_components=None):
+def _creator(selected_components, new_column_names=None):
     if new_column_names is None:
         new_column_names = [
             f"pca_{component.lower()}" for component in selected_components
         ]
-    if n_components is None:
-        n_components = len(selected_components)
     return PCAColumnCreator(
         variables=VARIABLES,
         params={
             "reusable_preprocessing": _recipe(),
             "selected_components": selected_components,
             "new_column_names": new_column_names,
-            "n_components": n_components,
         },
     )
 
 
-def _independent_creator(selected_components, new_column_names=None, n_components=None):
+def _independent_creator(selected_components, new_column_names=None):
     if new_column_names is None:
         new_column_names = [
             f"pca_{component.lower()}" for component in selected_components
         ]
-    if n_components is None:
-        n_components = len(selected_components)
     return PCAColumnCreator(
         variables=VARIABLES,
         params={
             "selected_components": selected_components,
             "new_column_names": new_column_names,
-            "n_components": n_components,
         },
     )
 
@@ -118,7 +112,7 @@ def test_invalid_pca_output_is_an_internal_error(monkeypatch, scores, message):
 def test_creator_supports_one_two_and_more_dynamic_components(count):
     selected = [f"PC{index}" for index in range(1, count + 1)]
     names = [f"score_{index}" for index in range(1, count + 1)]
-    creator = _validate(_creator(selected, names, count))
+    creator = _validate(_creator(selected, names))
 
     transformed = creator.transform_data_and_metadata(
         data=_data(), metadata=_metadata(), agg_client=_agg_client()
@@ -140,7 +134,7 @@ def test_creator_scores_match_a_single_pca_fit_and_transform():
             "crp": [0.2, 0.8, 1.7, 2.9, 4.1, 5.6],
         }
     )
-    creator = _validate(_creator(["PC1", "PC2"], ["score_1", "score_2"], 2))
+    creator = _validate(_creator(["PC1", "PC2"], ["score_1", "score_2"]))
 
     transformed, _ = creator.transform_data_and_metadata(
         data=data.copy(), metadata=_metadata(), agg_client=_agg_client()
@@ -176,7 +170,6 @@ def test_creator_resolves_reordered_recipe_components_by_identifier():
             "reusable_preprocessing": recipe,
             "selected_components": ["PC2", "PC1"],
             "new_column_names": ["score_2", "score_1"],
-            "n_components": 2,
         },
     )
     _validate(creator)
@@ -196,7 +189,7 @@ def test_creator_resolves_reordered_recipe_components_by_identifier():
 
 
 def test_creator_can_fit_pca_without_a_reusable_recipe():
-    creator = _independent_creator(["PC1", "PC2"], ["score_1", "score_2"], 2)
+    creator = _independent_creator(["PC1", "PC2"], ["score_1", "score_2"])
     creator.validate_params(inputdata=_inputdata(), metadata=_metadata())
 
     transformed, metadata = creator.transform_data_and_metadata(
@@ -211,16 +204,14 @@ def test_creator_can_fit_pca_without_a_reusable_recipe():
 @pytest.mark.parametrize(
     "params, message",
     [
-        ({"n_components": 1, "new_column_names": ["one"]}, "n_components"),
         ({"new_column_names": ["one"]}, "new_column_names"),
         ({"selected_components": ["PC1", "PC4"]}, "not available"),
     ],
 )
-def test_creator_rejects_count_name_and_component_mismatches(params, message):
+def test_creator_rejects_output_name_and_component_mismatches(params, message):
     selected = params.pop("selected_components", ["PC1", "PC2"])
     names = params.pop("new_column_names", ["one", "two"])
-    count = params.pop("n_components", 2)
-    creator = _creator(selected, names, count)
+    creator = _creator(selected, names)
     with pytest.raises(BadUserInput, match=message):
         _validate(creator)
 
@@ -230,7 +221,8 @@ def test_creator_declares_dynamic_numerical_output_contract():
 
     assert specification.outputs.new_column_names_param == "new_column_names"
     assert len(specification.outputs.columns) == 1
-    assert specification.outputs.columns[0].column_count_param == "n_components"
+    assert specification.outputs.columns[0].column_count_param == "selected_components"
     assert specification.outputs.columns[0].stattype.value == "numerical"
     assert specification.parameters["reusable_preprocessing"].required is False
+    assert "n_components" not in specification.parameters
     assert specification.variables.required

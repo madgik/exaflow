@@ -29,7 +29,6 @@ class PCAColumnCreator(PreprocessingStep):
             if isinstance(selected_components, list)
             else selected_components
         )
-        self._n_components = self._params.get("n_components")
         self._recipe: Optional[PCAReusablePreprocessing] = None
 
     @property
@@ -79,14 +78,6 @@ class PCAColumnCreator(PreprocessingStep):
                     required=True,
                     multiple=True,
                 ),
-                "n_components": specs.ParameterSpecification(
-                    label="Number of components",
-                    desc="Number of PCA score columns to create.",
-                    types=[specs.ParameterType.INT],
-                    required=True,
-                    multiple=False,
-                    min=1,
-                ),
             },
             outputs=specs.PreprocessingOutputsSpecification(
                 new_column_names_param="new_column_names",
@@ -94,7 +85,7 @@ class PCAColumnCreator(PreprocessingStep):
                     specs.PreprocessingOutputColumnSpecification(
                         type=specs.InputDataType.REAL,
                         stattype=specs.InputDataStatType.NUMERICAL,
-                        column_count_param="n_components",
+                        column_count_param="selected_components",
                     )
                 ],
             ),
@@ -114,10 +105,6 @@ class PCAColumnCreator(PreprocessingStep):
         ):
             raise BadUserInput("Selected variables must match the PCA recipe features.")
         self._validate_selected_components()
-        if self._n_components != len(self._selected_components):
-            raise BadUserInput(
-                "'n_components' must match the number of selected PCA components."
-            )
 
     def transform_data(self, *, data: pd.DataFrame, agg_client) -> pd.DataFrame:
         recipe = self._validated_recipe()

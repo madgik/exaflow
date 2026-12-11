@@ -231,8 +231,8 @@ Enum types:
 Each column declares `type` (`text`, `int`, or `real`) and `stattype`
 (`nominal` or `numerical`). Nominal outputs support text/integer types and require
 `enumerations`; numerical outputs support integer/real types and serialize
-`enumerations: null`. A missing or null `column_count_param` describes one output
-column. When non-null, `column_count_param` references a required request
+`enumerations: null`. A definition without a count source describes one
+output column. When non-null, `column_count_param` references a required request
 parameter. For a single-valued integer parameter, the definition repeats by its
 supplied positive value. For a parameter declared with `multiple: true`, it
 repeats by the length of the supplied nonempty list. The declared parameter
@@ -253,7 +253,7 @@ collide with existing or earlier generated columns. There is no literal
 `column_count` field and no automatic backend naming. Unset optional output and
 enumeration-source fields are serialized as `null`, consistent with other
 optional specification fields. For example, a fixed numerical column is returned
-as `{"type": "real", "stattype": "numerical", "column_count_param": null, "enumerations": null}`. Examples below may omit unused optional fields for
+as `{"type": "real", "stattype": "numerical", "column_count_param": null, "column_count_from_variables": false, "enumerations": null}`. Examples below may omit unused optional fields for
 brevity; clients must accept their null representation. Removing null filtering
 changes the JSON shape but does not change validation or output resolution.
 
@@ -319,9 +319,9 @@ For request values `n_components: 2` and
 `score`; the second describes both component columns. Two fixed numerical
 outputs remain two separate definitions without `column_count_param`.
 
-This illustrates the output contract; it does not add a PCA preprocessing step.
-An actual PCA step must also validate its available-component limit. Clients may
-suggest `pca_1` through `pca_k`, but the request must supply names explicitly.
+PCA Column Creator uses `column_count_param: "selected_components"` and
+requires one output name per selected component. For PCA Column Creator
+requests, remove the former `n_components` parameter.
 Public request validation requires integer counts. Worker protobuf transport
 represents numbers as doubles, so resolution also accepts exact integer-valued
 floats there. Fractional, nonfinite, boolean, missing, and nonpositive counts

@@ -70,7 +70,7 @@ columns and uses dataset, subject, and visit identifiers to match records.
 | KMeans Column Creator | `reusable_preprocessing` | Optional replay payload returned by a fitted K-means analysis. |
 | KMeans Column Creator | `init_method`, `n_init`, `tol`, `maxiter`, `random_state` | Fitting controls for independent execution. |
 | PCA Column Creator | `reusable_preprocessing` | Optional PCA recipe. Select the same features in the step's `variables` list. |
-| PCA Column Creator | `selected_components`, `n_components` | Ordered component identifiers and the number of generated columns. |
+| PCA Column Creator | `selected_components` | Ordered component identifiers for the generated columns. |
 
 ## Preprocessing method
 
@@ -120,10 +120,10 @@ variables of the current analysis.
 
 ### PCA component creation
 
-PCA column creation replays a fitted PCA model or fits directly on explicit
-numerical variables. It produces one numerical score column per selected
-component, in the requested order. The output names and selected components must
-both match `n_components`.
+PCA column creation uses the features in a saved recipe or fits directly on
+the selected numerical variables. It produces one numerical score column
+per `selected_components` entry. Supply one output name per component in
+the same order.
 
 ### Categorical column creation
 
@@ -224,8 +224,8 @@ In that case it repeats by the supplied positive integer or nonempty list's
 length, according to the referenced parameter specification. The names
 parameter is a required list whose length equals the total expanded count.
 The categorical and K-means creators each produce one column and accept
-`new_column_names: ["chosen_name"]`. The PCA creator uses `n_components` to declare
-a dynamic number of numerical score columns. The standard scaler derives its
+`new_column_names: ["chosen_name"]`. The PCA creator derives its score column
+count from `selected_components`. The standard scaler derives its
 output count from the step's `variables` list using `column_count_from_variables`.
 
 Each column has a physical `type` and statistical `stattype`. Numerical columns

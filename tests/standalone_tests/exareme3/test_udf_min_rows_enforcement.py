@@ -121,7 +121,6 @@ def test_final_udf_checks_its_input_after_preprocessing(monkeypatch, two_row_wor
             {
                 "selected_components": ["PC1"],
                 "new_column_names": ["pc1"],
-                "n_components": 1,
             },
         ),
     ],
