@@ -450,7 +450,7 @@ def _run_algorithm(algorithm_name: str, request: AnalysisRequestDTO):
         for code, cde in cdes.values.items()
         if code in inputdata.variables
     }
-    # Controller-side preprocessing, as in Exareme3Strategy._run_preprocessing_steps
+    # Prepare the algorithm schema for this in-process worker harness.
     transformed_inputdata, transformed_metadata = inputdata, metadata
     for step in request.preprocessing or []:
         preprocessing_step = exareme3_preprocessing_step_classes[step.name](

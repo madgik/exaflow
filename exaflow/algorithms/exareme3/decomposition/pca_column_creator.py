@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 from typing import Dict
 from typing import List
 from typing import Optional
@@ -14,7 +13,6 @@ from exaflow.algorithms.exareme3.decomposition.pca import PCAReusablePreprocessi
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.decomposition.pca import PCA
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput
 
 PCA_COLUMN_CREATOR_NAME = "pca_column_creator"
@@ -30,12 +28,6 @@ class PCAColumnCreator(PreprocessingStep):
             list(selected_components)
             if isinstance(selected_components, list)
             else selected_components
-        )
-        new_column_names = self._params.get("new_column_names")
-        self._new_column_names = (
-            list(new_column_names)
-            if isinstance(new_column_names, list)
-            else new_column_names
         )
         self._n_components = self._params.get("n_components")
         self._recipe: Optional[PCAReusablePreprocessing] = None
@@ -127,17 +119,6 @@ class PCAColumnCreator(PreprocessingStep):
                 "'n_components' must match the number of selected PCA components."
             )
 
-    def transform_variables(self, *, variables: List[str]) -> List[str]:
-        self._validated_recipe()
-        return list(variables) + list(self._new_column_names)
-
-    def transform_metadata(self, *, metadata: Dict[str, dict]) -> Dict[str, dict]:
-        transformed_metadata = deepcopy(metadata)
-        transformed_metadata.update(
-            resolve_output_metadata(self.get_specification(), self._params, metadata)
-        )
-        return transformed_metadata
-
     def transform_data(self, *, data: pd.DataFrame, agg_client) -> pd.DataFrame:
         recipe = self._validated_recipe()
         source_variables = (
@@ -162,7 +143,7 @@ class PCAColumnCreator(PreprocessingStep):
                 f"PC{index + 1}": index for index in range(scores.shape[1])
             }
         for component_id, output_code in zip(
-            self._selected_components, self._new_column_names
+            self._selected_components, self.output_metadata
         ):
             if component_id not in component_indices:
                 raise BadUserInput(

@@ -15,7 +15,7 @@ from exaflow.algorithms.specifications import ParameterEnumSpecification
 from exaflow.algorithms.specifications import ParameterSpecification
 from exaflow.algorithms.specifications import PreprocessingStepSpecification
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
+from exaflow.algorithms.utils.output_specifications import validate_output_collisions
 from exaflow.algorithms.utils.output_specifications import validate_output_metadata
 from exaflow.controller.services.api.algorithm_spec_dtos import ParameterEnumType
 from exaflow.controller.services.api.algorithm_spec_dtos import ParameterType
@@ -261,19 +261,17 @@ def _validate_and_apply_preprocessing(
                     f"Preprocessing step '{name}' requires '{coverage_parameter}' "
                     f"for all selected variables. Missing: {missing}."
                 )
-        declared_outputs = resolve_output_metadata(
-            preprocessing_step_spec,
-            params,
-            {**data_model_cdes, **transformed_data_model_cdes},
-            variables=variables,
-        )
-
         if not preprocessing_step_cls:
             raise BadUserInput(
                 f"Preprocessing step '{name}' is enabled but its implementation was not found."
             )
 
         preprocessing_step = preprocessing_step_cls(variables=variables, params=params)
+        validate_output_collisions(
+            name,
+            preprocessing_step.output_metadata,
+            data_model_cdes.keys() | transformed_data_model_cdes.keys(),
+        )
         preprocessing_step.validate_params(
             inputdata=transformed_inputdata,
             metadata=step_metadata,
@@ -288,7 +286,9 @@ def _validate_and_apply_preprocessing(
             metadata=transformed_metadata,
         )
         validate_output_metadata(
-            declared_outputs, transformed_metadata, transformed_variables
+            preprocessing_step.output_metadata,
+            transformed_metadata,
+            transformed_variables,
         )
         transformed_data_model_cdes = _convert_metadata_to_data_model_cdes(
             transformed_metadata

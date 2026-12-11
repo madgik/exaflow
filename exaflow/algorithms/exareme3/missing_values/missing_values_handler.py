@@ -160,13 +160,6 @@ class MissingValuesHandler(PreprocessingStep):
             if self._strategies[name] != MissingValueStrategy.DROP.value
         ]
 
-    def transform_variables(
-        self,
-        *,
-        variables: List[str],
-    ) -> List[str]:
-        return list(variables)
-
     def transform_metadata(
         self,
         *,

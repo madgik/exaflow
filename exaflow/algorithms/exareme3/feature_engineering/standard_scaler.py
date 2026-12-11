@@ -1,11 +1,8 @@
 """Derive standard-scaled columns without replacing their sources."""
 
-from copy import deepcopy
-
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.feature_engineering import StandardScaler
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput
 
 
@@ -67,18 +64,9 @@ class StandardScalerStep(PreprocessingStep):
             components=[specs.ComponentType.AGGREGATION_SERVER],
         )
 
-    def transform_variables(self, *, variables):
-        return [*variables, *self._params["new_column_names"]]
-
-    def transform_metadata(self, *, metadata):
-        outputs = resolve_output_metadata(
-            self.get_specification(), self._params, metadata, variables=self._variables
-        )
-        return {**deepcopy(metadata), **outputs}
-
     def transform_data(self, *, data, agg_client=None):
         sources = self._variables
-        names = self._params["new_column_names"]
+        names = list(self.output_metadata)
         scaler = StandardScaler()
         scaler.fit(
             agg_client=agg_client,
