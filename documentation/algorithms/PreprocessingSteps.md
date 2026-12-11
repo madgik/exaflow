@@ -110,8 +110,9 @@ contracts.
 `asinh_transformer`, `sqrt_transformer`, and `log1p_transformer` append real
 numerical outputs without estimating cohort parameters or running fitting
 collectives. Asinh accepts finite negative values; square root and log1p retain
-a nonnegative-source contract. Missing values remain missing, and empty inputs
-are supported by the transformations. See [Asinh](asinh_transformer.md),
+a nonnegative-source contract. Include Missing Values Handler earlier in the
+request. Remaining missing observations are preserved and empty inputs are
+supported by the transformations. See [Asinh](asinh_transformer.md),
 [Square Root](sqrt_transformer.md), and [Log1p](log1p_transformer.md).
 
 ### Extrema-based scaling
@@ -251,8 +252,9 @@ Output:
   `x` and `y` variable.
 - KMeans and PCA column creators can replay stored models or fit independently.
 - KMeans cluster outputs are categorical covariates, not clinical diagnoses.
-- Preprocessing order is defined by the request list. The server validates and
-  executes steps in the submitted order.
+- Preprocessing runs in request order. Each built-in step other than Missing
+  Values Handler requires it earlier in the list. Configure strategies for the
+  variables you want to handle.
 
 ## Outputs
 

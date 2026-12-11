@@ -40,16 +40,16 @@ def test_log1p_transformer_preserves_sources_and_exposes_ordered_outputs(
 
 
 @pytest.mark.parametrize(
-    "overrides",
+    "selected, overrides",
     [
-        {"new_column_names": [SOURCE]},
-        {"source_variables": [SOURCE, "righthippocampus"]},
-        {"source_variables": [SOURCE, SOURCE], "new_column_names": ["a", "b"]},
-        {"reusable_preprocessing": {}},
+        ([SOURCE], {"new_column_names": [SOURCE]}),
+        ([SOURCE, "righthippocampus"], {}),
+        ([SOURCE, SOURCE], {"new_column_names": ["a", "b"]}),
+        ([SOURCE], {"reusable_preprocessing": {}}),
     ],
 )
-def test_log1p_transformer_invalid_contract_then_valid_request(overrides):
-    assert_invalid_contract_then_valid(NAME, overrides)
+def test_log1p_transformer_invalid_contract_then_valid_request(selected, overrides):
+    assert_invalid_contract_then_valid(NAME, selected, overrides)
 
 
 @pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])

@@ -19,6 +19,9 @@ from exaflow.algorithms.exareme3.feature_engineering.log1p_transformer import (
 from exaflow.algorithms.exareme3.feature_engineering.sqrt_transformer import (
     SqrtTransformerStep,
 )
+from exaflow.algorithms.exareme3.missing_values.missing_values_handler import (
+    MissingValuesHandler,
+)
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.controller.services.api.algorithm_spec_dtos import (
     _convert_transformer_specification_to_dto,
@@ -57,10 +60,20 @@ def metadata():
 
 
 def params(**overrides):
-    return {"source_variables": ["x"], "new_column_names": ["derived"], **overrides}
+    return {"new_column_names": ["derived"], **overrides}
 
 
-def validate(method, parameters, *, cdes=None, selected=None):
+def preprocessing_steps(name, sources, parameters, selected):
+    return [
+        {
+            "name": "missing_values_handler",
+            "parameters": {"strategies": {variable: "drop" for variable in selected}},
+        },
+        {"name": name, "parameters": {"source_variables": sources, **parameters}},
+    ]
+
+
+def validate(method, parameters, *, sources=("x",), cdes=None, selected=None):
     name, step_cls, _ = method
     cdes = metadata() if cdes is None else cdes
     selected = list(metadata()) if selected is None else selected
@@ -70,12 +83,15 @@ def validate(method, parameters, *, cdes=None, selected=None):
             "datasets": ["test"],
             "variables": selected,
         },
-        preprocessing=[{"name": name, "parameters": parameters}],
+        preprocessing=preprocessing_steps(name, list(sources), parameters, selected),
         algorithm={"name": "describe", "x": [], "y": selected, "parameters": {}},
     )
     return _validate_and_apply_preprocessing(
         request,
-        {name: step_cls.get_specification()},
+        {
+            name: step_cls.get_specification(),
+            "missing_values_handler": MissingValuesHandler.get_specification(),
+        },
         {key: CommonDataElement(**value) for key, value in cdes.items()},
     )
 
@@ -88,11 +104,12 @@ def test_registration_inline_specs_and_dto_declare_no_aggregation(method):
     ).model_dump(mode="json")
     assert set(dto["parameters"]) == {"source_variables", "new_column_names"}
     assert dto["parameters"]["source_variables"]["multiple"]
+    assert dto["required_preprocessing"] == ["missing_values_handler"]
     assert dto["outputs"]["columns"][0]["column_count_param"] == "source_variables"
     assert dto["outputs"]["columns"][0]["type"] == "real"
     assert step_cls.get_specification().components == []
     assert not udf_service._preprocessing_requires_aggregation_server(
-        [{"name": name, "parameters": params()}]
+        preprocessing_steps(name, ["x"], params(), ["x"])
     )
 
 
@@ -113,12 +130,12 @@ def test_real_transport_and_worker_loop_preserve_sources_order_metadata_and_empt
     source_metadata = metadata()
     sources = list(reversed(list(frame)[:count]))
     names = [f"derived_{index}" for index in range(count)]
-    parameters = params(source_variables=sources, new_column_names=names)
-    inputdata, cdes = validate(method, parameters)
+    parameters = params(new_column_names=names)
+    inputdata, cdes = validate(method, parameters, sources=sources)
     assert inputdata.variables == list(frame) + names
     message = worker_pb2.RunUdfRequest()
     ParseDict(
-        {"preprocessing": [{"name": name, "parameters": parameters}]},
+        {"preprocessing": preprocessing_steps(name, sources, parameters, list(frame))},
         message.system_args,
     )
     transported = MessageToDict(message.system_args, preserving_proto_field_name=True)
@@ -134,12 +151,12 @@ def test_real_transport_and_worker_loop_preserve_sources_order_metadata_and_empt
             )
         )
     actual = pd.concat([result[0] for result in results])
+    complete = original.dropna()
     np.testing.assert_allclose(
         actual[names],
-        operation(frame[sources].to_numpy(dtype=float, na_value=np.nan)),
-        equal_nan=True,
+        operation(complete[sources].to_numpy(dtype=float)),
     )
-    pd.testing.assert_frame_equal(actual[original.columns], original)
+    pd.testing.assert_frame_equal(actual[original.columns], complete)
     pd.testing.assert_frame_equal(frame, original)
     assert source_metadata == metadata()
     for _, result_metadata in results:
@@ -155,35 +172,39 @@ def test_real_transport_and_worker_loop_preserve_sources_order_metadata_and_empt
 
 
 @pytest.mark.parametrize(
-    "overrides",
+    "sources, overrides",
     [
-        {"source_variables": []},
-        {"source_variables": "x"},
-        {"source_variables": ["unknown"]},
-        {"source_variables": ["x", "x"], "new_column_names": ["a", "b"]},
-        {"new_column_names": ["x"]},
-        {"new_column_names": [" "]},
-        {"new_column_names": ["a", "b"]},
-        {"source_variables": ["x", "y"], "new_column_names": ["a", "a"]},
-        {"n_variables": 1},
-        {"reusable_preprocessing": {}},
-        {"method": "other"},
+        (["unknown"], {}),
+        (["x", "x"], {"new_column_names": ["a", "b"]}),
+        (["x"], {"new_column_names": ["x"]}),
+        (["x"], {"new_column_names": [" "]}),
+        (["x"], {"new_column_names": ["a", "b"]}),
+        (["x", "y"], {"new_column_names": ["a", "a"]}),
+        (["x"], {"n_variables": 1}),
+        (["x"], {"reusable_preprocessing": {}}),
+        (["x"], {"method": "other"}),
     ],
 )
-def test_common_request_validation_rejects_invalid_contract(method, overrides):
+def test_common_request_validation_rejects_invalid_contract(method, sources, overrides):
     with pytest.raises(BadUserInput):
-        validate(method, params(**overrides))
+        validate(method, params(**overrides), sources=sources)
 
 
-@pytest.mark.parametrize("updates", [{"is_categorical": True}, {"sql_type": "text"}])
+@pytest.mark.parametrize(
+    "updates, message",
+    [
+        ({"is_categorical": True}, "numerical"),
+        ({"sql_type": "text"}, "numerical"),
+    ],
+)
 def test_numerical_source_metadata_requirement_is_not_a_name_enum_check(
-    method, updates
+    method, updates, message
 ):
     cdes = metadata()
     cdes["x"].update(updates)
     if updates.get("is_categorical"):
         cdes["x"]["enumerations"] = {"a": "a"}
-    with pytest.raises(BadUserInput, match="numerical"):
+    with pytest.raises(BadUserInput, match=message):
         validate(method, params(), cdes=cdes)
 
 
@@ -227,7 +248,7 @@ def test_real_worker_never_constructs_an_aggregation_client_for_a_local_udf(
             kw_args={},
             system_args=SimpleNamespace(
                 context_id="pointwise-test",
-                preprocessing=[{"name": name, "parameters": params()}],
+                preprocessing=preprocessing_steps(name, ["x"], params(), ["x"]),
                 metadata=metadata(),
                 inputdata=Inputdata(
                     data_model="test:0.1", datasets=["test"], variables=["x"]

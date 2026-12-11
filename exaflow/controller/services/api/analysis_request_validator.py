@@ -176,6 +176,7 @@ def _validate_and_apply_preprocessing(
     if not analysis_request_dto.preprocessing:
         return transformed_inputdata, transformed_data_model_cdes
 
+    completed_steps = set()
     for step in analysis_request_dto.preprocessing:
         name = step.name
         params = step.parameters
@@ -183,6 +184,16 @@ def _validate_and_apply_preprocessing(
             raise BadUserInput(f"Transformer '{name}' does not exist.")
 
         preprocessing_step_spec = preprocessing_steps_specs[name]
+        missing_prerequisites = [
+            prerequisite
+            for prerequisite in preprocessing_step_spec.required_preprocessing
+            if prerequisite not in completed_steps
+        ]
+        if missing_prerequisites:
+            raise BadUserInput(
+                f"Preprocessing step '{name}' requires these steps earlier in the "
+                f"request: {missing_prerequisites}."
+            )
         preprocessing_step_cls = exareme3_preprocessing_step_classes.get(name)
         step_data_model_cdes = transformed_data_model_cdes
         step_metadata = transformed_metadata
@@ -239,6 +250,7 @@ def _validate_and_apply_preprocessing(
         transformed_data_model_cdes = _convert_metadata_to_data_model_cdes(
             transformed_metadata
         )
+        completed_steps.add(name)
 
     return transformed_inputdata, transformed_data_model_cdes
 

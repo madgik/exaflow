@@ -73,6 +73,7 @@ class LongitudinalTransformer(PreprocessingStep):
     def get_specification(cls) -> specs.PreprocessingStepSpecification:
         return specs.PreprocessingStepSpecification(
             name="longitudinal_transformer",
+            required_preprocessing=["missing_values_handler"],
             desc="Longitudinal transformation between two visits.",
             documentation=(
                 "Transform selected variables between two visits using a "

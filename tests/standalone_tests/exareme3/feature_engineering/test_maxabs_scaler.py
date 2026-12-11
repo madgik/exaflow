@@ -14,6 +14,9 @@ from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.exareme3.feature_engineering.maxabs_scaler import (
     MaxAbsScalerStep,
 )
+from exaflow.algorithms.exareme3.missing_values.missing_values_handler import (
+    MissingValuesHandler,
+)
 from exaflow.controller.services.api.algorithm_spec_dtos import (
     _convert_transformer_specification_to_dto,
 )
@@ -63,12 +66,21 @@ def validate(params, cdes=None, selected=None):
             "datasets": ["test"],
             "variables": selected,
         },
-        preprocessing=[step(**params)],
+        preprocessing=[
+            {
+                "name": "missing_values_handler",
+                "parameters": {"strategies": {name: "drop" for name in selected}},
+            },
+            step(**params),
+        ],
         algorithm={"name": "describe", "x": [], "y": selected, "parameters": {}},
     )
     return _validate_and_apply_preprocessing(
         request,
-        {"maxabs_scaler": MaxAbsScalerStep.get_specification()},
+        {
+            "missing_values_handler": MissingValuesHandler.get_specification(),
+            "maxabs_scaler": MaxAbsScalerStep.get_specification(),
+        },
         {name: CommonDataElement(**value) for name, value in cdes.items()},
     )
 
@@ -77,6 +89,7 @@ def test_registration_specification_and_dto():
     assert exareme3_preprocessing_step_classes["maxabs_scaler"] is MaxAbsScalerStep
     spec = MaxAbsScalerStep.get_specification()
     serialized = _convert_transformer_specification_to_dto(spec).model_dump(mode="json")
+    assert serialized["required_preprocessing"] == ["missing_values_handler"]
     assert set(serialized["parameters"]) == {"source_variables", "new_column_names"}
     assert serialized["parameters"]["source_variables"]["multiple"]
     assert (

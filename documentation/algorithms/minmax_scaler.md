@@ -10,6 +10,8 @@ analysis in the same request; stored datasets are unchanged.
 
 ## Inputs
 
+Run Missing Values Handler before this step.
+
 | Parameter | Description | Default |
 | --- | --- | --- |
 | `source_variables` | Ordered, distinct numerical variables available in the request. | Required |

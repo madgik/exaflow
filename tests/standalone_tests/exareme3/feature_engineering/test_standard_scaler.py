@@ -15,6 +15,9 @@ from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.exareme3.feature_engineering.standard_scaler import (
     StandardScalerStep,
 )
+from exaflow.algorithms.exareme3.missing_values.missing_values_handler import (
+    MissingValuesHandler,
+)
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.statistics.describe import Describe
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
@@ -40,6 +43,15 @@ from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
     AggregationCoordinator,
 )
 from tests.standalone_tests.fedloom.utils.simulated_agg_client import SimulatedAggClient
+
+HANDLER_METADATA = {
+    "batch": {
+        "code": "batch",
+        "label": "Batch",
+        "sql_type": "int",
+        "is_categorical": False,
+    }
+}
 
 
 def metadata():
@@ -67,22 +79,39 @@ def inputdata():
     return Inputdata(data_model="test:0.1", datasets=["test"], variables=["crp"])
 
 
+def scaler_steps(params):
+    return [
+        {
+            "name": "missing_values_handler",
+            "parameters": {"strategies": {"batch": "drop"}},
+        },
+        {"name": "standard_scaler", "parameters": params},
+    ]
+
+
 def validate_request(params, *, variables=None, source_metadata=None):
     variables = ["crp"] if variables is None else variables
     source_metadata = metadata() if source_metadata is None else source_metadata
+    available_metadata = {**source_metadata, **HANDLER_METADATA}
     request = AnalysisRequestDTO(
         inputdata={
             "data_model": "test:0.1",
             "datasets": ["test"],
-            "variables": variables,
+            "variables": [*variables, "batch"],
         },
-        preprocessing=[{"name": "standard_scaler", "parameters": params}],
+        preprocessing=scaler_steps(params),
         algorithm={"name": "describe", "x": [], "y": variables, "parameters": {}},
     )
     return _validate_and_apply_preprocessing(
         request,
-        {"standard_scaler": StandardScalerStep.get_specification()},
-        {name: CommonDataElement(**value) for name, value in source_metadata.items()},
+        {
+            "missing_values_handler": MissingValuesHandler.get_specification(),
+            "standard_scaler": StandardScalerStep.get_specification(),
+        },
+        {
+            name: CommonDataElement(**value)
+            for name, value in available_metadata.items()
+        },
     )
 
 
@@ -452,6 +481,7 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
             "age": np.arange(40.0) + 100,
             "constant": np.full(40, 5),
             "dataset": ["test"] * 40,
+            "batch": np.ones(40, dtype=int),
         }
     )
     frame.loc[2, "crp"] = np.nan
@@ -467,14 +497,14 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
     inputdata_result, cdes = validate_request(
         params, variables=selected, source_metadata=source_metadata
     )
-    assert inputdata_result.variables == selected + names
+    assert inputdata_result.variables == [*selected, "batch", *names]
     coordinator = AggregationCoordinator(2)
 
     def run_worker(worker_id, part):
         try:
             request = worker_pb2.RunUdfRequest()
             ParseDict(
-                {"preprocessing": [{"name": "standard_scaler", "parameters": params}]},
+                {"preprocessing": scaler_steps(params)},
                 request.system_args,
             )
             transported = MessageToDict(
@@ -482,7 +512,7 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
             )
             return udf_service._apply_preprocessing_steps_to_data_and_metadata(
                 data=part.copy(),
-                metadata=deepcopy(source_metadata),
+                metadata=deepcopy({**source_metadata, **HANDLER_METADATA}),
                 preprocessing=transported["preprocessing"],
                 check_min_rows=False,
                 agg_client=SimulatedAggClient(

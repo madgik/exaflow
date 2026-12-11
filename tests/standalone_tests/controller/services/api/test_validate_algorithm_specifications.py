@@ -1,6 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
+from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import InputDataSpecification
 from exaflow.algorithms.specifications import InputDataStatType
@@ -65,6 +66,26 @@ def test_algorithm_spec_required_preprocessing_defaults_to_empty_list():
     spec = _sample_algorithm_spec()
 
     assert spec.required_preprocessing == []
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "categorical_column_creator",
+        "kmeans_cluster_creator",
+        "longitudinal_transformer",
+        "missing_values_handler",
+        "outlier_winsorizer",
+        "pca_column_creator",
+        "standard_scaler",
+    ],
+)
+def test_builtin_preprocessing_spec_dto_exposes_prerequisites(name):
+    spec = exareme3_preprocessing_step_classes[name].get_specification()
+    dto = _convert_transformer_specification_to_dto(spec)
+    expected = [] if name == "missing_values_handler" else ["missing_values_handler"]
+
+    assert dto.model_dump(mode="json")["required_preprocessing"] == expected
 
 
 def test_algorithm_spec_dto_exposes_flat_xy_without_inputdata_or_preprocessing():
@@ -188,6 +209,41 @@ def test_specifications_raise_when_required_preprocessing_is_missing_or_disabled
             "enabled: .*sample_preprocessing.*"
         ),
     ):
+        specifications._validate_required_preprocessing()
+
+
+@pytest.mark.parametrize("registered", [False, True])
+def test_step_prerequisite_must_be_enabled(registered):
+    specifications = Specifications.__new__(Specifications)
+    specifications.enabled_algorithms = {}
+    specifications.enabled_preprocessing_steps = {}
+    specifications._all_specs = {
+        "dependent": _sample_preprocessing_spec(
+            "dependent", required_preprocessing=["prerequisite"]
+        )
+    }
+    if registered:
+        specifications._all_specs["prerequisite"] = _sample_preprocessing_spec(
+            "prerequisite", enabled=False
+        )
+    specifications._filter_specifications()
+
+    with pytest.raises(
+        ValueError, match="Preprocessing step 'dependent' requires .*prerequisite"
+    ):
+        specifications._validate_required_preprocessing()
+
+
+@pytest.mark.parametrize("prerequisites", [{"a": ["a"]}, {"a": ["b"], "b": ["a"]}])
+def test_preprocessing_prerequisites_reject_cycles(prerequisites):
+    specifications = Specifications.__new__(Specifications)
+    specifications.enabled_algorithms = {}
+    specifications.enabled_preprocessing_steps = {
+        name: _sample_preprocessing_spec(name, required_preprocessing=required)
+        for name, required in prerequisites.items()
+    }
+
+    with pytest.raises(ValueError, match="Preprocessing prerequisites form a cycle"):
         specifications._validate_required_preprocessing()
 
 
