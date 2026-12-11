@@ -148,8 +148,8 @@ def aggregator(monkeypatch):
     cde = CommonDataElement(
         code="variable",
         label="Variable",
-        sql_type="int",
-        is_categorical=False,
+        type="binary",
+        enumerations={0: "No", 1: "Yes"},
     )
     fake = FakeWorkerLandscapeAggregator(
         datasets={"data_model": ["dataset"]},
@@ -190,9 +190,21 @@ def test_datasets_variables_route_contract(aggregator):
 
 def test_cdes_metadata_route_contract(aggregator):
     status, content_type, body = asyncio.run(_get("/cdes_metadata"))
+    # Enumerations are emitted as an ordered code/label array so the integer
+    # codes stay true JSON integers on the public API.
     expected = {
         "data_model": {
-            "variable": aggregator._cdes["data_model"].values["variable"].model_dump()
+            "variable": {
+                "code": "variable",
+                "label": "Variable",
+                "type": "binary",
+                "enumerations": [
+                    {"code": 0, "label": "No"},
+                    {"code": 1, "label": "Yes"},
+                ],
+                "min": None,
+                "max": None,
+            }
         }
     }
 

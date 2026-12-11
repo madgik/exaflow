@@ -40,3 +40,8 @@ The wrapper uses the requested fold count (default 5), runs the required missing
 |---|---|
 | `confusion_matrix` | Aggregated multiclass confusion matrix. |
 | `classification_summary` | Accuracy, precision, recall, F-score, and observation counts by fold and class. |
+
+## Variable types and coding
+
+`x` and `y` are categorical and are used by level code, as in categorical naive Bayes. Every declared level of an `x` variable gets a count column in each fold.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

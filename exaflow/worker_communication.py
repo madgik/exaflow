@@ -14,6 +14,8 @@ from pydantic import field_validator
 from exaflow import DType
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.column_names import DATASET_COL
+from exaflow.datatypes import CATEGORICAL_CDE_TYPES
+from exaflow.datatypes import CDEType
 
 
 class RequestIDNotFound(Exception):
@@ -126,7 +128,7 @@ class DataModelAttributes(ImmutableBaseModel):
 
 
 class DatasetInfo(ImmutableBaseModel):
-    code: str
+    code: int
     label: str
     variables: List[str] = Field(default_factory=list)
 
@@ -136,22 +138,82 @@ class DatasetsInfoPerDataModel(ImmutableBaseModel):
 
 
 class CommonDataElement(ImmutableBaseModel):
+    model_config = ConfigDict(frozen=True, use_enum_values=True)
+
     code: str
     label: str
-    sql_type: str
-    is_categorical: bool
-    enumerations: Optional[Dict[str, str]] = None
+    type: CDEType
+    # Categorical CDE levels use integer codes; derived text categoricals
+    # (categorical_column_creator and kmeans_cluster_creator outputs) keep
+    # text codes. List-form enumerations keep integer codes natively across
+    # JSON storage; dict keys are kept verbatim with no string coercion.
+    enumerations: Optional[Dict[Union[int, str], str]] = None
     min: Optional[float] = None
     max: Optional[float] = None
+
+    @field_validator("enumerations", mode="before")
+    @classmethod
+    def _validate_enumerations(cls, enumerations):
+        if enumerations is None:
+            return None
+        if isinstance(enumerations, list):
+            validated = {}
+            for item in enumerations:
+                if (
+                    not isinstance(item, dict)
+                    or "code" not in item
+                    or "label" not in item
+                ):
+                    raise ValueError(
+                        "Enumeration entries must be mappings with 'code' and 'label'."
+                    )
+                code = item["code"]
+                if isinstance(code, bool) or not isinstance(code, (int, str)):
+                    raise ValueError(
+                        "Enumeration codes must be all integers or all text, never mixed."
+                    )
+                validated[code] = item["label"]
+        elif isinstance(enumerations, dict):
+            validated = {}
+            for code, label in enumerations.items():
+                if isinstance(code, bool) or not isinstance(code, (int, str)):
+                    raise ValueError(
+                        "Enumeration codes must be all integers or all text, never mixed."
+                    )
+                validated[code] = label
+        else:
+            raise ValueError("Enumerations must be a dictionary or a code/label list.")
+
+        key_kinds = {type(code) for code in validated}
+        if len(key_kinds) > 1:
+            raise ValueError(
+                "Enumeration codes must be all integers or all text, never mixed."
+            )
+        return validated
+
+    @property
+    def is_categorical(self) -> bool:
+        return self.type in CATEGORICAL_CDE_TYPES
+
+    def _enumerations_equal(self, other: "CommonDataElement") -> bool:
+        if self.enumerations == other.enumerations:
+            if not self.is_categorical or self.enumerations is None:
+                return True
+            # Dict equality ignores key order, but the declared order defines
+            # ordinal ranks and binary 0/1 coding, so only those levels must
+            # be declared in the same order on every worker.
+            if self.type in (CDEType.ORDINAL, CDEType.BINARY):
+                return list(self.enumerations) == list(other.enumerations)
+            return True
+        return False
 
     def __eq__(self, other):
         return (
             isinstance(other, CommonDataElement)
             and self.code == other.code
             and self.label == other.label
-            and self.sql_type == other.sql_type
-            and self.is_categorical == other.is_categorical
-            and self.enumerations == other.enumerations
+            and self.type == other.type
+            and self._enumerations_equal(other)
             and self.max == other.max
             and self.min == other.min
         )
@@ -165,7 +227,8 @@ class CommonDataElements(BaseModel):
         """
         We are overriding the equals function to check that the two cdes have identical fields except one edge case.
         The edge case is that the two comparing cdes can only contain a difference in the field of enumerations in
-        the cde with code 'dataset' and still be considered compatible.
+        the cde with code 'dataset' and still be considered compatible. A label that
+        appears under different codes on the two workers is not compatible.
         """
         if set(self.values.keys()) != set(other.values.keys()):
             return False
@@ -184,12 +247,24 @@ class CommonDataElements(BaseModel):
 
         if (
             cde1.label != cde2.label
-            or cde1.sql_type != cde2.sql_type
-            or cde1.is_categorical != cde2.is_categorical
+            or cde1.type != cde2.type
             or cde1.max != cde2.max
             or cde1.min != cde2.min
         ):
             return False
+
+        enumerations1 = cde1.enumerations or {}
+        enumerations2 = cde2.enumerations or {}
+        for code in enumerations1.keys() & enumerations2.keys():
+            if enumerations1[code] != enumerations2[code]:
+                return False
+
+        # The same label under two codes makes one worker return no rows.
+        label_codes = {label: code for code, label in enumerations1.items()}
+        for code, label in enumerations2.items():
+            other_code = label_codes.get(label)
+            if other_code is not None and other_code != code:
+                return False
 
         return True
 

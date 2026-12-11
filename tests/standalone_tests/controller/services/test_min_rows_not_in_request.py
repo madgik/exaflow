@@ -19,7 +19,7 @@ def _udf(data):
 
 
 def _inputdata():
-    return Inputdata(data_model="dm:1", datasets=["ds"], variables=["x"])
+    return Inputdata(data_model="dm:1", datasets=[1], variables=["x"])
 
 
 class _FinishedCall:

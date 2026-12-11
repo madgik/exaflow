@@ -1,10 +1,11 @@
+import json
+
 import pytest
 from pydantic import ValidationError
 
 from exaflow.algorithms.specifications import AlgorithmSpecification
+from exaflow.algorithms.specifications import CDEType
 from exaflow.algorithms.specifications import InputDataSpecification
-from exaflow.algorithms.specifications import InputDataStatType
-from exaflow.algorithms.specifications import InputDataType
 from exaflow.algorithms.specifications import ParameterDictValueType
 from exaflow.algorithms.specifications import ParameterEnumSpecification
 from exaflow.algorithms.specifications import ParameterEnumType
@@ -27,8 +28,7 @@ def _input_spec(label="Outcome"):
     return InputDataSpecification(
         label=label,
         desc=label,
-        types=[InputDataType.TEXT],
-        stattypes=[InputDataStatType.NOMINAL],
+        types=[CDEType.NOMINAL],
         required=True,
         min_count=1,
         max_count=1,
@@ -77,10 +77,43 @@ def test_algorithm_spec_dto_exposes_flat_xy_without_inputdata_or_preprocessing()
 
     assert dto.y.label == "Outcome"
     assert dto.x.label == "Features"
+    assert dto.y.types == [CDEType.NOMINAL]
+    assert "stattypes" not in dto.y.model_dump()
+    assert "stattypes" not in dto.x.model_dump()
     assert dto.requires_validation_datasets is True
     assert dto.required_preprocessing == ["sample_preprocessing"]
     assert not hasattr(dto, "inputdata")
     assert not hasattr(dto, "preprocessing")
+
+
+_CDE_TYPE_VALUES = {member.value for member in CDEType}
+
+
+def test_served_specifications_emit_cde_types_without_stat_types():
+    from exaflow.controller.services.api.algorithm_spec_dtos import (
+        algorithm_specifications_dtos,
+    )
+
+    payload = algorithm_specifications_dtos.model_dump(mode="json")
+    dumped = json.dumps(payload)
+
+    assert "InputDataStatType" not in dumped
+    assert '"numerical"' not in dumped
+    saw_numerical = False
+    for algorithm in payload:
+        for slot in ("x", "y"):
+            slot_spec = algorithm.get(slot)
+            if slot_spec is None:
+                continue
+            types = slot_spec["types"]
+            assert types, algorithm["name"]
+            assert all(cde_type in _CDE_TYPE_VALUES for cde_type in types)
+            if types == ["continuous", "discrete"]:
+                saw_numerical = True
+        for parameter in (algorithm.get("parameters") or {}).values():
+            for cde_type in parameter.get("variable_types") or []:
+                assert cde_type in _CDE_TYPE_VALUES
+    assert saw_numerical
 
 
 def test_inputdata_specification_dto_exposes_source_variables_and_filters():
@@ -105,8 +138,7 @@ def test_preprocessing_spec_dto_exposes_output_columns():
         "new_column_names_param": "new_column_names",
         "columns": [
             {
-                "type": "text",
-                "stattype": "nominal",
+                "type": "nominal",
                 "column_count_param": None,
                 "enumerations": {
                     "source_parameter_name": "rules",

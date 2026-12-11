@@ -178,7 +178,7 @@ class OutlierReport:
                 records.append(
                     {
                         "variable": variable,
-                        "group": str(group),
+                        "group": group,
                         "data": self._report_variable(
                             data=group_data,
                             rule=rule,

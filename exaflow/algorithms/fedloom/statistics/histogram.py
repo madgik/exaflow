@@ -22,7 +22,28 @@ from exaflow.algorithms.fedloom.validation import check_dimensions
 from exaflow.algorithms.fedloom.validation import check_interval
 from exaflow.algorithms.fedloom.validation import check_scalar
 
-HistogramBin = Union[float, str]
+HistogramBin = Union[int, float, str]
+
+
+def _sorted_categories(categories: List) -> List:
+    """Sort categories with native ordering.
+
+    Numeric categories (including integer CDE codes) sort ascending so the
+    union keeps numeric order like 1, 2, 10 instead of lexicographic string
+    order; other categories sort by their text form.
+    """
+    numeric = all(
+        isinstance(cat, (int, float, np.integer, np.floating))
+        and not isinstance(cat, (bool, np.bool_))
+        for cat in categories
+    )
+    if categories and numeric:
+        return sorted(categories)
+    return sorted(categories, key=str)
+
+
+def _to_native_scalar(value):
+    return value.item() if isinstance(value, np.generic) else value
 
 
 def _wilkinson_step(
@@ -133,9 +154,11 @@ class SimpleHistogram:
 
 
 class CategoricalHistogram:
-    """A federated histogram algorithm for categorical (string) data.
+    """A federated histogram algorithm for categorical data.
 
-    This class computes the frequency of each unique category across all clients.
+    This class computes the frequency of each unique category across all
+    clients. Categories keep their native values: text categories stay text
+    and integer CDE codes stay integers.
     """
 
     def __init__(self, aggregator: NumpyAggregator):
@@ -151,7 +174,8 @@ class CategoricalHistogram:
         """Compute the federated histogram of a categorical array.
 
         Args:
-            x: Local data array for this client (typically strings).
+            x: Local data array for this client (categories as text or native
+               integer codes).
 
         Returns:
             A tuple containing:
@@ -176,22 +200,23 @@ class CategoricalHistogram:
             # No data case
             global_categories_raw = self.agg.fed_union(np.array([], dtype=object))
             global_categories = np.array(
-                sorted([str(cat) for cat in global_categories_raw]), dtype=object
+                _sorted_categories(global_categories_raw.tolist()), dtype=object
             )
             if len(global_categories) == 0:
                 return np.array([], dtype=object), np.array([], dtype=float)
             local_counts_dict = {}
         else:
-            # Get local unique elements and their counts in one go
-            # Stringify for sorting homogeneity
-            clean_x = x_obj[mask].astype(str)
+            # Get local unique elements and their counts in one go.
+            # Categories keep their native values so integer CDE codes are
+            # never widened to text.
+            clean_x = x_obj[mask]
             unique_elements, counts_elements = np.unique(clean_x, return_counts=True)
             local_counts_dict = dict(zip(unique_elements, counts_elements))
 
             # Determine global set of categories using the unique elements found
             global_categories_raw = self.agg.fed_union(unique_elements)
             global_categories = np.array(
-                sorted([str(cat) for cat in global_categories_raw]), dtype=object
+                _sorted_categories(global_categories_raw.tolist()), dtype=object
             )
 
         local_counts = np.array(
@@ -311,9 +336,7 @@ class GroupedHistogram:
     ) -> HistogramResult:
         check_dataframe(data, [y_var] + list(x_vars))
         y_meta = metadata.get(y_var, {})
-        is_categorical = y_meta.get("is_categorical", False)
-
-        if is_categorical:
+        if y_meta.get("type") in ("nominal", "ordinal", "binary"):
             return self._categorical_histogram(
                 data=data,
                 y_var=y_var,
@@ -370,23 +393,24 @@ class GroupedHistogram:
             groups = self._get_groups(aggregator, metadata, x_var, data[x_var])
             n_g, n_c = len(groups), len(categories)
             matrix = np.zeros((n_g, n_c), dtype=float)
-            y_str = data[y_var].astype(str)
-            x_str = data[x_var].astype(str)
             for i, group in enumerate(groups):
-                subset_y = y_str[x_str == str(group)]
-                matrix[i] = [float((subset_y == str(c)).sum()) for c in categories]
+                group_mask = (data[x_var] == group).fillna(False)
+                subset_y = data.loc[group_mask, y_var]
+                matrix[i] = [
+                    float((subset_y == c).fillna(False).sum()) for c in categories
+                ]
             global_matrix = np.asarray(
                 aggregator.fed_sum(matrix.flatten()), dtype=float
             ).reshape(n_g, n_c)
             grouped[x_var] = {
-                "groups": [str(g) for g in groups],
+                "groups": [_to_native_scalar(g) for g in groups],
                 "counts": [
                     self._mask_counts(row, min_row_count) for row in global_matrix
                 ],
             }
 
         return HistogramResult(
-            bins=[str(c) for c in categories],
+            bins=[_to_native_scalar(c) for c in categories],
             counts=masked,
             grouped=grouped,
         )
@@ -408,7 +432,7 @@ class GroupedHistogram:
         values = data[y_var].to_numpy(dtype=float, copy=False)
         bins = max(1, int(round(bins)))
 
-        is_integer = is_integer or metadata.get(y_var, {}).get("sql_type") == "int"
+        is_integer = is_integer or metadata.get(y_var, {}).get("type") == "discrete"
 
         check_choice(histogram_type, ("wilkinson", "simple"), name="histogram_type")
         if histogram_type == "wilkinson":
@@ -427,7 +451,7 @@ class GroupedHistogram:
             n_g, n_b = len(groups), len(bin_edges) - 1
             matrix = np.zeros((n_g, n_b), dtype=float)
             for i, group in enumerate(groups):
-                mask = data[x_var].astype(str) == str(group)
+                mask = (data[x_var] == group).fillna(False)
                 subset = data.loc[mask, y_var].to_numpy(dtype=float, copy=False)
                 local_hist, _ = np.histogram(subset, bins=bin_edges)
                 matrix[i] = local_hist.astype(float)
@@ -435,7 +459,7 @@ class GroupedHistogram:
                 aggregator.fed_sum(matrix.flatten()), dtype=float
             ).reshape(n_g, n_b)
             grouped[x_var] = {
-                "groups": [str(g) for g in groups],
+                "groups": [_to_native_scalar(g) for g in groups],
                 "counts": [
                     self._mask_counts(row, min_row_count) for row in global_matrix
                 ],
@@ -456,10 +480,12 @@ class GroupedHistogram:
         """
         x_meta = metadata.get(x_var, {})
         if x_meta and x_meta.get("enumerations"):
-            return list(x_meta["enumerations"].keys())
-        local_groups = series.dropna().astype(str).unique()
+            return [_to_native_scalar(k) for k in x_meta["enumerations"].keys()]
+        local_groups = series.dropna().unique()
         global_groups = aggregator.fed_union(np.array(local_groups, dtype=object))
-        return sorted([str(g) for g in global_groups])
+        return [
+            _to_native_scalar(g) for g in _sorted_categories(global_groups.tolist())
+        ]
 
     def _mask_counts(self, values, min_row_count: int):
         """Replace counts below *min_row_count* with ``None`` (privacy mask)."""

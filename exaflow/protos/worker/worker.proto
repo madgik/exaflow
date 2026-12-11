@@ -49,7 +49,8 @@ message DatasetsInfoPerDataModel {
 }
 
 message DatasetInfo {
-  string code = 1;
+  // Dataset codes are integers everywhere (data columns, registry, requests).
+  int32 code = 1;
   string label = 2;
   repeated string variables = 3;
 }
@@ -67,15 +68,27 @@ message CommonDataElements {
   map<string, CommonDataElement> values = 1;
 }
 
+// One enumeration level of a categorical CDE. Categorical codes are always
+// integers; the repeated field preserves the declared level order.
+message Enumeration {
+  int32 code = 1;
+  string label = 2;
+}
+
 message CommonDataElement {
   string code = 1;
   string label = 2;
-  string sql_type = 3;
-  bool is_categorical = 4;
-  map<string, string> enumerations = 5;
+  string type = 3;
+  reserved 4;
+  reserved "sql_type", "is_categorical";
+  // Tags 5 (map enumerations) and 8 (enumerations_order) are retired; the
+  // ordered `enumerations` repeated field takes tag 9 because map entries and
+  // Enumeration are wire-incompatible.
+  reserved 5, 8;
+  reserved "enumerations_order";
   google.protobuf.DoubleValue min = 6;
   google.protobuf.DoubleValue max = 7;
-  repeated string enumerations_order = 8;
+  repeated Enumeration enumerations = 9;
 }
 
 message GetDataModelAttributesResponse {
@@ -107,8 +120,11 @@ message HealthcheckResponse {
 message RunUdfRequest {
   string request_id = 1;
   string udf_registry_key = 2;
-  google.protobuf.Struct kw_args = 3;
-  google.protobuf.Struct system_args = 4;
+  // JSON-encoded dicts (same as the RunUdfResponse result encoding). Struct
+  // widened integers to floats and stringified nothing; JSON bytes keep the
+  // native int codes and preserve dict key order.
+  bytes kw_args = 3;
+  bytes system_args = 4;
 }
 
 message RunUdfResponse {

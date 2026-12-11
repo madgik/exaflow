@@ -47,15 +47,13 @@ class LinearSVM(Algorithm):
             y=specs.InputDataSpecification(
                 label="Target",
                 desc="Nominal target variable defining the classes.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
             ),
             x=specs.InputDataSpecification(
                 label="Features",
                 desc="Numerical covariates used to train the linear SVM.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
             ),
             parameters={

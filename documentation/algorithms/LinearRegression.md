@@ -26,7 +26,7 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 
 ## Application integration
 
-The wrapper one-hot encodes categorical covariates, passes numerical covariates through, and always includes an intercept. Required missing-value preprocessing runs before fitting. Response formatting distinguishes undefined and perfect-fit overall F statistics.
+The wrapper codes categorical covariates by CDE type (`binary` 0/1, `ordinal` `0..K-1` in declared level order, `nominal` one-hot), passes numerical covariates through, and always includes an intercept; a missing value or undeclared level in a `binary` or `ordinal` covariate raises an error. Required missing-value preprocessing runs before fitting. Response formatting distinguishes undefined and perfect-fit overall F statistics.
 
 ## Outputs
 
@@ -50,3 +50,8 @@ The wrapper one-hot encodes categorical covariates, passes numerical covariates 
 | `t_stats` | Coefficient t statistics. |
 | `pvalues` | Coefficient p-values. |
 | `lower_ci`, `upper_ci` | Confidence interval bounds. |
+
+## Variable types and coding
+
+`y` is numerical. Covariates are coded as in the shared page: `binary` as one 0/1 column (reference = code `0`), `ordinal` as one integer column `0..K-1` by declared order (equal spacing is assumed), `nominal` one-hot with the first sorted code as reference. A `binary` or `ordinal` covariate with a single observed value after filtering raises an error.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

@@ -334,7 +334,7 @@ def run_exareme3_smd(monkeypatch):
             engine=SimpleNamespace(run_udf=run_udf),
             logger=logging.getLogger(__name__),
             inputdata=Inputdata(
-                data_model="dm:1", datasets=["ds"], variables=["group", "value"]
+                data_model="dm:1", datasets=[1], variables=["group", "value"]
             ),
             x=["group"],
             y=["value"],

@@ -13,8 +13,8 @@ from exaflow.column_names import DATASET_COL
 
 class Inputdata(BaseModel):
     data_model: str
-    datasets: List[str]
-    validation_datasets: Optional[List[str]] = None
+    datasets: List[int]
+    validation_datasets: Optional[List[int]] = None
     filters: Optional[dict] = None
     variables: List[str]
 
@@ -102,7 +102,9 @@ def _apply_inputdata(
     all_datasets = inputdata.datasets + (
         inputdata.validation_datasets if inputdata.validation_datasets else []
     )
-    df = df[df[DATASET_COL].isin(all_datasets)]
+    # The data stores integer dataset codes; requests carry them as labels and
+    # the controller translates labels to codes before dispatch.
+    df = df[df[DATASET_COL].isin(set(all_datasets))]
 
     # Remove duplicates while preserving order to mirror the behaviour of the
     # SQL views used in the original algorithms.

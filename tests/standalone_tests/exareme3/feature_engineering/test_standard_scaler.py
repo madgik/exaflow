@@ -1,5 +1,6 @@
 """StandardScaler registration, public contract and worker-side execution."""
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from types import SimpleNamespace
@@ -7,8 +8,6 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import ParseDict
 from sklearn.preprocessing import StandardScaler as ReferenceScaler
 
 from exaflow import exareme3_preprocessing_step_classes
@@ -47,11 +46,16 @@ def metadata():
         "crp": {
             "code": "crp",
             "label": "CRP",
-            "sql_type": "real",
-            "is_categorical": False,
+            "type": "continuous",
             "min": 0,
             "max": 100,
-        }
+        },
+        "dataset": {
+            "code": "dataset",
+            "label": "Dataset",
+            "type": "nominal",
+            "enumerations": {"1": "test"},
+        },
     }
 
 
@@ -64,7 +68,7 @@ def parameters(**overrides):
 
 
 def inputdata():
-    return Inputdata(data_model="test:0.1", datasets=["test"], variables=["crp"])
+    return Inputdata(data_model="test:0.1", datasets=[0], variables=["crp"])
 
 
 def validate_request(params, *, variables=None, source_metadata=None):
@@ -148,8 +152,7 @@ def test_registration_and_inline_specification():
     assert spec.parameters["source_variables"].multiple
     assert spec.outputs.new_column_names_param == "new_column_names"
     assert len(spec.outputs.columns) == 1
-    assert spec.outputs.columns[0].type.value == "real"
-    assert spec.outputs.columns[0].stattype.value == "numerical"
+    assert spec.outputs.columns[0].type.value == "continuous"
     assert spec.outputs.columns[0].column_count_param == "source_variables"
     assert StandardScalerStep.aggregation_server_required()
 
@@ -159,7 +162,7 @@ def test_specification_dto_and_normal_request_validation():
     serialized = _convert_transformer_specification_to_dto(spec).model_dump(mode="json")
     assert serialized["name"] == "standard_scaler"
     assert set(serialized["parameters"]) == {"source_variables", "new_column_names"}
-    assert serialized["outputs"]["columns"][0]["type"] == "real"
+    assert serialized["outputs"]["columns"][0]["type"] == "continuous"
     _validate_parameters(
         parameters=parameters(),
         parameters_specs=spec.parameters,
@@ -212,8 +215,7 @@ def test_global_fit_preserves_source_and_metadata(partition_at):
         assert result_metadata["crp__scaled"] == {
             "code": "crp__scaled",
             "label": "crp__scaled",
-            "sql_type": "real",
-            "is_categorical": False,
+            "type": "continuous",
         }
 
 
@@ -355,9 +357,9 @@ def test_invalid_source_rejected(source):
 @pytest.mark.parametrize(
     "updates",
     [
-        {"sql_type": "text"},
-        {"is_categorical": True},
-        {"sql_type": "int", "is_categorical": True},
+        {"type": "nominal"},
+        {"type": "binary"},
+        {"type": "ordinal"},
     ],
 )
 def test_nonnumerical_source_rejected(updates):
@@ -369,9 +371,9 @@ def test_nonnumerical_source_rejected(updates):
         )
 
 
-def test_integer_constant_source_creates_real_output_without_changing_source():
+def test_integer_constant_source_creates_continuous_output_without_changing_source():
     source_metadata = metadata()
-    source_metadata["crp"]["sql_type"] = "int"
+    source_metadata["crp"]["type"] = "discrete"
     original_metadata = deepcopy(source_metadata)
     frame = pd.DataFrame({"crp": [5] * 10})
     source = frame["crp"].copy()
@@ -384,7 +386,7 @@ def test_integer_constant_source_creates_real_output_without_changing_source():
     assert pd.api.types.is_float_dtype(result["crp__scaled"])
     pd.testing.assert_series_equal(result["crp"], source)
     assert result_metadata["crp"] == original_metadata["crp"]
-    assert result_metadata["crp__scaled"]["sql_type"] == "real"
+    assert result_metadata["crp__scaled"]["type"] == "continuous"
     assert source_metadata == original_metadata
 
 
@@ -438,7 +440,7 @@ def test_real_worker_preprocessing_loop_forwards_derived_column():
     np.testing.assert_allclose(result["second"], result["crp__scaled"], atol=1e-14)
     pd.testing.assert_series_equal(result["crp"], original)
     assert list(result.columns) == ["crp", "crp__scaled", "second"]
-    assert result_metadata["second"]["sql_type"] == "real"
+    assert result_metadata["second"]["type"] == "continuous"
 
 
 @pytest.mark.parametrize("count", [1, 2, 3])
@@ -459,10 +461,13 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
     sources = list(reversed(selected))
     names = [f"derived_{i}" for i in range(count)]
     original = frame.copy(deep=True)
-    source_metadata = {
-        source: {**metadata()["crp"], "code": source, "label": source}
-        for source in selected
-    }
+    source_metadata = {**metadata()}
+    for source in selected:
+        source_metadata[source] = {
+            **metadata()["crp"],
+            "code": source,
+            "label": source,
+        }
     params = parameters(source_variables=sources, new_column_names=names)
     inputdata_result, cdes = validate_request(
         params, variables=selected, source_metadata=source_metadata
@@ -472,14 +477,16 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
 
     def run_worker(worker_id, part):
         try:
-            request = worker_pb2.RunUdfRequest()
-            ParseDict(
-                {"preprocessing": [{"name": "standard_scaler", "parameters": params}]},
-                request.system_args,
+            request = worker_pb2.RunUdfRequest(
+                system_args=json.dumps(
+                    {
+                        "preprocessing": [
+                            {"name": "standard_scaler", "parameters": params}
+                        ]
+                    }
+                ).encode("utf-8")
             )
-            transported = MessageToDict(
-                request.system_args, preserving_proto_field_name=True
-            )
+            transported = json.loads(request.system_args)
             return udf_service._apply_preprocessing_steps_to_data_and_metadata(
                 data=part.copy(),
                 metadata=deepcopy(source_metadata),
@@ -509,22 +516,15 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
     pd.testing.assert_frame_equal(frame, original)
     assert list(actual.columns) == list(original.columns) + names
     for _, result_metadata in results:
-        assert {key: result_metadata[key] for key in selected} == source_metadata
+        assert {key: result_metadata[key] for key in selected} == {
+            key: source_metadata[key] for key in selected
+        }
         for name in names:
-            assert result_metadata[name]["sql_type"] == cdes[name].sql_type == "real"
+            assert result_metadata[name]["type"] == cdes[name].type == "continuous"
 
 
 def test_controller_checks_output_namespace_including_unselected_dataset():
-    full_metadata = {
-        **metadata(),
-        "dataset": {
-            "code": "dataset",
-            "label": "Dataset",
-            "sql_type": "text",
-            "is_categorical": True,
-            "enumerations": {"test": "Test"},
-        },
-    }
+    full_metadata = metadata()
     with pytest.raises(BadUserInput, match="already exists"):
         validate_request(
             parameters(new_column_names=["dataset"]), source_metadata=full_metadata

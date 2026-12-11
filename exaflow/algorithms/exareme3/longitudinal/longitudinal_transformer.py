@@ -14,6 +14,7 @@ from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.column_names import DATASET_COL
 from exaflow.column_names import SUBJECT_ID_COL
 from exaflow.column_names import VISIT_ID_COL
+from exaflow.datatypes import CATEGORICAL_CDE_TYPES
 from exaflow.worker_communication import BadUserInput
 
 
@@ -63,8 +64,10 @@ class LongitudinalTransformer(PreprocessingStep):
         visit2 = self._params.get("visit2")
         strategies = self._params.get("strategies", {})
 
-        self._visit1: str = str(visit1) if visit1 is not None else ""
-        self._visit2: str = str(visit2) if visit2 is not None else ""
+        # Visit identifiers are integer CDE codes; they are kept native so the
+        # visitid column comparison below never stringifies them.
+        self._visit1 = visit1
+        self._visit2 = visit2
         self._strategies: Dict[str, str] = (
             dict(strategies) if isinstance(strategies, dict) else {}
         )
@@ -91,7 +94,7 @@ class LongitudinalTransformer(PreprocessingStep):
                 "visit1": specs.ParameterSpecification(
                     label="1st Visit",
                     desc="The earlier visit identifier.",
-                    types=[specs.ParameterType.TEXT],
+                    types=[specs.ParameterType.INT],
                     required=True,
                     multiple=False,
                     enums=specs.ParameterEnumSpecification(
@@ -102,7 +105,7 @@ class LongitudinalTransformer(PreprocessingStep):
                 "visit2": specs.ParameterSpecification(
                     label="2nd Visit",
                     desc="The later visit identifier.",
-                    types=[specs.ParameterType.TEXT],
+                    types=[specs.ParameterType.INT],
                     required=True,
                     multiple=False,
                     enums=specs.ParameterEnumSpecification(
@@ -144,7 +147,7 @@ class LongitudinalTransformer(PreprocessingStep):
         inputdata: Inputdata,
         metadata: Dict[str, dict],
     ) -> None:
-        if not self._visit1 or not self._visit2:
+        if self._visit1 is None or self._visit2 is None:
             raise BadUserInput("Both 'visit1' and 'visit2' parameters are required.")
         if self._visit1 == self._visit2:
             raise BadUserInput("'visit1' and 'visit2' must be different.")
@@ -220,12 +223,19 @@ class LongitudinalTransformer(PreprocessingStep):
 
         left = data[data[VISIT_ID_COL] == self._visit1]
         right = data[data[VISIT_ID_COL] == self._visit2]
-        merged = left.merge(
-            right,
-            on=key_cols,
-            suffixes=(VISIT1_VALUE_SUFFIX, VISIT2_VALUE_SUFFIX),
-            how="inner",
-        )
+        try:
+            merged = left.merge(
+                right,
+                on=key_cols,
+                suffixes=(VISIT1_VALUE_SUFFIX, VISIT2_VALUE_SUFFIX),
+                how="inner",
+                validate="one_to_one",
+            )
+        except pd.errors.MergeError as exc:
+            raise BadUserInput(
+                "Longitudinal data must contain at most one row per subject and visit "
+                "within each dataset."
+            ) from exc
         result = merged[key_cols].copy(deep=False)
 
         strategy_dispatch = {
@@ -250,9 +260,10 @@ class LongitudinalTransformer(PreprocessingStep):
         self, *, strategies: Dict[str, str], metadata: Dict[str, dict]
     ) -> None:
         for name, strategy in strategies.items():
-            if strategy == LongitudinalStrategy.DIFF.value and metadata.get(
-                name, {}
-            ).get("is_categorical"):
+            if (
+                strategy == LongitudinalStrategy.DIFF.value
+                and metadata.get(name, {}).get("type") in CATEGORICAL_CDE_TYPES
+            ):
                 raise BadUserInput(
                     f"Cannot take the difference for the nominal variable '{name}'."
                 )

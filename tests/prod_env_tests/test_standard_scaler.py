@@ -21,7 +21,7 @@ def payload(preprocessing, variables, *, datasets=None, source_variables=None):
             "data_model": "dementia:0.1",
             "datasets": datasets
             if datasets is not None
-            else ["edsd0", "edsd1", "edsd2", "edsd3"],
+            else ["EDSD_0", "EDSD_1", "EDSD_2", "EDSD_3"],
             "filters": None,
             "variables": [SOURCE] if source_variables is None else source_variables,
         },
@@ -62,14 +62,16 @@ def test_standard_scaler_public_specification():
     assert specification["parameters"]["source_variables"]["multiple"]
     assert specification["outputs"]["new_column_names_param"] == "new_column_names"
     assert len(specification["outputs"]["columns"]) == 1
-    assert specification["outputs"]["columns"][0]["type"] == "real"
+    assert specification["outputs"]["columns"][0]["type"] == "continuous"
     assert (
         specification["outputs"]["columns"][0]["column_count_param"]
         == "source_variables"
     )
 
 
-@pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])
+@pytest.mark.parametrize(
+    "datasets", [["EDSD_0"], ["EDSD_0", "EDSD_1", "EDSD_2", "EDSD_3"]]
+)
 @pytest.mark.parametrize(
     "sources",
     [
@@ -137,7 +139,7 @@ def test_standard_scaler_existing_masking_and_next_request_succeeds(case):
     upper = (values[index] + values[index + 1]) / 2
     if case == "empty_population":
         lower, upper = values[-1] + 1, values[-1] + 2
-    request = payload([step()], [SOURCE, OUTPUT], datasets=["edsd0"])
+    request = payload([step()], [SOURCE, OUTPUT], datasets=["EDSD_0"])
     request["inputdata"]["filters"] = {
         "condition": "AND",
         "rules": [
@@ -168,7 +170,7 @@ def test_standard_scaler_existing_masking_and_next_request_succeeds(case):
     # A failed empty fit must also release peers waiting in aggregation.
     following = requests.post(
         analysis_url,
-        json=payload([step()], [SOURCE, OUTPUT], datasets=["edsd0"]),
+        json=payload([step()], [SOURCE, OUTPUT], datasets=["EDSD_0"]),
         timeout=(5, 120),
     )
     assert following.status_code == 200, following.text

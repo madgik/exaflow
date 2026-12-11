@@ -45,6 +45,10 @@ class TTestIndependent:
 
         mask_a = _squeeze_if_needed(grouping == group_a)
         mask_b = _squeeze_if_needed(grouping == group_b)
+        if hasattr(mask_a, "fillna"):
+            mask_a = mask_a.fillna(False)
+        if hasattr(mask_b, "fillna"):
+            mask_b = mask_b.fillna(False)
 
         sample_a = to_numpy(values[mask_a]).reshape(-1)
         sample_b = to_numpy(values[mask_b]).reshape(-1)

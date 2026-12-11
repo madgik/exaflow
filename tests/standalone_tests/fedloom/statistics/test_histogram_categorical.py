@@ -60,8 +60,7 @@ class TestCategoricalHistogram(FederatedAlgorithmTest):
         local_counts_dict = {}
         for item in x:
             if not pd.isna(item):
-                s_item = str(item)
-                local_counts_dict[s_item] = local_counts_dict.get(s_item, 0) + 1
+                local_counts_dict[item] = local_counts_dict.get(item, 0) + 1
 
         unique_vals = sorted(local_counts_dict.keys())
 

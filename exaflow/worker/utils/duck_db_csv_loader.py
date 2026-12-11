@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from string import ascii_lowercase
@@ -11,6 +10,8 @@ from typing import NamedTuple
 import duckdb
 
 from exaflow.column_names import DATASET_COL
+from exaflow.datatypes import CDEType
+from exaflow.datatypes import validate_cde_enumeration_codes
 from exaflow.worker import config as worker_config
 from exaflow.worker.utils.logger import init_logger
 
@@ -51,7 +52,7 @@ def _reset_metadata_tables(conn: duckdb.DuckDBPyConnection):
         CREATE TABLE datasets (
             dataset_id INTEGER,
             data_model_id INTEGER,
-            code TEXT,
+            code INTEGER,
             label TEXT,
             status TEXT,
             csv_path TEXT,
@@ -71,30 +72,44 @@ def _collect_all_variables(metadata: dict) -> list[dict]:
     return _walk(metadata)
 
 
-_SQL_TYPE_TO_DUCKDB = {
-    "text": "VARCHAR",
-    "int": "INTEGER",
-    "real": "DOUBLE",
-}
-
-
 def _build_column_types(metadata: dict) -> dict[str, str]:
     """Map each variable code to its DuckDB column type.
 
-    Categorical variables are always stored as VARCHAR regardless of their
-    declared ``sql_type`` so that nominal codes are never silently cast to
-    integers or floats by DuckDB's type inference.
+    continuous is DOUBLE and discrete is INTEGER (subject identifiers are
+    discrete whole numbers). Every categorical variable (nominal, ordinal,
+    binary, the dataset CDE and visitid included) is stored as INTEGER codes,
+    the readable name living in the enumeration label. Categorical
+    enumerations must satisfy the integer coding contract: binary declares
+    the codes [0, 1], ordinal contiguous 1..K, nominal from 1 upwards.
+    Anything else is rejected: there is no text fallback.
     """
+    valid_types = [member.value for member in CDEType]
     column_types: dict[str, str] = {}
     for var in _collect_all_variables(metadata):
         code = var.get("code")
         if not code:
             continue
-        if var.get("isCategorical"):
-            column_types[code] = "VARCHAR"
+        cde_type = var.get("type")
+        if cde_type not in valid_types:
+            raise ValueError(
+                f"The CDE '{code}' has invalid type '{cde_type}'; "
+                f"valid types are: {valid_types}."
+            )
+        if cde_type == CDEType.CONTINUOUS:
+            column_type = "DOUBLE"
+        elif cde_type == CDEType.DISCRETE:
+            column_type = "INTEGER"
         else:
-            sql_type = var.get("sql_type", "text")
-            column_types[code] = _SQL_TYPE_TO_DUCKDB.get(sql_type, "VARCHAR")
+            # Categorical CDEs are stored as integer codes; there is no text
+            # fallback. The contract check names the type and the offending
+            # codes; wrap it with the CDE code so the failing element is
+            # identifiable in the error message.
+            try:
+                validate_cde_enumeration_codes(cde_type, var.get("enumerations"))
+            except ValueError as exc:
+                raise ValueError(f"CDE '{code}': {exc}") from exc
+            column_type = "INTEGER"
+        column_types[code] = column_type
     return column_types
 
 
@@ -116,6 +131,17 @@ def _load_variables_metadata(
         )
 
 
+def _dataset_labels(metadata: dict) -> dict[int, str]:
+    """Dataset code -> readable name, from the dataset CDE enumerations."""
+    for variable in _collect_all_variables(metadata):
+        if variable.get("code") == DATASET_COL:
+            enumerations = variable.get("enumerations") or []
+            if isinstance(enumerations, dict):
+                return dict(enumerations)
+            return {enum["code"]: enum.get("label", "") for enum in enumerations}
+    return {}
+
+
 def _build_dataset_properties(csv_columns: list[str], cde_codes: set[str]) -> dict:
     """CSV header columns that are CDEs, in header order."""
     variables = [column for column in csv_columns if column in cde_codes]
@@ -124,7 +150,6 @@ def _build_dataset_properties(csv_columns: list[str], cde_codes: set[str]) -> di
 
 def _reformat_metadata(metadata: dict) -> dict:
     new_key_assign = {
-        "isCategorical": "is_categorical",
         "minValue": "min",
         "maxValue": "max",
     }
@@ -134,13 +159,13 @@ def _reformat_metadata(metadata: dict) -> dict:
             reformatted[new_key] = reformatted.pop(old_key)
 
     if "enumerations" in reformatted and isinstance(reformatted["enumerations"], list):
-        reformatted["enumerations"] = OrderedDict(
-            (
-                enumeration.get("code", ""),
-                enumeration.get("label", ""),
-            )
+        reformatted["enumerations"] = [
+            {
+                "code": enumeration["code"],
+                "label": enumeration.get("label", ""),
+            }
             for enumeration in reformatted["enumerations"]
-        )
+        ]
 
     return reformatted
 
@@ -149,7 +174,7 @@ _SOURCE_CSV_COL = "__source_csv_idx"
 
 
 class PrimaryDataTable(NamedTuple):
-    dataset_csv_map: dict[str, Path]
+    dataset_csv_map: dict[int, Path]
     """Dataset code -> the CSV file that defines it."""
     csv_columns: dict[Path, list[str]]
     """Each CSV's header columns, in header order ([] if unreadable)."""
@@ -170,7 +195,19 @@ def _create_primary_data_table(
     if not csv_paths:
         raise ValueError("No CSV files provided to create the primary data table.")
 
-    column_types = _build_column_types(metadata) if metadata else None
+    column_types = _build_column_types(metadata) if metadata else {}
+    binary_columns = {
+        var["code"]
+        for var in _collect_all_variables(metadata or {})
+        if var.get("code") and var.get("type") == CDEType.BINARY
+    }
+    # Ordinal enumerations are validated to the contiguous codes 1..K, so the
+    # cardinality is the highest declared code.
+    ordinal_cardinalities = {
+        var["code"]: len(var.get("enumerations") or [])
+        for var in _collect_all_variables(metadata or {})
+        if var.get("code") and var.get("type") == CDEType.ORDINAL
+    }
 
     table_name = f"{table_prefix}__primary_data"
     conn.execute(f"DROP TABLE IF EXISTS {_quote_identifier(table_name)}")
@@ -197,7 +234,7 @@ def _create_primary_data_table(
 
     select_statements = []
     params: list[str] = []
-    for csv_path in csv_paths:
+    for source_idx, csv_path in enumerate(csv_paths):
         csv_columns = column_map[csv_path]
 
         # Build a per-CSV types= clause.  DuckDB's types= parameter only
@@ -209,21 +246,53 @@ def _create_primary_data_table(
             for col in csv_columns:
                 if col in column_types:
                     escaped = col.replace("'", "''")
-                    type_entries.append(f"'{escaped}': '{column_types[col]}'")
+                    csv_type = (
+                        "VARCHAR"
+                        if col in binary_columns or col in ordinal_cardinalities
+                        else column_types[col]
+                    )
+                    type_entries.append(f"'{escaped}': '{csv_type}'")
             if type_entries:
                 types_clause = ", types={" + ", ".join(type_entries) + "}"
 
         select_fields = []
         for column in combined_columns:
-            quoted_column = column.replace('"', '""')
-            if column in csv_columns:
-                select_fields.append(f'"{quoted_column}"')
-            else:
+            quoted_column = _quote_identifier(column)
+            if column not in csv_columns:
                 # Use a typed NULL so the column has the correct DuckDB type.
-                col_type = (column_types or {}).get(column, "VARCHAR")
-                select_fields.append(f'CAST(NULL AS {col_type}) AS "{quoted_column}"')
+                col_type = column_types.get(column, "VARCHAR")
+                select_fields.append(f"CAST(NULL AS {col_type}) AS {quoted_column}")
+            elif column in binary_columns:
+                # Reading as INTEGER directly would round fractional values.
+                integer_value = f"TRY_CAST({quoted_column} AS INTEGER)"
+                select_fields.append(
+                    f"CASE WHEN {quoted_column} IS NULL THEN NULL "
+                    f"WHEN regexp_full_match({quoted_column}, '-?[0-9]+') "
+                    f"AND {integer_value} IN (0, 1) THEN {integer_value} "
+                    f"ELSE error(?) END AS {quoted_column}"
+                )
+                params.append(
+                    f"Binary column '{column}' must contain only codes 0 and 1."
+                )
+            elif column in ordinal_cardinalities:
+                # Same strict integer-literal check as binary, bounded by the
+                # declared codes 1..K, so undeclared levels fail loudly.
+                max_code = ordinal_cardinalities[column]
+                integer_value = f"TRY_CAST({quoted_column} AS INTEGER)"
+                select_fields.append(
+                    f"CASE WHEN {quoted_column} IS NULL THEN NULL "
+                    f"WHEN regexp_full_match({quoted_column}, '-?[0-9]+') "
+                    f"AND {integer_value} BETWEEN 1 AND {max_code} THEN "
+                    f"{integer_value} ELSE error(?) END AS {quoted_column}"
+                )
+                params.append(
+                    f"Ordinal column '{column}' must contain only declared "
+                    f"codes 1 to {max_code}."
+                )
+            else:
+                select_fields.append(quoted_column)
 
-        select_fields.append(f'{len(params)} AS "{_SOURCE_CSV_COL}"')
+        select_fields.append(f'{source_idx} AS "{_SOURCE_CSV_COL}"')
         select_statements.append(
             "SELECT "
             + ", ".join(select_fields)
@@ -273,19 +342,19 @@ def _datasets_from_staging_table(
     staging_table: str,
     csv_paths: list[Path],
     column_map: dict[Path, list[str]],
-) -> dict[str, Path]:
-    codes_per_csv: dict[int, set[str]] = {idx: set() for idx in range(len(csv_paths))}
+) -> dict[int, Path]:
+    codes_per_csv: dict[int, set[int]] = {idx: set() for idx in range(len(csv_paths))}
     if any(DATASET_COL in columns for columns in column_map.values()):
         rows = conn.execute(
             f'SELECT DISTINCT "{DATASET_COL}", "{_SOURCE_CSV_COL}" '
             f"FROM {_quote_identifier(staging_table)}"
         ).fetchall()
         for dataset_code, source_idx in rows:
-            # Filter out empty/None values and strip strings
-            if dataset_code:
-                codes_per_csv[source_idx].add(str(dataset_code).strip())
+            # The dataset column is read as INTEGER; None means an empty cell.
+            if dataset_code is not None:
+                codes_per_csv[source_idx].add(int(dataset_code))
 
-    datasets: dict[str, Path] = {}
+    datasets: dict[int, Path] = {}
     for idx, csv_path in enumerate(csv_paths):
         if DATASET_COL not in column_map[csv_path]:
             LOGGER.warning(
@@ -365,6 +434,7 @@ def load_all_csvs_from_data_folder(request_id: str) -> str:
     models = _preflight_data_models(folder_path)
     conn = duckdb.connect(str(db_path), read_only=False)
     try:
+        conn.begin()
         _reset_metadata_tables(conn)
         data_model_id = 0
         dataset_id = 0
@@ -392,8 +462,27 @@ def load_all_csvs_from_data_folder(request_id: str) -> str:
                 ],
             )
 
-            assigned_datasets = sorted(dataset_csv_map.keys())
             cde_codes = set(_build_column_types(metadata))
+            dataset_labels = _dataset_labels(metadata)
+            # Datasets are identified by label across the federation.
+            if len(set(dataset_labels.values())) != len(dataset_labels):
+                raise ValueError(
+                    f"Data model '{code}:{version}' declares the same dataset "
+                    "label for more than one dataset code."
+                )
+
+            undeclared_datasets = sorted(
+                ds_code for ds_code in dataset_csv_map if ds_code not in dataset_labels
+            )
+            if undeclared_datasets:
+                raise ValueError(
+                    f"Data model '{code}:{version}' CSV files contain undeclared "
+                    f"dataset codes: {undeclared_datasets}."
+                )
+
+            assigned_datasets = [
+                ds_code for ds_code in dataset_labels if ds_code in dataset_csv_map
+            ]
 
             for dataset_code in assigned_datasets:
                 dataset_id += 1
@@ -414,12 +503,13 @@ def load_all_csvs_from_data_folder(request_id: str) -> str:
                         dataset_id,
                         data_model_id,
                         dataset_code,
-                        dataset_code,
+                        dataset_labels[dataset_code],
                         "ENABLED",
                         str(dataset_csv_path),
                         json.dumps(dataset_properties),
                     ],
                 )
+        conn.commit()
     finally:
         conn.close()
 

@@ -11,6 +11,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
+from exaflow.datatypes import CDEType
 from exaflow.worker_communication import BadUserInput
 
 FILTER_RULES_STRATEGY = "filter_rules"
@@ -89,8 +90,7 @@ class CategoricalColumnCreator(PreprocessingStep):
                 new_column_names_param="new_column_names",
                 columns=[
                     specs.PreprocessingOutputColumnSpecification(
-                        type=specs.InputDataType.TEXT,
-                        stattype=specs.InputDataStatType.NOMINAL,
+                        type=CDEType.NOMINAL,
                         enumerations=specs.PreprocessingOutputEnumerationsSpecification(
                             source_parameter_name="rules",
                             source_type=specs.PreprocessingOutputEnumerationSource.DICT_KEYS,
@@ -202,28 +202,32 @@ def _evaluate_filter(data: pd.DataFrame, filter_: dict) -> pd.Series:
 def _evaluate_filter_rule(series: pd.Series, rule: Dict[str, Any]) -> pd.Series:
     operator = rule["operator"]
     value = rule.get("value")
+
     if operator == "equal":
-        return series == value
-    if operator == "not_equal":
-        return series != value
-    if operator == "less":
-        return series < value
-    if operator == "greater":
-        return series > value
-    if operator == "less_or_equal":
-        return series <= value
-    if operator == "greater_or_equal":
-        return series >= value
-    if operator == "between":
-        return series.between(value[0], value[1])
-    if operator == "not_between":
-        return ~series.between(value[0], value[1])
-    if operator == "is_null":
-        return series.isnull()
-    if operator == "is_not_null":
-        return series.notnull()
-    if operator == "in":
-        return series.isin(value)
-    if operator == "not_in":
-        return ~series.isin(value)
-    raise BadUserInput(f"Operator: {operator} is not acceptable.")
+        mask = series == value
+    elif operator == "not_equal":
+        mask = (series != value) & series.notna()
+    elif operator == "less":
+        mask = series < value
+    elif operator == "greater":
+        mask = series > value
+    elif operator == "less_or_equal":
+        mask = series <= value
+    elif operator == "greater_or_equal":
+        mask = series >= value
+    elif operator == "between":
+        mask = series.between(value[0], value[1])
+    elif operator == "not_between":
+        mask = ~series.between(value[0], value[1]) & series.notna()
+    elif operator == "is_null":
+        mask = series.isnull()
+    elif operator == "is_not_null":
+        mask = series.notnull()
+    elif operator == "in":
+        mask = series.isin(value)
+    elif operator == "not_in":
+        mask = ~series.isin(value) & series.notna()
+    else:
+        raise BadUserInput(f"Operator: {operator} is not acceptable.")
+
+    return mask.fillna(False).astype(bool)

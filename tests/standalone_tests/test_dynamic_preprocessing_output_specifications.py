@@ -1,9 +1,9 @@
 """Exercise parameter-driven output widths through API and worker boundaries."""
 
+import json
+
 import pandas as pd
 import pytest
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import ParseDict
 from pydantic import ValidationError
 
 from exaflow.algorithms import specifications as specs
@@ -26,7 +26,7 @@ from tests.standalone_tests.test_preprocessing_output_specifications import _par
 from tests.standalone_tests.test_preprocessing_output_specifications import _request
 from tests.standalone_tests.test_preprocessing_output_specifications import _spec
 
-NUMERICAL = {"type": "real", "stattype": "numerical"}
+NUMERICAL = {"type": "continuous"}
 DYNAMIC = {**NUMERICAL, "column_count_param": "n_components"}
 
 
@@ -73,10 +73,14 @@ def test_mixed_outputs_agree_across_controller_and_worker_protobuf(monkeypatch, 
         _cdes(),
     )
 
-    request = worker_pb2.RunUdfRequest()
-    ParseDict({"preprocessing": [step.model_dump(mode="json")]}, request.system_args)
-    transported = MessageToDict(request.system_args, preserving_proto_field_name=True)
-    assert type(transported["preprocessing"][0]["parameters"]["n_components"]) is float
+    request = worker_pb2.RunUdfRequest(
+        system_args=json.dumps(
+            {"preprocessing": [step.model_dump(mode="json")]}
+        ).encode("utf-8")
+    )
+    transported = json.loads(request.system_args)
+    # The JSON-bytes wire keeps integer parameters exact.
+    assert type(transported["preprocessing"][0]["parameters"]["n_components"]) is int
     data, metadata = udf_service._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame({"age": [20, 40]}),
         metadata={"age": _cdes()["age"].model_dump()},
@@ -89,7 +93,7 @@ def test_mixed_outputs_agree_across_controller_and_worker_protobuf(monkeypatch, 
         20.0 * index for index in range(1, len(names) + 1)
     ]
     for name in names:
-        assert cdes[name].sql_type == metadata[name]["sql_type"] == "real"
+        assert cdes[name].type == metadata[name]["type"] == "continuous"
         assert not cdes[name].is_categorical
         assert cdes[name].enumerations is None
 
@@ -106,13 +110,12 @@ def test_dynamic_only_outputs(count):
         {},
     )
     assert list(resolved) == names
-    assert all(column["sql_type"] == "real" for column in resolved.values())
+    assert all(column["type"] == "continuous" for column in resolved.values())
 
 
 def test_multiple_dynamic_groups_and_independent_nominal_metadata():
     nominal = {
-        "type": "text",
-        "stattype": "nominal",
+        "type": "nominal",
         "enumerations": {"source_parameter_name": "rules", "source_type": "dict_keys"},
     }
     specification = _spec(
@@ -133,14 +136,8 @@ def test_multiple_dynamic_groups_and_independent_nominal_metadata():
         {},
     )
     assert list(resolved) == names
-    assert [column["is_categorical"] for column in resolved.values()] == [
-        True,
-        True,
-        True,
-        False,
-        False,
-        False,
-        False,
+    assert [column["type"] for column in resolved.values()] == 3 * ["nominal"] + 4 * [
+        "continuous"
     ]
     for name in names[:3]:
         assert resolved[name]["enumerations"] == {"low": "low", "high": "high"}
@@ -330,7 +327,7 @@ def test_list_length_defines_output_count_and_survives_dto(count):
     assert dto.parameters["selected_items"].multiple
     resolved = resolve_output_metadata(specification, parameters, {})
     assert list(resolved) == parameters["new_column_names"]
-    assert all(column["sql_type"] == "real" for column in resolved.values())
+    assert all(column["type"] == "continuous" for column in resolved.values())
 
 
 @pytest.mark.parametrize("type_", [specs.ParameterType.TEXT, specs.ParameterType.INT])
@@ -412,9 +409,12 @@ def test_list_count_agrees_across_controller_and_worker_protobuf(monkeypatch, co
         {"test_projection": ListCountProjection.get_specification()},
         _cdes(),
     )
-    request = worker_pb2.RunUdfRequest()
-    ParseDict({"preprocessing": [step.model_dump(mode="json")]}, request.system_args)
-    transported = MessageToDict(request.system_args, preserving_proto_field_name=True)
+    request = worker_pb2.RunUdfRequest(
+        system_args=json.dumps(
+            {"preprocessing": [step.model_dump(mode="json")]}
+        ).encode("utf-8")
+    )
+    transported = json.loads(request.system_args)
     data, metadata = udf_service._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame({"age": [20, 40]}),
         metadata={"age": _cdes()["age"].model_dump()},
@@ -424,7 +424,6 @@ def test_list_count_agrees_across_controller_and_worker_protobuf(monkeypatch, co
     )
     assert inputdata.variables[-count:] == list(data.columns[1:]) == names
     for index, name in enumerate(names):
-        assert cdes[name].sql_type == metadata[name]["sql_type"] == "real"
+        assert cdes[name].type == metadata[name]["type"] == "continuous"
         assert not cdes[name].is_categorical
-        assert metadata[name]["is_categorical"] is False
         assert data[name].tolist() == [20.0 * (index + 1), 40.0 * (index + 1)]

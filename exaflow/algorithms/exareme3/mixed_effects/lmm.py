@@ -8,9 +8,10 @@ from exaflow.algorithms.exareme3.mixed_effects.mixed_effects_common import (
     split_grouping_var,
 )
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
+from exaflow.algorithms.exareme3.utils.covariate_encoding import (
+    build_covariate_transformer,
+)
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
-from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
-from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.mixed_effects import LMM as FedloomLMM
 
 
@@ -80,8 +81,7 @@ class LMM(Algorithm):
                     "integer-valued outcomes are supported when a linear "
                     "mixed-model assumption is appropriate."
                 ),
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),
@@ -91,13 +91,8 @@ class LMM(Algorithm):
                     "Covariates plus one or two random-intercept grouping variables."
                 ),
                 types=[
-                    specs.InputDataType.REAL,
-                    specs.InputDataType.INT,
-                    specs.InputDataType.TEXT,
-                ],
-                stattypes=[
-                    specs.InputDataStatType.NUMERICAL,
-                    specs.InputDataStatType.NOMINAL,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=True,
                 min_count=2,
@@ -176,11 +171,9 @@ def lmm_local_step(
     grouping_var,
     categorical_vars,
     numerical_vars,
+    metadata,
 ):
-    transformer = ColumnTransformer(
-        [("cat", OneHotEncoder(), categorical_vars)],
-        remainder="passthrough",
-    )
+    transformer = build_covariate_transformer(categorical_vars, metadata)
     transformer.fit(
         agg_client=agg_client,
         data=data,

@@ -5,6 +5,7 @@ from typing import Union
 
 import pandas as pd
 from pydantic import BaseModel
+from pydantic import field_validator
 
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
@@ -13,6 +14,8 @@ from exaflow.algorithms.fedloom.statistics.descriptive_stats import (
     DescriptiveStatistics,
 )
 from exaflow.column_names import DATASET_COL
+from exaflow.datatypes import CATEGORICAL_CDE_TYPES
+from exaflow.datatypes import CDEType
 
 DATASET_VAR_NAME = DATASET_COL
 
@@ -39,10 +42,18 @@ class NominalDescriptiveStats(BaseModel):
     num_total: int
     counts: Dict[str, int]
 
+    @field_validator("counts", mode="before")
+    @classmethod
+    def _stringify_count_keys(cls, counts: Dict) -> Dict[str, int]:
+        # Level codes are native integers; JSON object keys are text.
+        return {str(code): count for code, count in counts.items()}
+
 
 class Variable(BaseModel):
     variable: str
-    dataset: str
+    # Per-dataset rows carry native integer dataset codes; the global summary
+    # row carries a non-code text sentinel ("all datasets").
+    dataset: Union[int, str]
     data: Union[NominalDescriptiveStats, NumericalDescriptiveStats, None]
 
     @classmethod
@@ -95,13 +106,8 @@ class Describe(Algorithm):
                 label="Variables",
                 desc="Variables to summarize.",
                 types=[
-                    specs.InputDataType.INT,
-                    specs.InputDataType.REAL,
-                    specs.InputDataType.TEXT,
-                ],
-                stattypes=[
-                    specs.InputDataStatType.NUMERICAL,
-                    specs.InputDataStatType.NOMINAL,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=True,
             ),
@@ -109,13 +115,8 @@ class Describe(Algorithm):
                 label="Additional variables",
                 desc="Optional additional variables to summarize.",
                 types=[
-                    specs.InputDataType.INT,
-                    specs.InputDataType.REAL,
-                    specs.InputDataType.TEXT,
-                ],
-                stattypes=[
-                    specs.InputDataStatType.NUMERICAL,
-                    specs.InputDataStatType.NOMINAL,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=False,
             ),
@@ -132,10 +133,14 @@ class Describe(Algorithm):
         y_vars = self.y or []
         variable_names = [v for v in (x_vars + y_vars) if v != DATASET_VAR_NAME]
         numerical_vars = [
-            var for var in variable_names if not self.metadata[var]["is_categorical"]
+            var
+            for var in variable_names
+            if self.metadata[var]["type"] not in CATEGORICAL_CDE_TYPES
         ]
         nominal_vars = [
-            var for var in variable_names if self.metadata[var]["is_categorical"]
+            var
+            for var in variable_names
+            if self.metadata[var]["type"] in CATEGORICAL_CDE_TYPES
         ]
         nominal_levels = {}
         for var in nominal_vars:
@@ -145,8 +150,7 @@ class Describe(Algorithm):
         integer_vars = [
             var
             for var in numerical_vars
-            if self.metadata.get(var, {}).get("sql_type")
-            == specs.InputDataType.INT.value
+            if self.metadata.get(var, {}).get("type") == CDEType.DISCRETE
         ]
 
         local_results = self.run_local_udf(

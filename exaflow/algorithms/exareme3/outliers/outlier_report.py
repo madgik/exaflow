@@ -34,7 +34,7 @@ class OutlierReportData(BaseModel):
 
 class OutlierReportRecord(BaseModel):
     variable: str
-    dataset: str
+    dataset: int
     data: OutlierReportData
 
 
@@ -91,15 +91,13 @@ class OutlierReport(Algorithm):
             y=specs.InputDataSpecification(
                 label="Variables",
                 desc="One or more numerical variables to inspect for outliers.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
             ),
             x=specs.InputDataSpecification(
                 label="Additional variables",
                 desc="Optional numerical variables to inspect for outliers.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=False,
             ),
             parameters={

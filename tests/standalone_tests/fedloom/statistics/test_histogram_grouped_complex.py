@@ -49,7 +49,7 @@ class TestFederatedSQLComplexHistograms(FederatedAlgorithmTest):
 
             # Categorical Histogram ground truth
             cats = sub["val_cat"].to_numpy(dtype=float)
-            cats_clean = [str(c) for c in cats if not pd.isna(c)]
+            cats_clean = [c for c in cats if not pd.isna(c)]
             unique_cats = sorted(set(cats_clean))
             if not unique_cats:
                 cat_res = (np.array([], dtype=object), np.array([], dtype=float))

@@ -26,11 +26,11 @@ def compare_results(result, expected):
     # sort records by variable and dataset in order to compare them
     result_records = sorted(
         result,
-        key=lambda rec: rec["variable"] + rec["dataset"],
+        key=lambda rec: (rec["variable"], str(rec["dataset"])),
     )
     expected_records = sorted(
         expected,
-        key=lambda rec: rec["variable"] + rec["dataset"],
+        key=lambda rec: (rec["variable"], str(rec["dataset"])),
     )
     compare_records(result_records, expected_records)
 

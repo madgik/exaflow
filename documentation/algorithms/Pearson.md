@@ -37,3 +37,8 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 | `p_values` | Matrix of p-values. |
 | `ci_lo` | Matrix of lower confidence interval bounds. |
 | `ci_hi` | Matrix of upper confidence interval bounds. |
+
+## Variable types and coding
+
+Only numerical variables are accepted.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

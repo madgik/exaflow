@@ -12,8 +12,8 @@ under fixed margins.
 
 | Input | Description |
 |---|---|
-| `y` | Binary nominal outcome variable. |
-| `x` | Binary nominal factor variable. |
+| `y` | Binary outcome variable. Only variables declared `binary` are accepted; a two-level `nominal` variable is rejected. |
+| `x` | Binary factor variable. Only variables declared `binary` are accepted; a two-level `nominal` variable is rejected. |
 
 ### Parameters
 
@@ -31,3 +31,8 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 | `p_value` | Exact p-value. |
 | `x_labels` | Factor-level row labels. |
 | `y_labels` | Outcome-level column labels. |
+
+## Variable types and coding
+
+`x` and `y` must both be `binary` (codes `0` and `1`); a `nominal` variable with two levels is rejected. The 2x2 table is built from the 0/1 codes.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

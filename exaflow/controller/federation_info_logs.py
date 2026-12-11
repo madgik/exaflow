@@ -2,6 +2,7 @@ from typing import Any
 from typing import Dict
 from typing import List
 from typing import Optional
+from typing import Sequence
 
 #  ~~~ ATTENTION ~~~ Changing these logs will have implications on the federation_info script.
 
@@ -11,13 +12,14 @@ def log_experiment_execution(
     request_id: str,
     context_id: str,
     algorithm_name: str,
-    datasets: List[str],
+    datasets: Sequence[str | int],
     algorithm_parameters: Optional[Dict[str, Any]],
     local_worker_ids: List[str],
 ):
+    dataset_list = ",".join(str(dataset) for dataset in datasets)
     logger.info(
         f"Experiment with request id '{request_id}' and context id '{context_id}' is starting "
-        f"algorithm '{algorithm_name}', touching datasets '{','.join(datasets)}' on local "
+        f"algorithm '{algorithm_name}', touching datasets '{dataset_list}' on local "
         f"workers '{','.join(local_worker_ids)}' with parameters '{algorithm_parameters}'."
     )
 

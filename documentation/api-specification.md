@@ -54,7 +54,7 @@ ______________________________________________________________________
 | `GET /datasets` | Returns available datasets grouped by data model. | Populate data model and dataset selectors. |
 | `GET /datasets_locations` | Returns dataset-to-worker mapping per data model. | Optional diagnostics or data location display. |
 | `GET /datasets_variables` | Returns available variables per dataset and data model. | Inform variable availability in the UI. |
-| `GET /cdes_metadata` | Returns CDE metadata per data model. | Validate variable types, stattypes, filters, and enum-derived parameters. |
+| `GET /cdes_metadata` | Returns CDE metadata per data model. | Validate variables, types, filters, and enum-derived parameters. |
 | `GET /data_models_attributes` | Returns data model metadata/attributes. | Display data-model-level metadata. |
 
 ______________________________________________________________________
@@ -97,8 +97,8 @@ Example:
 | `desc` | `string` | Short algorithm description. | Use in compact UI surfaces such as algorithm lists. |
 | `documentation` | `string` | Longer algorithm documentation. | Use in details/help views. |
 | `label` | `string` | Human-readable algorithm name. | Use as display label. |
-| `y` | `InputDataSpecificationDTO` | Algorithm-defined primary variable slot. | Usually dependent, outcome, or primary variables. |
-| `x` | `InputDataSpecificationDTO \| null` | Optional algorithm-defined secondary variable slot. | Usually independent, covariate, or input variables. If absent, do not render/send `algorithm.x`. |
+| `y` | `AlgorithmInputDataSpecificationDTO` | Algorithm-defined primary variable slot. | Usually dependent, outcome, or primary variables. Match CDEs on `types` only. |
+| `x` | `AlgorithmInputDataSpecificationDTO \| null` | Optional algorithm-defined secondary variable slot. | Usually independent, covariate, or input variables. If absent, do not render/send `algorithm.x`. |
 | `requires_validation_datasets` | `boolean` | Whether `inputdata.validation_datasets` is required. | If false, validation datasets are rejected. |
 | `parameters` | `object \| null` | Map of parameter name to `ParameterSpecificationDTO`. | Request parameter keys outside this map are rejected. |
 | `required_preprocessing` | `string[]` | Preprocessing step ids that must be included in execution requests. | The server rejects requests that omit any listed step. |
@@ -120,7 +120,9 @@ validated. Preprocessing specifications are exposed separately by
 | `variables` | `InputDataSpecificationDTO` | Specification for request field `inputdata.variables`. | Source columns available to preprocessing and algorithms. |
 | `validation_datasets` | `InputDataSpecificationDTO \| null` | Validation dataset slot. | Required only when the selected algorithm has `requires_validation_datasets=true`. |
 
-### `InputDataSpecificationDTO`
+### `AlgorithmInputDataSpecificationDTO`
+
+Variable slot on `GET /specifications/algorithms` (`y` and `x`). `types` carries the accepted CDE types (`CDEType` values) directly.
 
 Example:
 
@@ -128,9 +130,8 @@ Example:
 {
   "label": "Variable",
   "desc": "Variable used by the algorithm.",
-  "types": ["real"],
   "required": true,
-  "stattypes": ["numerical"],
+  "types": ["continuous", "discrete"],
   "min_count": 1,
   "max_count": 1
 }
@@ -140,11 +141,23 @@ Example:
 | --- | --- | --- | --- |
 | `label` | `string` | UI label for the input slot. | Use in form labels and validation messages. |
 | `desc` | `string` | Short input description. | Use as helper text. |
-| `types` | `string[]` | Allowed value/CDE types. | Variable slots use `real`, `int`, or `text`; filter specs use `jsonObject`. A slot that allows `real` also accepts `int` CDEs. |
+| `types` | `string[]` | Allowed CDE types. | Slots match CDEs one-to-one against CDE `type` values (`continuous`, `discrete`, `nominal`, `ordinal`, `binary`): numerical slots list `["continuous", "discrete"]`, `nominal` accepts only `nominal` CDEs, `ordinal` accepts only `ordinal` CDEs, and `binary` accepts only `binary` CDEs. A slot that accepts several categorical kinds lists each of them, e.g. `["nominal", "ordinal", "binary"]`. A nominal CDE is never accepted by an `ordinal`-only or `binary`-only slot, even with two levels. Categorical CDEs without enumerations are rejected. See [Data Types, Storage and Variable Coding](data-types-and-coding.md). |
 | `required` | `boolean` | Whether the slot is required when `min_count` is not set. | Effective minimum is `min_count` if present, otherwise `1` when required and `0` when optional. |
-| `stattypes` | `string[] \| null` | Allowed statistical types for variable slots. | `numerical` means non-categorical CDEs; `nominal` means categorical CDEs. Engine fields use `null`. |
 | `min_count` | `integer \| null` | Minimum number of selected values. | Must be non-negative. |
 | `max_count` | `integer \| null` | Maximum number of selected values. | `null` means no explicit maximum; when set, must be non-negative and not less than `min_count`. |
+
+### `InputDataSpecificationDTO`
+
+Engine request fields on `GET /specifications/inputdata` (`data_model`, `datasets`, `filters`, `variables`, `validation_datasets`). These are not CDE slots, so `types` lists engine request value types (`InputDataType`) rather than CDE types.
+
+| Field | Type | Meaning | Validation / UI Notes |
+| --- | --- | --- | --- |
+| `label` | `string` | UI label for the request field. | Use in form labels and validation messages. |
+| `desc` | `string` | Short field description. | Use as helper text. |
+| `types` | `string[]` | Allowed request value types. | `text` for data model, dataset, and variable names. `jsonObject` for filters. |
+| `required` | `boolean` | Whether the field is required when `min_count` is not set. | Effective minimum is `min_count` if present, otherwise `1` when required and `0` when optional. |
+| `min_count` | `integer \| null` | Minimum number of selected values. | Must be non-negative. |
+| `max_count` | `integer \| null` | Maximum number of selected values. | `null` means no explicit maximum. |
 
 ### `ParameterSpecificationDTO`
 
@@ -165,7 +178,8 @@ Example:
   "dict_values_type": null,
   "dict_values_enums": null,
   "min": null,
-  "max": null
+  "max": null,
+  "variable_types": null
 }
 ```
 
@@ -183,6 +197,7 @@ Example:
 | `dict_values_enums` | `ParameterEnumSpecificationDTO \| null` | Allowed values for every dict value. | Valid only when `types` contains `dict`. |
 | `min` | `number \| null` | Numeric lower bound. | Apply to numeric parameter values. |
 | `max` | `number \| null` | Numeric upper bound. | Apply to numeric parameter values. |
+| `variable_types` | `string[] \| null` | CDE types the variable selected by this parameter must have. | Only set on parameters whose `enums.type` is `input_var_names` (e.g. Cox `event_var` requires `["binary"]`). Offer only variables whose CDE `type` matches exactly; the server rejects any other type. |
 
 Spec-load validation:
 
@@ -225,10 +240,10 @@ Enum types:
 | `new_column_names_param` | `string` | Name of a required text-list parameter containing new column names. |
 | `columns` | `array` | Nonempty ordered list of column specifications. |
 
-Each column declares `type` (`text`, `int`, or `real`) and `stattype`
-(`nominal` or `numerical`). Nominal outputs support text/integer types and require
-`enumerations`; numerical outputs support integer/real types and serialize
-`enumerations: null`. A missing or null `column_count_param` describes one output
+Each column declares the CDE `type` of the generated column: `continuous`,
+`discrete`, `nominal`, `ordinal`, or `binary`. Categorical outputs (`nominal`,
+`ordinal`, `binary`) require `enumerations`; numerical outputs (`continuous`,
+`discrete`) serialize `enumerations: null`. A missing or null `column_count_param` describes one output
 column. When non-null, `column_count_param` references a required request
 parameter. For a single-valued integer parameter, the definition repeats by its
 supplied positive value. For a parameter declared with `multiple: true`, it
@@ -252,7 +267,7 @@ collide with existing or earlier generated columns. There is no literal
 `column_count` field and no automatic backend naming. Unset optional output and
 enumeration-source fields are serialized as `null`, consistent with other
 optional specification fields. For example, a fixed numerical column is returned
-as `{"type": "real", "stattype": "numerical", "column_count_param": null, "enumerations": null}`. Examples below may omit unused optional fields for
+as `{"type": "continuous", "column_count_param": null, "enumerations": null}`. Examples below may omit unused optional fields for
 brevity; clients must accept their null representation. Removing null filtering
 changes the JSON shape but does not change validation or output resolution.
 
@@ -302,11 +317,10 @@ fixed numerical column followed by a dynamic block is:
   "outputs": {
     "new_column_names_param": "new_column_names",
     "columns": [
-      {"type": "real", "stattype": "numerical"},
+      {"type": "continuous"},
       {
         "column_count_param": "n_components",
-        "type": "real",
-        "stattype": "numerical"
+        "type": "continuous"
       }
     ]
   }
@@ -334,8 +348,7 @@ A rule-based nominal column declares:
 
 ```json
 {
-  "type": "text",
-  "stattype": "nominal",
+  "type": "nominal",
   "enumerations": {
     "source_parameter_name": "rules",
     "source_type": "dict_keys",
@@ -366,9 +379,9 @@ ______________________________________________________________________
 
 | Endpoint | Data Used By UI |
 | --- | --- |
-| `GET /datasets` | Map keyed by data model; use the selected `inputdata.data_model` key to get valid dataset names. |
+| `GET /datasets` | Map keyed by data model; use the selected `inputdata.data_model` key to get valid dataset labels (such as `"EDSD_0"`; each is the label of a `dataset` enumeration in `GET /cdes_metadata`). |
 | `GET /datasets_variables` | Map keyed by data model and dataset; use it to inspect variable availability. |
-| `GET /cdes_metadata` | Map keyed by data model; use the selected `inputdata.data_model` key to get CDE `sql_type`, categorical status, and enumerations. |
+| `GET /cdes_metadata` | Map keyed by data model; use the selected `inputdata.data_model` key to get CDE `type`, enumerations, and `min`/`max`. |
 | `GET /data_models_attributes` | Data-model-level display metadata. |
 | `GET /datasets_locations` | Optional dataset location/diagnostic information. |
 
@@ -378,8 +391,17 @@ the endpoint once, then index the returned map by the selected
 
 `GET /cdes_metadata` is the key endpoint for avoiding validator errors on
 variable selections and filter values, because request validation checks CDE
-existence, SQL type compatibility, categorical status, and enum-derived
-parameter values against metadata.
+existence, CDE `type` compatibility, and enum-derived parameter values against
+metadata.
+
+Each CDE is returned as `{"code", "label", "type", "enumerations", "min", "max"}`.
+`type` is one of `continuous`, `discrete` (numerical, may carry `min`/`max`,
+`enumerations` is `null`), `nominal`, `ordinal`, or `binary` (categorical,
+`enumerations` is an ordered array of `{"code": <integer>, "label": <string>}`
+objects; `binary` declares `[0, 1]`, `ordinal` declares contiguous `1..K`).
+There is no `sql_type` or `is_categorical` field. Derived nominal columns created
+by preprocessing (`categorical_column_creator`, `kmeans_cluster_creator`) keep
+string category codes.
 
 ______________________________________________________________________
 
@@ -394,8 +416,8 @@ Example:
   "request_id": "optional-string",
   "inputdata": {
     "data_model": "dementia:0.1",
-    "datasets": ["dataset_a"],
-    "validation_datasets": ["dataset_validation"],
+    "datasets": ["PPMI_0"],
+    "validation_datasets": ["PPMI_TEST"],
     "filters": {},
     "variables": ["age", "sex", "outcome"]
   },
@@ -446,9 +468,9 @@ rewritten. Clients previously using IDs outside this format must update them.
 | Field | Type | Meaning | Validation / UI Notes |
 | --- | --- | --- | --- |
 | `data_model` | `string` | Data model code. | Required; must exist in worker landscape metadata. |
-| `datasets` | `string[]` | Training dataset names. | Required; every value must exist for `data_model`. |
-| `validation_datasets` | `string[] \| null` | Validation dataset names. | Required only when the algorithm spec has `requires_validation_datasets=true`; forbidden otherwise. |
-| `filters` | `object \| null` | Query-builder filter JSON. | Optional; must use valid CDE ids, operators, conditions, and value types. |
+| `datasets` | `string[]` | Training dataset labels (for example `"EDSD_0"`). | Required; every value must exist for `data_model`. |
+| `validation_datasets` | `string[] \| null` | Validation dataset labels. | Required only when the algorithm spec has `requires_validation_datasets=true`; forbidden otherwise. |
+| `filters` | `object \| null` | Query-builder filter JSON. | Optional; must use valid CDE ids, operators, conditions, and value types. Categorical CDEs (nominal, ordinal, binary) and `dataset` are integer columns, so rule values are integers (for example `1`), not level names. |
 | `variables` | `string[]` | Source variables available before preprocessing. | Include all raw variables used by filters, preprocessing parameters, and algorithm inputs that are not created by preprocessing. |
 
 ### `AnalysisPreprocessingStepDTO`
@@ -478,7 +500,7 @@ Build the request in this order:
 1. Select `inputdata.datasets` from the `GET /datasets` response at the selected `data_model` key.
 1. Render `algorithm.x`, `algorithm.y`, and `algorithm.parameters` from the selected algorithm specification.
 1. Render ordered preprocessing from `GET /specifications/preprocessing`.
-1. Use the `GET /cdes_metadata` response at the selected `data_model` key to validate variable types, stattypes, filters, and enum-derived options.
+1. Use the `GET /cdes_metadata` response at the selected `data_model` key to validate variable types, types, filters, and enum-derived options.
 1. Submit `POST /analysis` with `algorithm.name` set to `AlgorithmSpecificationDTO.name`.
 
 Inputdata checks:
@@ -489,9 +511,9 @@ Inputdata checks:
 - Reject duplicates inside `algorithm.x` or inside `algorithm.y`.
 - Reject variables that appear in both `algorithm.x` and `algorithm.y`.
 - Only allow CDEs present in the `GET /cdes_metadata` response for the selected `data_model`.
-- Check each CDE `sql_type` against the slot `types`.
-- Allow `int` CDEs for slots that allow `real`.
-- Check categorical status against `stattypes`.
+- Match the CDE `type` (`continuous`, `discrete`, `nominal`, `ordinal`, `binary`) directly against the slot `types`; nothing is converted between categorical types. Storage type is not a slot constraint.
+- When a parameter has `variable_types`, the variable it selects must match one of them exactly.
+- Do not offer categorical CDEs without enumerations; the validator rejects them.
 - Include `validation_datasets` only when the selected algorithm has `requires_validation_datasets=true`.
 - Require `validation_datasets` when the selected algorithm has `requires_validation_datasets=true`.
 

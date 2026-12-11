@@ -1,12 +1,12 @@
 from __future__ import annotations
 
+import json
 import socket
 import time
 from concurrent import futures
 
 import grpc
 import pytest
-from google.protobuf.json_format import ParseDict
 from grpc_health.v1 import health
 from grpc_health.v1 import health_pb2
 from grpc_health.v1 import health_pb2_grpc
@@ -159,19 +159,22 @@ def test_worker_error_categories_survive_grpc_round_trip(
     server = _start_worker_server(monkeypatch, listen_addr)
     channel = grpc.insecure_channel(listen_addr)
     stub = worker_pb2_grpc.WorkerServiceStub(channel)
-    request = worker_pb2.RunUdfRequest(request_id="error-test", udf_registry_key="udf")
-    ParseDict(
-        {
-            "context_id": "error-test",
-            "inputdata": {
-                "data_model": "dm:1",
-                "datasets": ["dataset"],
-                "variables": ["x"],
-            },
-            "metadata": {},
-            "add_dataset_variable": False,
-        },
-        request.system_args,
+    request = worker_pb2.RunUdfRequest(
+        request_id="error-test",
+        udf_registry_key="udf",
+        kw_args=json.dumps({}).encode("utf-8"),
+        system_args=json.dumps(
+            {
+                "context_id": "error-test",
+                "inputdata": {
+                    "data_model": "dm:1",
+                    "datasets": [0],
+                    "variables": ["x"],
+                },
+                "metadata": {},
+                "add_dataset_variable": False,
+            }
+        ).encode("utf-8"),
     )
     client = object.__new__(WorkerClient)
     client._socket_addr = listen_addr

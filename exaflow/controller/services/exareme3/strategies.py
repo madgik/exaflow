@@ -71,10 +71,21 @@ class Exareme3Strategy(AlgorithmExecutionStrategyI):
             raise translate_fedloom_error(exc) from exc
 
     async def _execute(self) -> str:
+        # Requests name datasets by label; workers filter on the stored codes.
+        request_inputdata = self._analysis_request_dto.inputdata
+        wla = self._controller.worker_landscape_aggregator
         source_inputdata = Inputdata(
-            data_model=self._analysis_request_dto.inputdata.data_model,
-            datasets=self._analysis_request_dto.inputdata.datasets,
-            validation_datasets=self._analysis_request_dto.inputdata.validation_datasets,
+            data_model=request_inputdata.data_model,
+            datasets=wla.get_dataset_codes(
+                request_inputdata.data_model, request_inputdata.datasets
+            ),
+            validation_datasets=(
+                wla.get_dataset_codes(
+                    request_inputdata.data_model, request_inputdata.validation_datasets
+                )
+                if request_inputdata.validation_datasets
+                else None
+            ),
             filters=self._analysis_request_dto.inputdata.filters,
             variables=self._analysis_request_dto.inputdata.variables,
         )
@@ -115,7 +126,7 @@ class Exareme3Strategy(AlgorithmExecutionStrategyI):
             self._request_id,
             self._context_id,
             self._algorithm_name,
-            transformed_inputdata.datasets,
+            request_inputdata.datasets,
             self._analysis_request_dto.algorithm.parameters,
             [h.worker_id for h in self._worker_tasks_handlers],
         )

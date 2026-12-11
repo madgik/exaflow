@@ -33,3 +33,8 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 | `expected` | Expected counts under independence. |
 | `x_labels` | Factor-level row labels. |
 | `y_labels` | Outcome-level column labels. |
+
+## Variable types and coding
+
+`x` and `y` are categorical (`nominal`, `ordinal` or `binary`). Contingency table rows and columns are the level codes, with names taken from the enumeration labels.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

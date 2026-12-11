@@ -1,5 +1,7 @@
 # Binned Mann–Whitney U test
 
+> **Storage and coding.** Categorical CDEs are stored as integer codes (binary `[0, 1]`, ordinal contiguous `1..K`, nominal positive integers; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach algorithms natively as integers without text conversion (derived text columns stay strings). See [Data Types, Storage and Variable Coding](../../../../documentation/data-types-and-coding.md).
+
 Implementation: [statistics/binned_mann_whitney_u_test.py](../statistics/binned_mann_whitney_u_test.py).
 
 The Binned Mann-Whitney U test is a non-parametric test that assesses whether

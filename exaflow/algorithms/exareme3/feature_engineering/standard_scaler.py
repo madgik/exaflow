@@ -6,6 +6,7 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.feature_engineering import StandardScaler
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
+from exaflow.datatypes import CDEType
 from exaflow.worker_communication import BadUserInput
 
 
@@ -56,8 +57,7 @@ class StandardScalerStep(PreprocessingStep):
                 new_column_names_param="new_column_names",
                 columns=[
                     specs.PreprocessingOutputColumnSpecification(
-                        type=specs.InputDataType.REAL,
-                        stattype=specs.InputDataStatType.NUMERICAL,
+                        type=CDEType.CONTINUOUS,
                         column_count_param="source_variables",
                     )
                 ],
@@ -70,10 +70,8 @@ class StandardScalerStep(PreprocessingStep):
         if len(set(sources)) != len(sources):
             raise BadUserInput("Select distinct source variables.")
         for source in sources:
-            source_metadata = metadata[source]
-            if source_metadata.get("is_categorical") or source_metadata.get(
-                "sql_type"
-            ) not in {"int", "real"}:
+            source_type = metadata[source].get("type")
+            if source_type not in (CDEType.CONTINUOUS, CDEType.DISCRETE):
                 raise BadUserInput("Select numerical source variables.")
 
     def transform_variables(self, *, variables):

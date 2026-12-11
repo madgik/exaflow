@@ -10,6 +10,7 @@ from exaflow.algorithms.fedloom.statistics.percentile import Percentile
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
+from exaflow.datatypes import CDEType
 
 _QUARTILE_VALUES = [0.25, 0.5, 0.75]
 
@@ -49,8 +50,7 @@ class QuartilesAlgorithm(Algorithm):
             y=specs.InputDataSpecification(
                 label="Variable",
                 desc="Numerical variable to estimate the quartiles for.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),
@@ -77,10 +77,7 @@ class QuartilesAlgorithm(Algorithm):
             num_bins = default_bins
         num_bins = int(num_bins)
         y_var = self.y[0]
-        is_integer = (
-            self.metadata.get(y_var, {}).get("sql_type")
-            == specs.InputDataType.INT.value
-        )
+        is_integer = self.metadata.get(y_var, {}).get("type") == CDEType.DISCRETE
 
         result = self.run_local_udf(
             func=local_step,

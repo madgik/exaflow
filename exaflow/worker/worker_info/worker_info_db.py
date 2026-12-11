@@ -118,7 +118,7 @@ def convert_csv_paths_to_absolute(dataset_path: str) -> str:
     return str((base / path).resolve())
 
 
-def get_dataset_csv_paths(data_model, datasets: List[str]) -> List[str]:
+def get_dataset_csv_paths(data_model, datasets: List[int]) -> List[str]:
     """
     Retrieves the enabled dataset csv_paths.
     """
@@ -139,7 +139,7 @@ def get_dataset_csv_paths(data_model, datasets: List[str]) -> List[str]:
         AND code IN ({", ".join("?" for _ in datasets)})
         AND status = 'ENABLED'
         """,
-        [data_model_code, data_model_version, *map(str, datasets)],
+        [data_model_code, data_model_version, *datasets],
     )
     return [
         convert_csv_paths_to_absolute(row[0]) if row[0] is not None else None

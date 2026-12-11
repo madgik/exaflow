@@ -1,6 +1,6 @@
+import json
+
 import pandas as pd
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import ParseDict
 
 from exaflow.algorithms.exareme3.cluster.kmeans import KMeansReusablePreprocessing
 from exaflow.algorithms.exareme3.cluster.kmeans import (
@@ -25,7 +25,7 @@ def _reusable():
             },
             "source_context": {
                 "data_model": "dm:0.1",
-                "datasets": ["dataset"],
+                "datasets": [1],
                 "input_fingerprint": "fingerprint",
             },
             "available_outputs": [
@@ -86,18 +86,19 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip():
     parameters = build_kmeans_preprocessing_parameters(
         _reusable(), new_column_names=["cluster"]
     )
-    request = worker_pb2.RunUdfRequest()
-    ParseDict(
-        {
-            "preprocessing": [
-                {"name": "kmeans_cluster_creator", "parameters": parameters}
-            ]
-        },
-        request.system_args,
+    request = worker_pb2.RunUdfRequest(
+        system_args=json.dumps(
+            {
+                "preprocessing": [
+                    {"name": "kmeans_cluster_creator", "parameters": parameters}
+                ]
+            }
+        ).encode("utf-8")
     )
-    system_args = MessageToDict(request.system_args)
+    system_args = json.loads(request.system_args)
     transported_parameters = system_args["preprocessing"][0]["parameters"]
-    assert type(transported_parameters["k"]) is float
+    # The JSON-bytes wire keeps integer parameters exact.
+    assert type(transported_parameters["k"]) is int
 
     data, metadata = udf_service._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame({"x": [0.0, 9.0], "y": [1.0, 10.0]}),

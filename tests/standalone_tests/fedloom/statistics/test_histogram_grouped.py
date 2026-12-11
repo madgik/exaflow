@@ -112,3 +112,48 @@ class TestFederatedSQLHistogram(FederatedAlgorithmTest):
             n_workers=3,
             num_bins=dataset["num_bins"],
         )
+
+
+def test_histogram_type_dispatch_accepts_cde_type_enum_members():
+    """CDEType enum members dispatch identically to their string values."""
+    from exaflow.algorithms.fedloom.statistics.histogram import GroupedHistogram
+    from exaflow.datatypes import CDEType
+    from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
+
+    data = pd.DataFrame({"y": ["a", "b", "a", "b"], "x": [1.0, 2.0, 3.0, 4.0]})
+    enum_metadata = {"y": {"type": CDEType.NOMINAL}, "x": {"type": CDEType.CONTINUOUS}}
+    string_metadata = {"y": {"type": "nominal"}, "x": {"type": "continuous"}}
+    enum_result = GroupedHistogram(DummyAggClient()).histogram(
+        data=data, y_var="y", x_vars=["x"], metadata=enum_metadata, min_row_count=0
+    )
+    string_result = GroupedHistogram(DummyAggClient()).histogram(
+        data=data, y_var="y", x_vars=["x"], metadata=string_metadata, min_row_count=0
+    )
+    assert enum_result.bins == string_result.bins
+    assert enum_result.counts == string_result.counts
+
+    numeric = pd.DataFrame({"y": [1.0, 2.0, 3.0, 4.0], "x": [1.0, 2.0, 3.0, 4.0]})
+    discrete_metadata = {
+        "y": {"type": CDEType.DISCRETE},
+        "x": {"type": CDEType.CONTINUOUS},
+    }
+    continuous_metadata = {
+        "y": {"type": CDEType.CONTINUOUS},
+        "x": {"type": CDEType.CONTINUOUS},
+    }
+    discrete_result = GroupedHistogram(DummyAggClient()).histogram(
+        data=numeric,
+        y_var="y",
+        x_vars=["x"],
+        metadata=discrete_metadata,
+        min_row_count=0,
+    )
+    integer_flag_result = GroupedHistogram(DummyAggClient()).histogram(
+        data=numeric,
+        y_var="y",
+        x_vars=["x"],
+        metadata=continuous_metadata,
+        min_row_count=0,
+        is_integer=True,
+    )
+    assert discrete_result.bins == integer_flag_result.bins

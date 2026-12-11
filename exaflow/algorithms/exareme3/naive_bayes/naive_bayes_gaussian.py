@@ -1,4 +1,5 @@
 from typing import List
+from typing import Union
 
 from pydantic import BaseModel
 
@@ -7,10 +8,11 @@ from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.naive_bayes import GaussianNB
+from exaflow.algorithms.fedloom.utils import sort_levels
 
 
 class NaiveBayesGaussianResult(BaseModel):
-    classes: List[str]
+    classes: List[Union[int, str]]
     class_count: List[float]
     class_prior: List[float]
     theta: List[List[float]]
@@ -42,16 +44,14 @@ class NaiveBayesGaussian(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Nominal outcome variable.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Features",
                 desc="Numerical features used for classification.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
             ),
             type=specs.AlgorithmType.EXAREME3,
@@ -61,7 +61,7 @@ class NaiveBayesGaussian(Algorithm):
     def run(self) -> NaiveBayesGaussianResult:
         y_var = self.y[0]
         x_vars = list(self.x)
-        labels = sorted(get_enum_codes(self.metadata, y_var))
+        labels = sort_levels(get_enum_codes(self.metadata, y_var))
 
         params = self.run_local_udf(
             func=local_step,

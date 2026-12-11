@@ -55,3 +55,8 @@ The wrapper selects the two requested groups and supplies their numerical sample
 | `z_score` | Continuity-corrected z-score of the U used for the selected alternative's p-value. This is group A's U for `greater`, the opposite U (`n1 * n2 - u_stat`) for `less`, and the larger of the two for `two-sided`, so it corresponds to `p_value` rather than necessarily to `u_stat`. |
 | `n1` | Number of observations in group A. |
 | `n2` | Number of observations in group B. |
+
+## Variable types and coding
+
+`y` is numerical. `x` is a categorical variable; `groupA` and `groupB` take integer level codes (for example `1`, `2`) for stored categorical CDEs, or category strings for derived text categorical columns.
+See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

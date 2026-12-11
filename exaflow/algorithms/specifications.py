@@ -10,6 +10,11 @@ from pydantic import ConfigDict
 from pydantic import Field
 from pydantic import model_validator
 
+from exaflow.datatypes import CATEGORICAL_CDE_TYPE_ORDER
+from exaflow.datatypes import CATEGORICAL_CDE_TYPES
+from exaflow.datatypes import NUMERICAL_CDE_TYPES
+from exaflow.datatypes import CDEType
+
 
 @unique
 class AlgorithmType(Enum):
@@ -27,12 +32,6 @@ class InputDataType(Enum):
     INT = "int"
     TEXT = "text"
     JSONOBJECT = "jsonObject"
-
-
-@unique
-class InputDataStatType(Enum):
-    NUMERICAL = "numerical"
-    NOMINAL = "nominal"
 
 
 @unique
@@ -125,8 +124,7 @@ class ImmutableBaseModel(BaseModel):
 class InputDataSpecification(ImmutableBaseModel):
     label: str
     desc: str
-    types: List[InputDataType]
-    stattypes: List[InputDataStatType]
+    types: List[CDEType]
     required: bool
     min_count: Optional[int] = None
     max_count: Optional[int] = None
@@ -170,6 +168,20 @@ class ParameterSpecification(ImmutableBaseModel):
     dict_values_enums: Optional[ParameterEnumSpecification] = None
     min: Optional[float] = None
     max: Optional[float] = None
+    # Only for parameters that select an input variable (INPUT_VAR_NAMES enums):
+    # the selected variable must match one of these CDE types exactly.
+    variable_types: Optional[List[CDEType]] = None
+
+    @model_validator(mode="after")
+    def validate_variable_types(self):
+        if self.variable_types is not None and (
+            self.enums is None or self.enums.type != ParameterEnumType.INPUT_VAR_NAMES
+        ):
+            raise ValueError(
+                f"In parameter '{self.label}', 'variable_types' requires "
+                "enums of type 'input_var_names'."
+            )
+        return self
 
 
 class PreprocessingOutputEnumerationsSpecification(ImmutableBaseModel):
@@ -199,23 +211,15 @@ class PreprocessingOutputEnumerationsSpecification(ImmutableBaseModel):
 class PreprocessingOutputColumnSpecification(ImmutableBaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    type: InputDataType
-    stattype: InputDataStatType
+    type: CDEType
     column_count_param: Optional[str] = Field(default=None, min_length=1, pattern=r"\S")
     enumerations: Optional[PreprocessingOutputEnumerationsSpecification] = None
 
     @model_validator(mode="after")
     def validate_column_type(self):
-        nominal = self.stattype == InputDataStatType.NOMINAL
-        allowed = (
-            (InputDataType.TEXT, InputDataType.INT)
-            if nominal
-            else (InputDataType.INT, InputDataType.REAL)
-        )
-        if self.type not in allowed:
-            raise ValueError("Unsupported output type and stattype combination.")
-        if nominal != (self.enumerations is not None):
-            raise ValueError("Only nominal outputs require enumerations.")
+        categorical = self.type in CATEGORICAL_CDE_TYPES
+        if categorical != (self.enumerations is not None):
+            raise ValueError("Only categorical outputs require enumerations.")
         return self
 
 

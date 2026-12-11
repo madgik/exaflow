@@ -11,6 +11,7 @@ from exaflow.algorithms.fedloom.exceptions import FedObservationError
 from exaflow.algorithms.fedloom.exceptions import FedStateError
 from exaflow.algorithms.fedloom.exceptions import FedTypeError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
+from exaflow.controller.federation_info_logs import log_experiment_execution
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisAlgorithmDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisInputDataDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
@@ -38,7 +39,6 @@ def strategy(monkeypatch):
     monkeypatch.setattr(
         strategies, "exareme3_algorithm_classes", {"sample_algo": _RecordingAlgorithm}
     )
-    monkeypatch.setattr(strategies, "log_experiment_execution", lambda *a, **k: None)
 
     strategy = object.__new__(Exareme3Strategy)
     strategy._analysis_request_dto = AnalysisRequestDTO(
@@ -54,7 +54,10 @@ def strategy(monkeypatch):
     strategy._worker_tasks_handlers = []
     strategy._controller = types.SimpleNamespace(
         worker_landscape_aggregator=types.SimpleNamespace(
-            get_metadata=lambda data_model, variable_names: {}
+            get_metadata=lambda data_model, variable_names: {},
+            get_dataset_codes=lambda data_model, labels: [
+                int(label.removeprefix("ppmi")) for label in labels
+            ],
         )
     )
     return strategy
@@ -148,3 +151,46 @@ def test_controller_preserves_other_errors(strategy, monkeypatch, error):
         asyncio.run(strategy.execute())
 
     assert exc_info.value is error
+
+
+def test_execute_logs_dataset_labels_when_dataset_codes_are_integers(strategy, caplog):
+    strategy._analysis_request_dto = AnalysisRequestDTO(
+        inputdata=AnalysisInputDataDTO(
+            data_model="dementia:0.1",
+            datasets=["ppmi0", "ppmi1"],
+            variables=["x"],
+        ),
+        algorithm=AnalysisAlgorithmDTO(name="sample_algo", y=["x"]),
+    )
+
+    with caplog.at_level(logging.INFO):
+        result = asyncio.run(strategy.execute())
+
+    assert _Result.model_validate_json(result).thread_name
+    assert "touching datasets 'ppmi0,ppmi1'" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "datasets, expected",
+    [
+        (["EDSD_0", "PPMI_0"], "EDSD_0,PPMI_0"),
+        ([1, 2], "1,2"),
+    ],
+)
+def test_log_experiment_execution_accepts_string_labels_and_int_codes(
+    caplog, datasets, expected
+):
+    logger = logging.getLogger("test.federation_info")
+
+    with caplog.at_level(logging.INFO, logger="test.federation_info"):
+        log_experiment_execution(
+            logger,
+            "req-1",
+            "ctx-1",
+            "pca",
+            datasets,
+            {},
+            ["worker1"],
+        )
+
+    assert f"touching datasets '{expected}'" in caplog.text
