@@ -25,14 +25,20 @@ def test_run_analysis_validates_then_executes_inside_a_slot(monkeypatch):
     def validate(**kwargs):
         seen["dto"] = kwargs["analysis_request_dto"]
         seen["aggregator"] = kwargs["worker_landscape_aggregator"]
+        return prepared_analysis
 
     aggregator = object()
+    prepared_analysis = object()
     request = analysis_request()
     monkeypatch.setattr(analysis_service, "analysis_slot", slot)
     monkeypatch.setattr(analysis_service, "validate_analysis_request", validate)
-    monkeypatch.setattr(
-        analysis_service, "get_algorithm_execution_strategy", lambda dto: _Strategy()
-    )
+
+    def strategy(dto, *, prepared):
+        assert dto is request
+        assert prepared is prepared_analysis
+        return _Strategy()
+
+    monkeypatch.setattr(analysis_service, "get_algorithm_execution_strategy", strategy)
     monkeypatch.setattr(
         analysis_service, "get_worker_landscape_aggregator", lambda: aggregator
     )
@@ -62,7 +68,7 @@ def test_queued_analysis_validates_and_creates_strategy_after_admission(monkeypa
     def validate(**kwargs):
         events.append("validate")
 
-    def strategy(dto):
+    def strategy(dto, *, prepared):
         events.append("strategy")
         return Strategy()
 

@@ -25,7 +25,9 @@ def _patch_entrypoint(monkeypatch, strategy):
         analysis_service, "validate_analysis_request", lambda **kwargs: None
     )
     monkeypatch.setattr(
-        analysis_service, "get_algorithm_execution_strategy", lambda dto: strategy
+        analysis_service,
+        "get_algorithm_execution_strategy",
+        lambda dto, *, prepared: strategy,
     )
 
 

@@ -113,7 +113,7 @@ def validate_request(
         preprocessing=scaler_steps(params, step_variables=step_variables),
         algorithm={"name": "describe", "x": [], "y": variables, "parameters": {}},
     )
-    return _validate_and_apply_preprocessing(
+    prepared = _validate_and_apply_preprocessing(
         request,
         {
             "missing_values_handler": MissingValuesHandler.get_specification(),
@@ -124,6 +124,7 @@ def validate_request(
             for name, value in available_metadata.items()
         },
     )
+    return prepared.transformed_inputdata, prepared.transformed_cdes
 
 
 @pytest.fixture(autouse=True)

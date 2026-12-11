@@ -57,7 +57,9 @@ def test_analysis_maps_worker_message_too_large(monkeypatch):
         analysis_service, "validate_analysis_request", lambda **kwargs: None
     )
     monkeypatch.setattr(
-        analysis_service, "get_algorithm_execution_strategy", lambda dto: _Strategy()
+        analysis_service,
+        "get_algorithm_execution_strategy",
+        lambda dto, *, prepared: _Strategy(),
     )
 
     async def _post():

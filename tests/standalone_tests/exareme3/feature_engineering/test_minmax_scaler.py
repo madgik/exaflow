@@ -143,8 +143,10 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
     entry = step(variables=sources, new_column_names=names)
     if bounds is not None:
         entry["parameters"]["feature_range"] = bounds
-    inputdata, cdes = validate(entry)
-    assert inputdata.variables == list(frame) + names
+    prepared = validate(entry)
+    assert prepared.source_inputdata.variables == list(frame)
+    assert list(prepared.source_cdes) == list(frame)
+    assert prepared.transformed_inputdata.variables == list(frame) + names
     coordinator = AggregationCoordinator(2)
 
     def run(index, part):
@@ -191,7 +193,7 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
                 "sql_type": "real",
                 "is_categorical": False,
             }
-            assert cdes[name].sql_type == "real"
+            assert prepared.transformed_cdes[name].sql_type == "real"
 
 
 @pytest.mark.parametrize(

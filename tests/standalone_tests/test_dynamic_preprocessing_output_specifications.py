@@ -69,11 +69,12 @@ def test_mixed_outputs_agree_across_controller_and_worker_protobuf(monkeypatch, 
     step = AnalysisPreprocessingStepDTO(
         name="test_projection", variables=["age"], parameters=parameters
     )
-    inputdata, cdes = analysis_request_validator._validate_and_apply_preprocessing(
+    prepared = analysis_request_validator._validate_and_apply_preprocessing(
         _request(preprocessing=[step]),
         {"test_projection": DynamicProjection.get_specification()},
         _cdes(),
     )
+    inputdata, cdes = prepared.transformed_inputdata, prepared.transformed_cdes
 
     request = worker_pb2.RunUdfRequest()
     ParseDict({"preprocessing": [step.model_dump(mode="json")]}, request.system_args)
@@ -415,11 +416,12 @@ def test_list_count_agrees_across_controller_and_worker_protobuf(monkeypatch, co
             "new_column_names": names,
         },
     )
-    inputdata, cdes = analysis_request_validator._validate_and_apply_preprocessing(
+    prepared = analysis_request_validator._validate_and_apply_preprocessing(
         _request(preprocessing=[step]),
         {"test_projection": ListCountProjection.get_specification()},
         _cdes(),
     )
+    inputdata, cdes = prepared.transformed_inputdata, prepared.transformed_cdes
     request = worker_pb2.RunUdfRequest()
     ParseDict({"preprocessing": [step.model_dump(mode="json")]}, request.system_args)
     transported = MessageToDict(request.system_args, preserving_proto_field_name=True)

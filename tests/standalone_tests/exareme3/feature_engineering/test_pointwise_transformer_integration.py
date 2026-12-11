@@ -132,8 +132,8 @@ def test_real_transport_and_worker_loop_preserve_sources_order_metadata_and_empt
     sources = list(reversed(list(frame)[:count]))
     names = [f"derived_{index}" for index in range(count)]
     parameters = params(new_column_names=names)
-    inputdata, cdes = validate(method, parameters, sources=sources)
-    assert inputdata.variables == list(frame) + names
+    prepared = validate(method, parameters, sources=sources)
+    assert prepared.transformed_inputdata.variables == list(frame) + names
     message = worker_pb2.RunUdfRequest()
     ParseDict(
         {"preprocessing": preprocessing_steps(name, sources, parameters, list(frame))},
@@ -168,7 +168,7 @@ def test_real_transport_and_worker_loop_preserve_sources_order_metadata_and_empt
                 "sql_type": "real",
                 "is_categorical": False,
             }
-            assert cdes[key].sql_type == "real"
+            assert prepared.transformed_cdes[key].sql_type == "real"
 
 
 @pytest.mark.parametrize(
