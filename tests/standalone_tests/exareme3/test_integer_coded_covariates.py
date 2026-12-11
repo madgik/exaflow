@@ -41,7 +41,7 @@ from tests.standalone_tests.lazy_aggregation.test_lazy_aggregation_algorithms im
 )
 
 TEST_DATA_PATH = Path(__file__).parents[2] / "test_data"
-AGE_ORDER = ["1", "2", "3", "4", "5"]
+AGE_ORDER = [1, 2, 3, 4, 5]
 pytestmark = pytest.mark.slow
 
 
@@ -150,7 +150,7 @@ def test_logistic_regression_codes_ordinal_covariate_as_integer(
     case = _case(
         ["leftamygdala", "agegroup", "alzheimerbroadcategory"],
         ["gender"],
-        {"positive_class": "1"},
+        {"positive_class": 1},
     )
     result = _run("logistic_regression", case)
     assert result["indep_vars"] == [
@@ -182,9 +182,7 @@ def test_binary_covariate_is_one_zero_one_column_in_logistic_regression(
     worker_duckdb,
     aggregation_server,  # noqa: F811
 ):
-    case = _case(
-        ["leftamygdala", "alzheimerstatus"], ["gender"], {"positive_class": "1"}
-    )
+    case = _case(["leftamygdala", "alzheimerstatus"], ["gender"], {"positive_class": 1})
     result = _run("logistic_regression", case)
     assert result["indep_vars"] == [
         "Intercept",
@@ -224,7 +222,7 @@ def test_binary_covariate_is_one_zero_one_column_in_logistic_regression(
             _case(
                 ["leftamygdala", "agegroup", "alzheimerstatus"],
                 ["gender"],
-                {"positive_class": "1", "n_splits": 3},
+                {"positive_class": 1, "n_splits": 3},
             ),
             ["Intercept", "alzheimerstatus[1]", "agegroup", "leftamygdala"],
         ),
@@ -242,7 +240,7 @@ def test_binary_covariate_is_one_zero_one_column_in_logistic_regression(
             _case(
                 ["lefthippocampus", "agegroup", "dataset"],
                 ["gender"],
-                {"positive_class": "1", "grouping_var": ["dataset"]},
+                {"positive_class": 1, "grouping_var": ["dataset"]},
             ),
             ["Intercept", "agegroup", "lefthippocampus"],
         ),
@@ -260,7 +258,7 @@ def test_binary_covariate_is_one_zero_one_column_in_logistic_regression(
             _case(
                 ["alzheimerstatus", "gender", "agegroup", "lefthippocampus"],
                 ["timesincebaseline"],
-                {"event_var": "alzheimerstatus", "positive_class": "0"},
+                {"event_var": "alzheimerstatus", "positive_class": 0},
                 datasets=LONGITUDINAL_DATASETS,
                 data_model="longitudinal_dementia:0.1",
                 preprocessing=[
@@ -290,7 +288,7 @@ def test_binary_covariate_is_one_zero_one_column_in_logistic_regression(
                 ["timesincebaseline"],
                 {
                     "event_var": "alzheimerstatus",
-                    "positive_class": "0",
+                    "positive_class": 0,
                     "time_grid_strategy": "distinct_event_times",
                     "n_time_bins": 10,
                 },

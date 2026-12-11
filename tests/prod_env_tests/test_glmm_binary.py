@@ -26,7 +26,7 @@ GLMM_BINARY_CASES = [
                     "x": ["lefthippocampus", "leftamygdala", "dataset"],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": ["dataset"],
                     },
                 },
@@ -50,7 +50,7 @@ GLMM_BINARY_CASES = [
                     "x": ["lefthippocampus", "dataset"],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": ["dataset"],
                     },
                 },
@@ -79,7 +79,7 @@ GLMM_BINARY_CASES = [
                     "x": ["lefthippocampus", "alzheimerbroadcategory", "dataset"],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": ["dataset"],
                     },
                 },
@@ -119,7 +119,7 @@ GLMM_BINARY_CASES = [
                     ],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": ["dataset"],
                     },
                 },
@@ -148,7 +148,7 @@ GLMM_BINARY_CASES = [
                     "x": ["lefthippocampus", "subjectageyears", "dataset"],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": ["dataset"],
                     },
                 },
@@ -177,7 +177,7 @@ GLMM_BINARY_CASES = [
                     "x": ["lefthippocampus", "leftamygdala", "agegroup"],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": ["agegroup"],
                     },
                 },
@@ -206,7 +206,7 @@ GLMM_BINARY_CASES = [
                     "x": ["lefthippocampus", "leftamygdala", "alzheimerbroadcategory"],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": ["alzheimerbroadcategory"],
                     },
                 },
@@ -230,7 +230,7 @@ GLMM_BINARY_CASES = [
                     "x": ["lefthippocampus", "dataset"],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "X",
+                        "positive_class": 2,
                         "grouping_var": ["dataset"],
                     },
                 },
@@ -255,7 +255,7 @@ GLMM_BINARY_CASES = [
                     "x": ["lefthippocampus", "leftamygdala"],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": ["dataset"],
                     },
                 },
@@ -283,7 +283,7 @@ GLMM_BINARY_CASES = [
                     "x": ["dataset"],
                     "y": ["gender"],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": ["dataset"],
                     },
                 },

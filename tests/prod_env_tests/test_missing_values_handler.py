@@ -25,7 +25,7 @@ base_logistic_input = {
             "leftventraldc",
         ],
         "y": ["alzheimerstatus"],
-        "parameters": {"positive_class": "0"},
+        "parameters": {"positive_class": 0},
     },
 }
 

@@ -44,7 +44,7 @@
             "output": [
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "12",
+                    "dataset": 12,
                     "data": {
                         "num_dtps": 15,
                         "num_na": 0,
@@ -60,7 +60,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "12",
+                    "dataset": 12,
                     "data": {
                         "num_dtps": 15,
                         "num_na": 0,
@@ -76,7 +76,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "15",
+                    "dataset": 15,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -92,7 +92,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "15",
+                    "dataset": 15,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -108,7 +108,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "16",
+                    "dataset": 16,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -124,7 +124,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "16",
+                    "dataset": 16,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -140,7 +140,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "17",
+                    "dataset": 17,
                     "data": {
                         "num_dtps": 52,
                         "num_na": 1,
@@ -156,7 +156,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "17",
+                    "dataset": 17,
                     "data": {
                         "num_dtps": 52,
                         "num_na": 1,
@@ -172,7 +172,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "20",
+                    "dataset": 20,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -188,7 +188,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "20",
+                    "dataset": 20,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -204,7 +204,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": {
                         "num_dtps": 20,
                         "num_na": 30,
@@ -220,7 +220,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": {
                         "num_dtps": 20,
                         "num_na": 30,
@@ -236,7 +236,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": {
                         "num_dtps": 46,
                         "num_na": 0,
@@ -252,7 +252,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": {
                         "num_dtps": 46,
                         "num_na": 0,
@@ -268,7 +268,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -284,7 +284,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -300,7 +300,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -316,7 +316,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -332,7 +332,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -348,7 +348,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -364,7 +364,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "8",
+                    "dataset": 8,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -380,7 +380,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "8",
+                    "dataset": 8,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -396,7 +396,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "9",
+                    "dataset": 9,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -412,7 +412,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "9",
+                    "dataset": 9,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -428,7 +428,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": {
                         "num_dtps": 74,
                         "num_na": 0,
@@ -444,7 +444,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": {
                         "num_dtps": 74,
                         "num_na": 0,
@@ -460,7 +460,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "23",
+                    "dataset": 23,
                     "data": {
                         "num_dtps": 31,
                         "num_na": 3,
@@ -476,7 +476,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "23",
+                    "dataset": 23,
                     "data": {
                         "num_dtps": 31,
                         "num_na": 3,
@@ -492,7 +492,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "25",
+                    "dataset": 25,
                     "data": {
                         "num_dtps": 92,
                         "num_na": 8,
@@ -508,7 +508,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "25",
+                    "dataset": 25,
                     "data": {
                         "num_dtps": 92,
                         "num_na": 8,
@@ -524,7 +524,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "26",
+                    "dataset": 26,
                     "data": {
                         "num_dtps": 96,
                         "num_na": 4,
@@ -540,7 +540,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "26",
+                    "dataset": 26,
                     "data": {
                         "num_dtps": 96,
                         "num_na": 4,
@@ -556,7 +556,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "27",
+                    "dataset": 27,
                     "data": {
                         "num_dtps": 90,
                         "num_na": 10,
@@ -572,7 +572,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "27",
+                    "dataset": 27,
                     "data": {
                         "num_dtps": 90,
                         "num_na": 10,
@@ -588,7 +588,7 @@
                 },
                 {
                     "variable": "leftttgtransversetemporalgyrus",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": {
                         "num_dtps": 91,
                         "num_na": 9,
@@ -604,7 +604,7 @@
                 },
                 {
                     "variable": "rightmprgprecentralgyrusmedialsegment",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": {
                         "num_dtps": 91,
                         "num_na": 9,
@@ -700,7 +700,7 @@
             "output": [
                 {
                     "variable": "subjectageyears",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": {
                         "num_dtps": 51,
                         "num_na": 2,
@@ -716,7 +716,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -732,17 +732,17 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": {
                         "num_dtps": 51,
                         "num_na": 2,
@@ -756,17 +756,17 @@
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "subjectageyears",
-                    "dataset": "15",
+                    "dataset": 15,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -782,7 +782,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "15",
+                    "dataset": 15,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -798,17 +798,17 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "15",
+                    "dataset": 15,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "15",
+                    "dataset": 15,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "15",
+                    "dataset": 15,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -822,17 +822,17 @@
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "15",
+                    "dataset": 15,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "15",
+                    "dataset": 15,
                     "data": null
                 },
                 {
                     "variable": "subjectageyears",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": {
                         "num_dtps": 41,
                         "num_na": 12,
@@ -848,7 +848,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": {
                         "num_dtps": 52,
                         "num_na": 1,
@@ -864,17 +864,17 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": {
                         "num_dtps": 41,
                         "num_na": 12,
@@ -888,17 +888,17 @@
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "subjectageyears",
-                    "dataset": "20",
+                    "dataset": 20,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -914,7 +914,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "20",
+                    "dataset": 20,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -930,17 +930,17 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "20",
+                    "dataset": 20,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "20",
+                    "dataset": 20,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "20",
+                    "dataset": 20,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -953,17 +953,17 @@
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "20",
+                    "dataset": 20,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "20",
+                    "dataset": 20,
                     "data": null
                 },
                 {
                     "variable": "subjectageyears",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -979,7 +979,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -995,7 +995,7 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1008,27 +1008,27 @@
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "subjectageyears",
-                    "dataset": "9",
+                    "dataset": 9,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1044,7 +1044,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "9",
+                    "dataset": 9,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1060,7 +1060,7 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "9",
+                    "dataset": 9,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1074,27 +1074,27 @@
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "9",
+                    "dataset": 9,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "9",
+                    "dataset": 9,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "9",
+                    "dataset": 9,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "9",
+                    "dataset": 9,
                     "data": null
                 },
                 {
                     "variable": "subjectageyears",
-                    "dataset": "23",
+                    "dataset": 23,
                     "data": {
                         "num_dtps": 34,
                         "num_na": 0,
@@ -1110,7 +1110,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "23",
+                    "dataset": 23,
                     "data": {
                         "num_dtps": 31,
                         "num_na": 3,
@@ -1126,17 +1126,17 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "23",
+                    "dataset": 23,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "23",
+                    "dataset": 23,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "23",
+                    "dataset": 23,
                     "data": {
                         "num_dtps": 34,
                         "num_na": 0,
@@ -1150,17 +1150,17 @@
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "23",
+                    "dataset": 23,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "23",
+                    "dataset": 23,
                     "data": null
                 },
                 {
                     "variable": "subjectageyears",
-                    "dataset": "27",
+                    "dataset": 27,
                     "data": {
                         "num_dtps": 82,
                         "num_na": 18,
@@ -1176,7 +1176,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "27",
+                    "dataset": 27,
                     "data": {
                         "num_dtps": 90,
                         "num_na": 10,
@@ -1192,17 +1192,17 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "27",
+                    "dataset": 27,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "27",
+                    "dataset": 27,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "27",
+                    "dataset": 27,
                     "data": {
                         "num_dtps": 82,
                         "num_na": 18,
@@ -1216,17 +1216,17 @@
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "27",
+                    "dataset": 27,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "27",
+                    "dataset": 27,
                     "data": null
                 },
                 {
                     "variable": "subjectageyears",
-                    "dataset": "28",
+                    "dataset": 28,
                     "data": {
                         "num_dtps": 82,
                         "num_na": 18,
@@ -1242,7 +1242,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "28",
+                    "dataset": 28,
                     "data": {
                         "num_dtps": 93,
                         "num_na": 7,
@@ -1258,17 +1258,17 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "28",
+                    "dataset": 28,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "28",
+                    "dataset": 28,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "28",
+                    "dataset": 28,
                     "data": {
                         "num_dtps": 82,
                         "num_na": 18,
@@ -1282,17 +1282,17 @@
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "28",
+                    "dataset": 28,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "28",
+                    "dataset": 28,
                     "data": null
                 },
                 {
                     "variable": "subjectageyears",
-                    "dataset": "31",
+                    "dataset": 31,
                     "data": {
                         "num_dtps": 77,
                         "num_na": 23,
@@ -1308,7 +1308,7 @@
                 },
                 {
                     "variable": "rightpallidum",
-                    "dataset": "31",
+                    "dataset": 31,
                     "data": {
                         "num_dtps": 92,
                         "num_na": 8,
@@ -1324,17 +1324,17 @@
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "31",
+                    "dataset": 31,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "31",
+                    "dataset": 31,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "31",
+                    "dataset": 31,
                     "data": {
                         "num_dtps": 77,
                         "num_na": 23,
@@ -1348,12 +1348,12 @@
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "31",
+                    "dataset": 31,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "31",
+                    "dataset": 31,
                     "data": null
                 },
                 {
@@ -1491,7 +1491,7 @@
             "output": [
                 {
                     "variable": "rightpogpostcentralgyrus",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": {
                         "num_dtps": 52,
                         "num_na": 1,
@@ -1507,7 +1507,7 @@
                 },
                 {
                     "variable": "rightcerebellumexterior",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": {
                         "num_dtps": 52,
                         "num_na": 1,
@@ -1523,7 +1523,7 @@
                 },
                 {
                     "variable": "rightocpoccipitalpole",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": {
                         "num_dtps": 52,
                         "num_na": 1,
@@ -1539,7 +1539,7 @@
                 },
                 {
                     "variable": "leftitginferiortemporalgyrus",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": {
                         "num_dtps": 52,
                         "num_na": 1,
@@ -1555,7 +1555,7 @@
                 },
                 {
                     "variable": "rightmorgmedialorbitalgyrus",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": {
                         "num_dtps": 52,
                         "num_na": 1,
@@ -1571,52 +1571,52 @@
                 },
                 {
                     "variable": "av45",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "rs17125944_c",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "rs2718058_g",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "rs11767557_c",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "rs11136000_t",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "18",
+                    "dataset": 18,
                     "data": {
                         "num_dtps": 41,
                         "num_na": 12,
@@ -1630,7 +1630,7 @@
                 },
                 {
                     "variable": "rightpogpostcentralgyrus",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": {
                         "num_dtps": 46,
                         "num_na": 0,
@@ -1646,7 +1646,7 @@
                 },
                 {
                     "variable": "rightcerebellumexterior",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": {
                         "num_dtps": 46,
                         "num_na": 0,
@@ -1662,7 +1662,7 @@
                 },
                 {
                     "variable": "rightocpoccipitalpole",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": {
                         "num_dtps": 46,
                         "num_na": 0,
@@ -1678,7 +1678,7 @@
                 },
                 {
                     "variable": "leftitginferiortemporalgyrus",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": {
                         "num_dtps": 46,
                         "num_na": 0,
@@ -1694,7 +1694,7 @@
                 },
                 {
                     "variable": "rightmorgmedialorbitalgyrus",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": {
                         "num_dtps": 46,
                         "num_na": 0,
@@ -1710,22 +1710,22 @@
                 },
                 {
                     "variable": "av45",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": null
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": null
                 },
                 {
                     "variable": "rs17125944_c",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": {
                         "num_dtps": 46,
                         "num_na": 0,
@@ -1737,12 +1737,12 @@
                 },
                 {
                     "variable": "rs2718058_g",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": null
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": {
                         "num_dtps": 46,
                         "num_na": 0,
@@ -1754,27 +1754,27 @@
                 },
                 {
                     "variable": "rs11767557_c",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": null
                 },
                 {
                     "variable": "rs11136000_t",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "1",
+                    "dataset": 1,
                     "data": null
                 },
                 {
                     "variable": "rightpogpostcentralgyrus",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1790,7 +1790,7 @@
                 },
                 {
                     "variable": "rightcerebellumexterior",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1806,7 +1806,7 @@
                 },
                 {
                     "variable": "rightocpoccipitalpole",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1822,7 +1822,7 @@
                 },
                 {
                     "variable": "leftitginferiortemporalgyrus",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1838,7 +1838,7 @@
                 },
                 {
                     "variable": "rightmorgmedialorbitalgyrus",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1854,22 +1854,22 @@
                 },
                 {
                     "variable": "av45",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "rs17125944_c",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1882,12 +1882,12 @@
                 },
                 {
                     "variable": "rs2718058_g",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1900,27 +1900,27 @@
                 },
                 {
                     "variable": "rs11767557_c",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "rs11136000_t",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "rightpogpostcentralgyrus",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1936,7 +1936,7 @@
                 },
                 {
                     "variable": "rightcerebellumexterior",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1952,7 +1952,7 @@
                 },
                 {
                     "variable": "rightocpoccipitalpole",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1968,7 +1968,7 @@
                 },
                 {
                     "variable": "leftitginferiortemporalgyrus",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -1984,7 +1984,7 @@
                 },
                 {
                     "variable": "rightmorgmedialorbitalgyrus",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2000,22 +2000,22 @@
                 },
                 {
                     "variable": "av45",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "rs17125944_c",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2028,12 +2028,12 @@
                 },
                 {
                     "variable": "rs2718058_g",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2046,27 +2046,27 @@
                 },
                 {
                     "variable": "rs11767557_c",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "rs11136000_t",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "6",
+                    "dataset": 6,
                     "data": null
                 },
                 {
                     "variable": "rightpogpostcentralgyrus",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": {
                         "num_dtps": 89,
                         "num_na": 11,
@@ -2082,7 +2082,7 @@
                 },
                 {
                     "variable": "rightcerebellumexterior",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": {
                         "num_dtps": 89,
                         "num_na": 11,
@@ -2098,7 +2098,7 @@
                 },
                 {
                     "variable": "rightocpoccipitalpole",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": {
                         "num_dtps": 89,
                         "num_na": 11,
@@ -2114,7 +2114,7 @@
                 },
                 {
                     "variable": "leftitginferiortemporalgyrus",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": {
                         "num_dtps": 89,
                         "num_na": 11,
@@ -2130,7 +2130,7 @@
                 },
                 {
                     "variable": "rightmorgmedialorbitalgyrus",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": {
                         "num_dtps": 89,
                         "num_na": 11,
@@ -2146,52 +2146,52 @@
                 },
                 {
                     "variable": "av45",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": null
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": null
                 },
                 {
                     "variable": "rs17125944_c",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": null
                 },
                 {
                     "variable": "rs2718058_g",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": null
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": null
                 },
                 {
                     "variable": "rs11767557_c",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": null
                 },
                 {
                     "variable": "apoe4",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": null
                 },
                 {
                     "variable": "rs11136000_t",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": null
                 },
                 {
                     "variable": "edsdcategory",
-                    "dataset": "30",
+                    "dataset": 30,
                     "data": {
                         "num_dtps": 75,
                         "num_na": 25,
@@ -2410,7 +2410,7 @@
             "output": [
                 {
                     "variable": "rightcerebellumwhitematter",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -2426,7 +2426,7 @@
                 },
                 {
                     "variable": "rightpcuprecuneus",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -2442,7 +2442,7 @@
                 },
                 {
                     "variable": "brainstem",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": {
                         "num_dtps": 53,
                         "num_na": 0,
@@ -2458,32 +2458,32 @@
                 },
                 {
                     "variable": "rs190982_g",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "updrshy",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "alzheimerbroadcategory",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": {
                         "num_dtps": 51,
                         "num_na": 2,
@@ -2497,12 +2497,12 @@
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "14",
+                    "dataset": 14,
                     "data": null
                 },
                 {
                     "variable": "rightcerebellumwhitematter",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": {
                         "num_dtps": 20,
                         "num_na": 30,
@@ -2518,7 +2518,7 @@
                 },
                 {
                     "variable": "rightpcuprecuneus",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": {
                         "num_dtps": 20,
                         "num_na": 30,
@@ -2534,7 +2534,7 @@
                 },
                 {
                     "variable": "brainstem",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": {
                         "num_dtps": 20,
                         "num_na": 30,
@@ -2550,32 +2550,32 @@
                 },
                 {
                     "variable": "rs190982_g",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": null
                 },
                 {
                     "variable": "updrshy",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": null
                 },
                 {
                     "variable": "alzheimerbroadcategory",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": {
                         "num_dtps": 20,
                         "num_na": 30,
@@ -2588,12 +2588,12 @@
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "21",
+                    "dataset": 21,
                     "data": null
                 },
                 {
                     "variable": "rightcerebellumwhitematter",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2609,7 +2609,7 @@
                 },
                 {
                     "variable": "rightpcuprecuneus",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2625,7 +2625,7 @@
                 },
                 {
                     "variable": "brainstem",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2641,12 +2641,12 @@
                 },
                 {
                     "variable": "rs190982_g",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2659,22 +2659,22 @@
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "updrshy",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "alzheimerbroadcategory",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2686,12 +2686,12 @@
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "3",
+                    "dataset": 3,
                     "data": null
                 },
                 {
                     "variable": "rightcerebellumwhitematter",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2707,7 +2707,7 @@
                 },
                 {
                     "variable": "rightpcuprecuneus",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2723,7 +2723,7 @@
                 },
                 {
                     "variable": "brainstem",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2739,12 +2739,12 @@
                 },
                 {
                     "variable": "rs190982_g",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2757,22 +2757,22 @@
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": null
                 },
                 {
                     "variable": "updrshy",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": null
                 },
                 {
                     "variable": "alzheimerbroadcategory",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2784,12 +2784,12 @@
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": null
                 },
                 {
                     "variable": "rightcerebellumwhitematter",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2805,7 +2805,7 @@
                 },
                 {
                     "variable": "rightpcuprecuneus",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2821,7 +2821,7 @@
                 },
                 {
                     "variable": "brainstem",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2837,12 +2837,12 @@
                 },
                 {
                     "variable": "rs190982_g",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2855,22 +2855,22 @@
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": null
                 },
                 {
                     "variable": "updrshy",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": null
                 },
                 {
                     "variable": "alzheimerbroadcategory",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2882,12 +2882,12 @@
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "5",
+                    "dataset": 5,
                     "data": null
                 },
                 {
                     "variable": "rightcerebellumwhitematter",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2903,7 +2903,7 @@
                 },
                 {
                     "variable": "rightpcuprecuneus",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2919,7 +2919,7 @@
                 },
                 {
                     "variable": "brainstem",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2935,12 +2935,12 @@
                 },
                 {
                     "variable": "rs190982_g",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2953,22 +2953,22 @@
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": null
                 },
                 {
                     "variable": "updrshy",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": null
                 },
                 {
                     "variable": "alzheimerbroadcategory",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -2980,12 +2980,12 @@
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "7",
+                    "dataset": 7,
                     "data": null
                 },
                 {
                     "variable": "rightcerebellumwhitematter",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": {
                         "num_dtps": 74,
                         "num_na": 0,
@@ -3001,7 +3001,7 @@
                 },
                 {
                     "variable": "rightpcuprecuneus",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": {
                         "num_dtps": 74,
                         "num_na": 0,
@@ -3017,7 +3017,7 @@
                 },
                 {
                     "variable": "brainstem",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": {
                         "num_dtps": 74,
                         "num_na": 0,
@@ -3033,12 +3033,12 @@
                 },
                 {
                     "variable": "rs190982_g",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": {
                         "num_dtps": 74,
                         "num_na": 0,
@@ -3050,22 +3050,22 @@
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": null
                 },
                 {
                     "variable": "updrshy",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": null
                 },
                 {
                     "variable": "alzheimerbroadcategory",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": {
                         "num_dtps": 74,
                         "num_na": 0,
@@ -3077,12 +3077,12 @@
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "10",
+                    "dataset": 10,
                     "data": null
                 },
                 {
                     "variable": "rightcerebellumwhitematter",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": {
                         "num_dtps": 91,
                         "num_na": 9,
@@ -3098,7 +3098,7 @@
                 },
                 {
                     "variable": "rightpcuprecuneus",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": {
                         "num_dtps": 91,
                         "num_na": 9,
@@ -3114,7 +3114,7 @@
                 },
                 {
                     "variable": "brainstem",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": {
                         "num_dtps": 91,
                         "num_na": 9,
@@ -3130,32 +3130,32 @@
                 },
                 {
                     "variable": "rs190982_g",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": null
                 },
                 {
                     "variable": "parkinsonbroadcategory",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": null
                 },
                 {
                     "variable": "adnicategory",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": null
                 },
                 {
                     "variable": "updrshy",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": null
                 },
                 {
                     "variable": "alzheimerbroadcategory",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": {
                         "num_dtps": 81,
                         "num_na": 19,
@@ -3169,7 +3169,7 @@
                 },
                 {
                     "variable": "rs1476679_c",
-                    "dataset": "32",
+                    "dataset": 32,
                     "data": null
                 },
                 {
@@ -3325,7 +3325,7 @@
             "output": [
                 {
                     "variable": "leftententorhinalarea",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -3341,7 +3341,7 @@
                 },
                 {
                     "variable": "rightscasubcallosalarea",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -3357,7 +3357,7 @@
                 },
                 {
                     "variable": "leftmprgprecentralgyrusmedialsegment",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -3373,7 +3373,7 @@
                 },
                 {
                     "variable": "leftporgposteriororbitalgyrus",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -3389,7 +3389,7 @@
                 },
                 {
                     "variable": "leftitginferiortemporalgyrus",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -3405,7 +3405,7 @@
                 },
                 {
                     "variable": "leftthalamusproper",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -3421,7 +3421,7 @@
                 },
                 {
                     "variable": "rightfofrontaloperculum",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -3437,7 +3437,7 @@
                 },
                 {
                     "variable": "rightitginferiortemporalgyrus",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -3453,12 +3453,12 @@
                 },
                 {
                     "variable": "rs190982_g",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": null
                 },
                 {
                     "variable": "ppmicategory",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,
@@ -3471,17 +3471,17 @@
                 },
                 {
                     "variable": "rs3851179_a",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": null
                 },
                 {
                     "variable": "handedness",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": null
                 },
                 {
                     "variable": "agegroup",
-                    "dataset": "4",
+                    "dataset": 4,
                     "data": {
                         "num_dtps": 80,
                         "num_na": 0,

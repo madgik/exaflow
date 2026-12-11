@@ -54,14 +54,14 @@ class TTestIndependent(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Numerical variable compared between groups.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Grouping variable",
                 desc="Categorical variable containing the two groups.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),

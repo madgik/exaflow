@@ -79,7 +79,9 @@ def build_strategy(strategy_cls, algorithm_name="sample_algo"):
         task_timeout=300,
         worker_landscape_aggregator=types.SimpleNamespace(
             get_metadata=lambda data_model, variable_names: {},
-            get_dataset_codes=lambda data_model, labels: list(labels),
+            get_dataset_codes=lambda data_model, labels: [
+                int(label.removeprefix("ppmi")) for label in labels
+            ],
         ),
     )
     return strategy

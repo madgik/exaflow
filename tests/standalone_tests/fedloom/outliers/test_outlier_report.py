@@ -25,7 +25,7 @@ def _make_algorithm(params):
         logger=Mock(),
         inputdata=Inputdata(
             data_model="dm:0.1",
-            datasets=["d1"],
+            datasets=[1],
             variables=["x1", "x_cat", "y1"],
         ),
         x=["x1", "x_cat"],
@@ -119,8 +119,8 @@ def test_get_specification_accepts_only_numerical_variables():
 
     assert not hasattr(spec.y, "stattypes")
     assert not hasattr(spec.x, "stattypes")
-    assert spec.y.types == [specs.InputDataStatType.NUMERICAL]
-    assert spec.x.types == [specs.InputDataStatType.NUMERICAL]
+    assert spec.y.types == [*specs.NUMERICAL_CDE_TYPES]
+    assert spec.x.types == [*specs.NUMERICAL_CDE_TYPES]
 
 
 @pytest.mark.parametrize(

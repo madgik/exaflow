@@ -10,30 +10,40 @@ short "Variable types and coding" note for its own inputs.
 | --- | --- | --- |
 | `continuous` | `DOUBLE` | Any finite number, within `minValue`/`maxValue` when set. |
 | `discrete` | `INTEGER` | Signed 32-bit whole numbers. |
-| `binary` | `INTEGER` | Exactly the codes `0` and `1`. |
-| `nominal` | `INTEGER` | Codes `1..K` declared in `enumerations`. |
-| `ordinal` | `INTEGER` | Codes `1..K` declared in `enumerations`, in rank order. |
-| `dataset` (a `nominal` CDE) | `INTEGER` | Codes `1..N` per data model. |
+| `binary` | `INTEGER` | Exactly the codes `[0, 1]` in ascending order. |
+| `nominal` | `INTEGER` | Positive integer codes starting from `1` declared in `enumerations` (may be sparse). |
+| `ordinal` | `INTEGER` | Contiguous ascending codes `1..K` (`K >= 2`) declared in `enumerations`, in rank order. |
+| `dataset` (a `nominal` CDE) | `INTEGER` | Positive integer codes starting from `1` per data model. |
 
-- Every categorical CDE has `enumerations` with integer codes. The enumeration
-  `label` carries the readable name (`1` = `Female`). `visitid` and `dataset`
-  stay integer-coded nominal variables. `subjectid` and `subjectcode` are
-  `discrete` whole numbers without enumerations, so subject identifiers are
-  not published as category levels.
-- A categorical CDE without enumerations, or with non-integer codes, is rejected
-  by the exadata-validator and by the worker CSV loader.
-- A binary CSV column accepts codes `0` and `1`. The loader checks the values
-  before converting the column to integers.
+- Every categorical CDE has `enumerations` with integer codes (`binary`: `[0, 1]`,
+  `ordinal`: contiguous `1..K` with `K >= 2`, `nominal`: positive integers).
+  The enumeration `label` carries the readable name (`1` = `Female`). `GET /cdes_metadata`
+  returns `enumerations` as an ordered JSON array of `{"code": <int>, "label": <str>}`
+  objects so integer codes are preserved across JSON serialization. `visitid` and
+  `dataset` stay integer-coded nominal variables. `subjectid` and `subjectcode`
+  are `discrete` whole numbers without enumerations, so subject identifiers are
+  not published as category levels. Derived nominal columns created by
+  preprocessing (`categorical_column_creator`, `kmeans_cluster_creator`) keep
+  text category codes (`str`).
+- A categorical CDE without enumerations, or with non-integer codes (or
+  invalid `[0, 1]` / `1..K` structure on `binary`/`ordinal`), is rejected by the
+  exadata-validator and by the worker CSV loader.
+- Categorical columns are loaded as nullable integers (`Int32`/`Int64`) without
+  converting integer codes back to text inside workers or algorithms.
 - Requests name datasets by label (`"datasets": ["EDSD_0", "EDSD_2"]`).
   `GET /datasets`, `GET /datasets_locations` and `GET /datasets_variables`
   return labels. The controller translates each label to the integer code of
   the `dataset` enumeration before it calls the workers, so a dataset label
-  must be unique in a data model. Results keep the `dataset` code, like every
-  other categorical level.
-- Filter values on categorical columns and on `dataset` are integers.
+  must be unique in a data model. Results keep the `dataset` integer code (or
+  `"all datasets"` for pooled summaries).
+- Filter values on categorical columns and on `dataset` are integers (or strings
+  only for derived text columns).
 - Parameters that name a level (`positive_class`, `groupA`, `groupB`,
-  `category_order`, `visit1`, `visit2`) take the level code as a string, for
-  example `"1"`. Results keyed by level use the same codes.
+  `category_order`, `visit1`, `visit2`) take integer level codes for stored
+  CDEs (for example `1`, `0`), or text codes for derived nominal columns. Scalar
+  and list result level fields return native `int` (or `str` for derived text
+  columns / `"all datasets"`); JSON object keys (such as `counts`, `ci_info`,
+  and classification metric maps) remain strings as required by JSON.
 - Workers rebuild their database from the mounted source files at startup.
   Recode and validate those files before upgrading the controller and workers
   together. For rollback, restore the previous release and source files.
@@ -47,8 +57,8 @@ categorical types.
 | CDE `type` | Coding as a covariate | Column name |
 | --- | --- | --- |
 | `continuous`, `discrete` | Used as is. | `var` |
-| `binary` | One 0/1 column. The first declared level is the reference and maps to `0`. | `var[level coded 1]` |
-| `ordinal` | One integer column `0..K-1` in declared level order. The model assumes equal spacing between consecutive levels. | `var` |
+| `binary` | Raw `0.0`/`1.0` column directly from codes `[0, 1]`. | `var[1]` |
+| `ordinal` | One float/integer column `code - 1` (`0..K-1` from `1..K`). The model assumes equal spacing between consecutive levels. | `var` |
 | `nominal` | One-hot columns. The first level in sorted code order is the reference and is dropped. | `var[code]` |
 
 - A `binary` or `ordinal` covariate with fewer than two distinct observed
@@ -67,11 +77,12 @@ categorical types.
   different order make the data model incompatible, and it is not served.
 - `subjectid` is a `discrete` whole number and `visitid` is an integer-coded
   nominal variable; the longitudinal transformer's `visit1` and `visit2` take
-  visit codes (for example `"1"` for the baseline visit, whose label may be `BL`).
+  integer visit codes (for example `1` for the baseline visit, whose label may be `BL`).
 
 ## Checklist for a new data model
 
 1. Give every `nominal`, `ordinal` and `binary` CDE `enumerations` with integer
-   codes (`binary`: `0` and `1`; others: from `1`).
+   codes (`binary`: `[0, 1]`; `ordinal`: contiguous `1..K` with `K >= 2`;
+   `nominal`: positive integers from `1`).
 1. Recode the CSV values to those codes; keep the readable value as the label.
 1. Run the exadata-validator on the data model folder before loading it.

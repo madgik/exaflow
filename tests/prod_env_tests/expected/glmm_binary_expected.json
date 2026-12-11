@@ -29,7 +29,7 @@
                         "gender"
                     ],
                     "parameters": {
-                        "positive_class": "1",
+                        "positive_class": 1,
                         "grouping_var": "dataset"
                     }
                 }

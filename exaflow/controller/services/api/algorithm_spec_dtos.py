@@ -11,7 +11,6 @@ from pydantic import RootModel
 from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import AlgorithmType
 from exaflow.algorithms.specifications import InputDataSpecification
-from exaflow.algorithms.specifications import InputDataStatType
 from exaflow.algorithms.specifications import InputDataType
 from exaflow.algorithms.specifications import ParameterDictValueType
 from exaflow.algorithms.specifications import ParameterEnumSpecification
@@ -22,6 +21,7 @@ from exaflow.algorithms.specifications import PreprocessingOutputColumnSpecifica
 from exaflow.algorithms.specifications import PreprocessingOutputsSpecification
 from exaflow.algorithms.specifications import PreprocessingStepSpecification
 from exaflow.controller.services.specifications import specifications
+from exaflow.datatypes import CDEType
 
 
 class ImmutableBaseModel(BaseModel, ABC):
@@ -31,7 +31,7 @@ class ImmutableBaseModel(BaseModel, ABC):
 class AlgorithmInputDataSpecificationDTO(ImmutableBaseModel):
     label: str
     desc: str
-    types: List[InputDataStatType]
+    types: List[CDEType]
     required: bool
     min_count: Optional[int] = None
     max_count: Optional[int] = None
@@ -72,7 +72,7 @@ class ParameterSpecificationDTO(ImmutableBaseModel):
     dict_values_enums: Optional[ParameterEnumSpecificationDTO] = None
     min: Optional[float] = None
     max: Optional[float] = None
-    variable_types: Optional[List[InputDataStatType]] = None
+    variable_types: Optional[List[CDEType]] = None
 
 
 class PreprocessingOutputsSpecificationDTO(ImmutableBaseModel):

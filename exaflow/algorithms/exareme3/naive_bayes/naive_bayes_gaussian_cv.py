@@ -50,14 +50,14 @@ class NaiveBayesGaussianCV(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Nominal outcome variable.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Features",
                 desc="Numerical features used for classification.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
             ),
             parameters={

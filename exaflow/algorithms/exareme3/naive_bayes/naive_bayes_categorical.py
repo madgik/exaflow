@@ -1,5 +1,6 @@
 from typing import Dict
 from typing import List
+from typing import Union
 
 from pydantic import BaseModel
 
@@ -16,12 +17,12 @@ from exaflow.algorithms.fedloom.utils import sort_levels
 
 
 class NaiveBayesCategoricalResult(BaseModel):
-    classes: List[str]
+    classes: List[Union[int, str]]
     class_count: List[float]
     class_log_prior: List[float]
     category_count: Dict[str, List[List[float]]]
     category_log_prob: Dict[str, List[List[float]]]
-    categories: Dict[str, List[str]]
+    categories: Dict[str, List[Union[int, str]]]
     feature_names: List[str]
 
 
@@ -49,14 +50,14 @@ class NaiveBayesCategorical(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Nominal outcome variable.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Features",
                 desc="Nominal features used for classification.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
             ),
             type=specs.AlgorithmType.EXAREME3,
@@ -66,7 +67,7 @@ class NaiveBayesCategorical(Algorithm):
     def run(self):
         y_var = self.y[0]
         x_vars = list(self.x)
-        categories: Dict[str, List[str]] = {
+        categories: Dict[str, List[Union[int, str]]] = {
             var: sort_levels(get_enum_codes(self.metadata, var))
             for var in x_vars + [y_var]
         }

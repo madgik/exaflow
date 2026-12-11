@@ -1,4 +1,5 @@
 from typing import List
+from typing import Union
 
 from pydantic import BaseModel
 
@@ -18,8 +19,8 @@ from exaflow.datatypes import CDEType
 class FisherExactResult(BaseModel):
     odds_ratio: float
     p_value: float
-    x_labels: List[str]
-    y_labels: List[str]
+    x_labels: List[Union[int, str]]
+    y_labels: List[Union[int, str]]
 
 
 class FisherExact(Algorithm):
@@ -45,14 +46,14 @@ class FisherExact(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Binary outcome variable (exactly two levels).",
-                types=[specs.InputDataStatType.BINARY],
+                types=[specs.CDEType.BINARY],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Factor",
                 desc="Binary factor variable (exactly two levels).",
-                types=[specs.InputDataStatType.BINARY],
+                types=[specs.CDEType.BINARY],
                 required=True,
                 max_count=1,
             ),
@@ -88,10 +89,10 @@ class FisherExact(Algorithm):
 @exareme3_udf(with_aggregation_server=True)
 def fisher_exact_local_step(agg_client, data, metadata, factor, outcome):
     aggregator = NumpyAggregator(agg_client)
-    factor_categories = aggregator.fed_union(data[factor].to_numpy(copy=False)).tolist()
-    outcome_categories = aggregator.fed_union(
-        data[outcome].to_numpy(copy=False)
-    ).tolist()
+    # Categories are native CDE codes; passing Series keeps integer codes
+    # integers instead of widening them through numpy conversions.
+    factor_categories = aggregator.fed_union(data[factor]).tolist()
+    outcome_categories = aggregator.fed_union(data[outcome]).tolist()
     model = FedloomFisherExact(aggregator=aggregator)
     res = model.compute(
         dataset=data,

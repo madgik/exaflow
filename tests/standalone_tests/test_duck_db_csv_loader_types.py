@@ -31,12 +31,12 @@ METADATA = {
         {
             "code": "dataset",
             "type": "nominal",
-            "enumerations": _enums("1", "2", "3"),
+            "enumerations": _enums(1, 2, 3),
         },
         {
             "code": "category",
             "type": "nominal",
-            "enumerations": _enums("1", "2"),
+            "enumerations": _enums(1, 2),
         },
     ],
     "groups": [
@@ -53,7 +53,7 @@ METADATA = {
                 {
                     "code": "diagnosis",
                     "type": "nominal",
-                    "enumerations": _enums("1", "2"),
+                    "enumerations": _enums(1, 2),
                 },
             ]
         }
@@ -72,15 +72,43 @@ def test_build_column_types_maps_categorical_to_integer():
 
 @pytest.mark.parametrize("code", ["var", "visitid"])
 @pytest.mark.parametrize("cde_type", ["nominal", "ordinal", "binary"])
-@pytest.mark.parametrize("enumerations", [None, [], _enums("a", "b")])
+@pytest.mark.parametrize(
+    "enumerations, message",
+    [
+        (None, "must declare enumerations"),
+        ([], "must declare enumerations"),
+        (_enums("a", "b"), "must be integers"),
+        (_enums("1", "2"), "must be integers"),
+        (_enums(1.0, 2.0), "must be integers"),
+        (_enums(True, 2), "must be integers"),
+    ],
+)
 def test_categorical_without_integer_enumerations_is_rejected(
-    code, cde_type, enumerations
+    code, cde_type, enumerations, message
 ):
     variable = {"code": code, "type": cde_type}
     if enumerations is not None:
         variable["enumerations"] = enumerations
 
-    with pytest.raises(ValueError, match=f"'{code}'.*integer codes"):
+    with pytest.raises(ValueError, match=rf"CDE '{code}':.*{message}"):
+        _build_column_types({"variables": [variable]})
+
+
+@pytest.mark.parametrize(
+    "cde_type, enumerations, message",
+    [
+        ("ordinal", _enums(1, 3), "contiguous codes 1..K"),
+        ("ordinal", _enums(0, 1, 2), "contiguous codes 1..K"),
+        ("ordinal", _enums(2, 1), "contiguous codes 1..K"),
+        ("ordinal", _enums(1), "contiguous codes 1..K"),
+        ("binary", _enums(1, 0), "codes 0 and 1 in that order"),
+    ],
+)
+def test_categorical_order_and_range_contract_is_enforced(
+    cde_type, enumerations, message
+):
+    variable = {"code": "var", "type": cde_type, "enumerations": enumerations}
+    with pytest.raises(ValueError, match=rf"CDE 'var':.*{message}"):
         _build_column_types({"variables": [variable]})
 
 
@@ -98,7 +126,7 @@ def test_unsupported_variable_type_has_a_clear_error():
         {
             "code": "visitid",
             "type": "nominal",
-            "enumerations": _enums("1", "2"),
+            "enumerations": _enums(1, 2),
         },
     ],
     ids=["discrete-subjectid", "nominal-visitid"],
@@ -165,7 +193,7 @@ def _write_csv(path, header, rows):
 
 def test_create_primary_data_table_returns_dataset_csv_map(tmp_path):
     first = _write_csv(tmp_path / "a.csv", ["dataset", "age"], [["1", 1], ["2", 2]])
-    second = _write_csv(tmp_path / "b.csv", ["dataset", "age"], [[" 3 ", 3]])
+    second = _write_csv(tmp_path / "b.csv", ["dataset", "age"], [["3", 3]])
     no_dataset = _write_csv(tmp_path / "c.csv", ["age"], [[4]])
 
     with duckdb.connect(":memory:") as conn:
@@ -180,7 +208,7 @@ def test_create_primary_data_table_returns_dataset_csv_map(tmp_path):
             row[0] for row in conn.execute('DESCRIBE "test__primary_data"').fetchall()
         ]
 
-    assert result.dataset_csv_map == {"1": first, "2": first, "3": second}
+    assert result.dataset_csv_map == {1: first, 2: first, 3: second}
     assert result.csv_columns == {
         first: ["dataset", "age"],
         second: ["dataset", "age"],
@@ -199,6 +227,51 @@ def test_create_primary_data_table_rejects_dataset_in_multiple_csvs(tmp_path):
             _create_primary_data_table(conn, "test", [first, second], METADATA)
 
 
+ORDINAL_METADATA = {
+    "variables": [
+        {"code": "dataset", "type": "nominal", "enumerations": _enums(1, 2)},
+        {
+            "code": "agegroup",
+            "type": "ordinal",
+            "enumerations": _enums(1, 2, 3, 4, 5),
+        },
+    ],
+}
+
+
+def _ordinal_csv(tmp_path, value):
+    path = tmp_path / "ordinal.csv"
+    with path.open("w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(["dataset", "agegroup"])
+        writer.writerow(["1", "3"])
+        writer.writerow(["2", value])
+    return path
+
+
+@pytest.mark.parametrize("value", ["6", "1.5", "0", "abc"])
+def test_ordinal_csv_values_outside_declared_codes_are_rejected(tmp_path, value):
+    with duckdb.connect(":memory:") as conn:
+        with pytest.raises(
+            duckdb.InvalidInputException, match="Ordinal column 'agegroup'"
+        ):
+            _create_primary_data_table(
+                conn, "test", [_ordinal_csv(tmp_path, value)], ORDINAL_METADATA
+            )
+
+
+def test_ordinal_csv_allows_null_values(tmp_path):
+    with duckdb.connect(":memory:") as conn:
+        _create_primary_data_table(
+            conn, "test", [_ordinal_csv(tmp_path, None)], ORDINAL_METADATA
+        )
+
+        values = conn.execute(
+            'SELECT "agegroup" FROM "test__primary_data" ORDER BY "agegroup"'
+        ).fetchall()
+        assert values == [(3,), (None,)]
+
+
 @pytest.mark.parametrize(
     "prefix", ['quoted"model', 'x"; CREATE TABLE injected(a INT); --']
 )
@@ -212,3 +285,51 @@ def test_model_identifiers_cannot_execute_sql(tmp_csv, prefix):
         assert prefix + "__primary_data" in names
         assert prefix + "_variables_metadata" in names
         assert "injected" not in names
+
+
+def test_variables_metadata_round_trips_integer_enumeration_codes():
+    import json
+
+    from exaflow.worker.utils.duck_db_csv_loader import _load_variables_metadata
+    from exaflow.worker_communication import CommonDataElement
+
+    ordered_metadata = {
+        "variables": [
+            {
+                "code": "dataset",
+                "label": "Dataset",
+                "type": "nominal",
+                "enumerations": _enums(1, 2, 3),
+            },
+            {
+                "code": "flag",
+                "label": "Flag",
+                "type": "binary",
+                "enumerations": _enums(0, 1),
+            },
+            {
+                "code": "grade",
+                "label": "Grade",
+                "type": "ordinal",
+                "enumerations": _enums(1, 2, 3, 4),
+            },
+        ]
+    }
+    with duckdb.connect(":memory:") as conn:
+        _load_variables_metadata(conn, "dm", ordered_metadata)
+        rows = dict(
+            conn.execute(
+                'SELECT code, metadata FROM "dm_variables_metadata"'
+            ).fetchall()
+        )
+
+    for code, expected_codes in (
+        ("dataset", [1, 2, 3]),
+        ("flag", [0, 1]),
+        ("grade", [1, 2, 3, 4]),
+    ):
+        raw = json.loads(rows[code])
+        assert isinstance(raw["enumerations"], list)
+        cde = CommonDataElement.model_validate_json(rows[code])
+        assert list(cde.enumerations.keys()) == expected_codes
+        assert all(isinstance(k, int) for k in cde.enumerations.keys())

@@ -32,7 +32,7 @@ def _recipe():
 
 
 def _inputdata():
-    return Inputdata(data_model="dm:0.1", datasets=["dataset"], variables=VARIABLES)
+    return Inputdata(data_model="dm:0.1", datasets=[1], variables=VARIABLES)
 
 
 def _metadata():

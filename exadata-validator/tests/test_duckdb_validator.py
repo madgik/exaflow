@@ -41,7 +41,7 @@ def test_discrete_column_rejects_decimal_values(tmp_path):
                 "code": "dataset",
                 "label": "Dataset",
                 "type": "nominal",
-                "enumerations": [{"code": "1", "label": "D"}],
+                "enumerations": [{"code": 1, "label": "D"}],
             },
             {"code": "score", "label": "Score", "type": "discrete"},
         ]
@@ -83,7 +83,7 @@ def test_bound_parameters_preserve_range_checks(tmp_path, report_all):
                 "code": "dataset",
                 "label": "Dataset",
                 "type": "nominal",
-                "enumerations": [{"code": "1", "label": "D"}],
+                "enumerations": [{"code": 1, "label": "D"}],
             },
             {
                 "code": "age",
@@ -115,25 +115,25 @@ def _integer_code_metadata():
                 "code": "dataset",
                 "label": "Dataset",
                 "type": "nominal",
-                "enumerations": enums("1"),
+                "enumerations": enums(1),
             },
             {
                 "code": "flag",
                 "label": "Flag",
                 "type": "binary",
-                "enumerations": enums("0", "1"),
+                "enumerations": enums(0, 1),
             },
             {
                 "code": "grade",
                 "label": "Grade",
                 "type": "ordinal",
-                "enumerations": enums("1", "2", "3"),
+                "enumerations": enums(1, 2, 3),
             },
             {
                 "code": "kind",
                 "label": "Kind",
                 "type": "nominal",
-                "enumerations": enums("1", "2"),
+                "enumerations": enums(1, 2),
             },
         ]
     }
@@ -179,7 +179,7 @@ def _identifier_metadata():
                 "code": "dataset",
                 "label": "Dataset",
                 "type": "nominal",
-                "enumerations": enums("1"),
+                "enumerations": enums(1),
             },
             {
                 "code": "subjectid",
@@ -190,7 +190,7 @@ def _identifier_metadata():
                 "code": "visitid",
                 "label": "Visit",
                 "type": "nominal",
-                "enumerations": enums("1", "2"),
+                "enumerations": enums(1, 2),
             },
         ],
     }

@@ -111,7 +111,7 @@ class LinearRegression(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Single numerical outcome variable.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),
@@ -119,8 +119,8 @@ class LinearRegression(Algorithm):
                 label="Covariates",
                 desc="Numerical or categorical covariates.",
                 types=[
-                    specs.InputDataStatType.NUMERICAL,
-                    *specs.CATEGORICAL_STATTYPES,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=True,
             ),

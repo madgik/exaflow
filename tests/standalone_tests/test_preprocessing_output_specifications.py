@@ -432,8 +432,8 @@ def test_categorical_creator_transform_keeps_default():
     assert metadata["risk"]["enumerations"] == {"high": "high", "low": "low"}
 
 
-def test_filter_rules_handle_text_held_integer_codes():
-    series = pd.Series(["1", "2", "2", None], dtype=object)
+def test_filter_rules_handle_nullable_integer_codes():
+    series = pd.Series([1, 2, 2, None], dtype="Int32")
     assert _evaluate_filter_rule(
         series, {"operator": "equal", "value": 1}
     ).tolist() == [
@@ -443,6 +443,14 @@ def test_filter_rules_handle_text_held_integer_codes():
         False,
     ]
     assert _evaluate_filter_rule(series, {"operator": "in", "value": [2]}).tolist() == [
+        False,
+        True,
+        True,
+        False,
+    ]
+    assert _evaluate_filter_rule(
+        series, {"operator": "not_in", "value": [1]}
+    ).tolist() == [
         False,
         True,
         True,
@@ -459,8 +467,19 @@ def test_filter_rules_handle_text_held_integer_codes():
     assert _evaluate_filter_rule(
         series, {"operator": "between", "value": [1, 2]}
     ).tolist() == [True, True, True, False]
+    assert _evaluate_filter_rule(
+        series, {"operator": "not_between", "value": [1, 1]}
+    ).tolist() == [False, True, True, False]
 
     text_series = pd.Series(["a", "b"], dtype=object)
     assert _evaluate_filter_rule(
         text_series, {"operator": "equal", "value": "a"}
     ).tolist() == [True, False]
+
+    text_digits = pd.Series(["1", "2"], dtype=object)
+    assert _evaluate_filter_rule(
+        text_digits, {"operator": "equal", "value": 1}
+    ).tolist() == [False, False]
+    assert _evaluate_filter_rule(
+        text_digits, {"operator": "in", "value": [1]}
+    ).tolist() == [False, False]

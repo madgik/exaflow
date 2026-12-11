@@ -1,5 +1,6 @@
 from typing import Dict
 from typing import List
+from typing import Union
 
 import numpy as np
 
@@ -55,14 +56,14 @@ class NaiveBayesCategorical(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Nominal outcome variable.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Features",
                 desc="Nominal features used for classification.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
             ),
             parameters={
@@ -85,7 +86,7 @@ class NaiveBayesCategorical(Algorithm):
         y_var = self.y[0]
         x_vars = list(self.x)
         n_splits = self.get_parameter("n_splits")
-        categories: Dict[str, List[str]] = {
+        categories: Dict[str, List[Union[int, str]]] = {
             var: sort_levels(get_enum_codes(self.metadata, var))
             for var in x_vars + [y_var]
         }

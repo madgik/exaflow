@@ -535,7 +535,7 @@ class WorkerLandscapeAggregator:
         }
         return metadata
 
-    def get_dataset_codes(self, data_model: str, labels: List[str]) -> List[str]:
+    def get_dataset_codes(self, data_model: str, labels: List[str]) -> List[int]:
         """The codes stored in the data for the given dataset labels.
 
         Datasets are identified by label in the registry and in requests. The
@@ -656,7 +656,7 @@ class WorkerLandscapeAggregator:
 
 def dataset_codes(
     data_model_cdes: Dict[str, CommonDataElement], labels: List[str]
-) -> List[str]:
+) -> List[int]:
     """Translate dataset labels to codes through the dataset enumerations."""
     enumerations = data_model_cdes["dataset"].enumerations
     code_per_label = {label: code for code, label in enumerations.items()}
@@ -767,36 +767,53 @@ def _remove_duplicate_datasets(
 def _aggregate_data_models_cdes(
     data_models_metadata_per_worker: DataModelsMetadataPerWorker, logger
 ) -> DataModelsCDES:
-    # Keep per-data-model enumerations in an OrderedDict to preserve insertion order.
-    data_models_dataset_enumerations: dict[str, OrderedDict[str, str]] = {}
-    # First pass: collect all dataset enumerations per data model in a stable order.
-    for (
-        worker_id,
-        data_models_metadata,
-    ) in data_models_metadata_per_worker.data_models_metadata_per_worker.items():
+    # Track registered dataset labels and declared dataset enumeration order
+    # per data model deterministically across workers.
+    registered_datasets: dict[str, dict[int, str]] = {}
+    declared_order: dict[str, list[int]] = {}
+    worker_ids = sorted(data_models_metadata_per_worker.data_models_metadata_per_worker)
+    for worker_id in worker_ids:
+        data_models_metadata = (
+            data_models_metadata_per_worker.data_models_metadata_per_worker[worker_id]
+        )
         for (
             data_model,
             data_model_metadata,
         ) in data_models_metadata.data_models_metadata.items():
-            if data_model not in data_models_dataset_enumerations:
-                data_models_dataset_enumerations[data_model] = OrderedDict()
-
-            enum_dict = data_models_dataset_enumerations[data_model]
-
-            # Assuming dataset_infos is already in the desired order.
+            reg = registered_datasets.setdefault(data_model, {})
             for dataset_info in data_model_metadata.dataset_infos:
-                # Only set once to avoid bumping items to the end if the same code
-                # appears from another worker.
-                if dataset_info.code not in enum_dict:
-                    enum_dict[dataset_info.code] = dataset_info.label
+                if dataset_info.code not in reg:
+                    reg[dataset_info.code] = dataset_info.label
+
+            order = declared_order.setdefault(data_model, [])
+            dataset_cde = (
+                data_model_metadata.cdes.values.get("dataset")
+                if data_model_metadata.cdes
+                else None
+            )
+            if dataset_cde and dataset_cde.enumerations:
+                for code in dataset_cde.enumerations:
+                    if code not in order:
+                        order.append(code)
+
+    data_models_dataset_enumerations: dict[str, OrderedDict[int, str]] = {}
+    for data_model, reg in registered_datasets.items():
+        enum_dict: OrderedDict[int, str] = OrderedDict()
+        for code in declared_order.get(data_model, ()):
+            if code in reg:
+                enum_dict[code] = reg[code]
+        for code, label in reg.items():
+            if code not in enum_dict:
+                enum_dict[code] = label
+        data_models_dataset_enumerations[data_model] = enum_dict
 
     # Second pass: build the final DataModelsCDES structure.
     data_models: Dict[str, CommonDataElements] = {}
 
-    for (
-        worker_id,
-        data_models_metadata,
-    ) in data_models_metadata_per_worker.data_models_metadata_per_worker.items():
+    for worker_id in worker_ids:
+        data_models_metadata = (
+            data_models_metadata_per_worker.data_models_metadata_per_worker[worker_id]
+        )
         for (
             data_model,
             data_model_metadata,

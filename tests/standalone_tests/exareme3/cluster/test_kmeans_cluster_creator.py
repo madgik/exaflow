@@ -25,10 +25,10 @@ def _params(**replay_overrides):
         },
         "source_context": {
             "data_model": "dm:0.1",
-            "datasets": ["dataset"],
+            "datasets": [1],
             "input_fingerprint": make_kmeans_input_fingerprint(
                 data_model="dm:0.1",
-                datasets=["dataset"],
+                datasets=[1],
                 filters=None,
                 feature_names=["x", "y"],
             ),
@@ -108,7 +108,7 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe():
     creator = KMeansClusterCreator(params=_independent_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
-        datasets=["dataset"],
+        datasets=[1],
         filters=None,
         variables=["x", "y"],
     )
@@ -139,7 +139,7 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe():
         (
             Inputdata(
                 data_model="other:0.1",
-                datasets=["dataset"],
+                datasets=[1],
                 filters=None,
                 variables=["x", "y"],
             ),
@@ -148,7 +148,7 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe():
         (
             Inputdata(
                 data_model="dm:0.1",
-                datasets=["other_dataset"],
+                datasets=[2],
                 filters=None,
                 variables=["x", "y"],
             ),
@@ -157,7 +157,7 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe():
         (
             Inputdata(
                 data_model="dm:0.1",
-                datasets=["dataset"],
+                datasets=[1],
                 filters={"condition": "AND", "rules": []},
                 variables=["x", "y"],
             ),
@@ -176,7 +176,7 @@ def test_creator_accepts_replay_from_matching_input():
     creator = KMeansClusterCreator(params=_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
-        datasets=["dataset"],
+        datasets=[1],
         filters=None,
         variables=["x", "y"],
     )
@@ -189,14 +189,14 @@ def test_creator_rejects_invalid_replay_fingerprint():
         params=_params(
             source_context={
                 "data_model": "dm:0.1",
-                "datasets": ["dataset"],
+                "datasets": [1],
                 "input_fingerprint": "invalid",
             }
         )
     )
     inputdata = Inputdata(
         data_model="dm:0.1",
-        datasets=["dataset"],
+        datasets=[1],
         filters=None,
         variables=["x", "y"],
     )
@@ -209,7 +209,7 @@ def test_creator_rejects_replay_when_clustering_features_are_not_requested():
     creator = KMeansClusterCreator(params=_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
-        datasets=["dataset"],
+        datasets=[1],
         filters=None,
         variables=["outcome"],
     )

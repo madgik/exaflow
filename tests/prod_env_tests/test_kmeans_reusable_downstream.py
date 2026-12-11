@@ -70,7 +70,7 @@ def test_saved_centers_replay_into_logistic_regression(creator_parameters):
         "algorithm": {
             "x": [GENERATED_CODE],
             "y": ["gender"],
-            "parameters": {"positive_class": "1"},
+            "parameters": {"positive_class": 1},
         },
     }
 

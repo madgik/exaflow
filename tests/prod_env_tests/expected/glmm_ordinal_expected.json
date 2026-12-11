@@ -32,11 +32,11 @@
                     "parameters": {
                         "grouping_var": "dataset",
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5"
+                            1,
+                            2,
+                            3,
+                            4,
+                            5
                         ]
                     }
                 }

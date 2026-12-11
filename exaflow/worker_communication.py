@@ -128,7 +128,7 @@ class DataModelAttributes(ImmutableBaseModel):
 
 
 class DatasetInfo(ImmutableBaseModel):
-    code: str
+    code: int
     label: str
     variables: List[str] = Field(default_factory=list)
 
@@ -143,9 +143,53 @@ class CommonDataElement(ImmutableBaseModel):
     code: str
     label: str
     type: CDEType
-    enumerations: Optional[Dict[str, str]] = None
+    # Categorical CDE levels use integer codes; derived text categoricals
+    # (categorical_column_creator and kmeans_cluster_creator outputs) keep
+    # text codes. List-form enumerations keep integer codes natively across
+    # JSON storage; dict keys are kept verbatim with no string coercion.
+    enumerations: Optional[Dict[Union[int, str], str]] = None
     min: Optional[float] = None
     max: Optional[float] = None
+
+    @field_validator("enumerations", mode="before")
+    @classmethod
+    def _validate_enumerations(cls, enumerations):
+        if enumerations is None:
+            return None
+        if isinstance(enumerations, list):
+            validated = {}
+            for item in enumerations:
+                if (
+                    not isinstance(item, dict)
+                    or "code" not in item
+                    or "label" not in item
+                ):
+                    raise ValueError(
+                        "Enumeration entries must be mappings with 'code' and 'label'."
+                    )
+                code = item["code"]
+                if isinstance(code, bool) or not isinstance(code, (int, str)):
+                    raise ValueError(
+                        "Enumeration codes must be all integers or all text, never mixed."
+                    )
+                validated[code] = item["label"]
+        elif isinstance(enumerations, dict):
+            validated = {}
+            for code, label in enumerations.items():
+                if isinstance(code, bool) or not isinstance(code, (int, str)):
+                    raise ValueError(
+                        "Enumeration codes must be all integers or all text, never mixed."
+                    )
+                validated[code] = label
+        else:
+            raise ValueError("Enumerations must be a dictionary or a code/label list.")
+
+        key_kinds = {type(code) for code in validated}
+        if len(key_kinds) > 1:
+            raise ValueError(
+                "Enumeration codes must be all integers or all text, never mixed."
+            )
+        return validated
 
     @property
     def is_categorical(self) -> bool:

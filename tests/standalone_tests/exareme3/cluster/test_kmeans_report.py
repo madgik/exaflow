@@ -63,7 +63,7 @@ def test_kmeans_run_stores_centers_in_reusable_contract(monkeypatch):
         logger=Mock(),
         inputdata=Inputdata(
             data_model="dm:0.1",
-            datasets=["dataset"],
+            datasets=[1],
             variables=["age", "crp"],
             filters=None,
         ),
@@ -134,7 +134,7 @@ def test_fitted_count_and_custom_prefix_survive_replay(monkeypatch, selection):
         engine=SimpleNamespace(),
         logger=Mock(),
         inputdata=Inputdata(
-            data_model="dm:0.1", datasets=["dataset"], variables=["age", "crp"]
+            data_model="dm:0.1", datasets=[1], variables=["age", "crp"]
         ),
         y=["age", "crp"],
         parameters={

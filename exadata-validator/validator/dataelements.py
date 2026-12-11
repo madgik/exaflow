@@ -1,6 +1,5 @@
 import json
 import math
-import re
 from dataclasses import dataclass
 
 from validator.exceptions import InvalidDataModelError
@@ -11,7 +10,6 @@ CATEGORICAL_TYPES = ("nominal", "ordinal", "binary")
 # Every categorical CDE (including the dataset CDE and visitid) has enumerations
 # with integer codes; the readable name lives in the label. Subject identifiers
 # are discrete whole numbers and have no enumerations.
-_INTEGER_CODE = re.compile(r"0|-?[1-9][0-9]*")
 
 
 @dataclass
@@ -66,12 +64,8 @@ def get_integer_coded_columns(cdes):
 
 
 def is_integer_code(code):
-    """True for an int or a string of digits (optionally negative), not bool."""
-    if isinstance(code, bool):
-        return False
-    if isinstance(code, int):
-        return True
-    return isinstance(code, str) and _INTEGER_CODE.fullmatch(code) is not None
+    """True only for real int codes; bools and text codes are not integer codes."""
+    return isinstance(code, int) and not isinstance(code, bool)
 
 
 def get_cdes_with_min_max(cdes, columns):
@@ -175,7 +169,7 @@ def reformat_metadata(metadata):
             metadata[new_key] = metadata.pop(old_key)
 
     if "enumerations" in metadata:
-        codes = [str(enumeration["code"]) for enumeration in metadata["enumerations"]]
+        codes = [enumeration["code"] for enumeration in metadata["enumerations"]]
         if len(codes) != len(set(codes)):
             raise InvalidDataModelError(
                 f"The CDE {metadata.get('code')} has duplicate enumeration codes."
@@ -255,25 +249,44 @@ def validate_metadata(code, metadata):
 
 
 def _validate_integer_codes(code, cde_type, levels):
-    """Binary codes are exactly 0 and 1; nominal and ordinal codes are 1..K."""
+    """Binary codes are exactly [0, 1] in that order; ordinal codes are 1..K.
+
+    Nominal codes are integers starting from 1; the dataset CDE is nominal and
+    only needs unique labels. Ordinal codes must additionally be contiguous
+    ascending 1..K with at least two levels, because their declared order
+    defines the ranks.
+    """
     non_integer = [level for level in levels if not is_integer_code(level)]
     if non_integer:
         raise InvalidDataModelError(
             f"The CDE {code} is {cde_type} and its enumeration codes must be "
             f"integers, got {non_integer}."
         )
-    numbers = [int(level) for level in levels]
+    numbers = list(levels)
     if any(not -(2**31) <= number < 2**31 for number in numbers):
         raise InvalidDataModelError(
             f"The CDE {code} has enumeration codes outside the INTEGER range."
         )
-    if cde_type == "binary" and sorted(numbers) != [0, 1]:
-        raise InvalidDataModelError(
-            f"The CDE {code} is binary and its enumeration codes must be exactly "
-            f"0 and 1, got {levels}."
-        )
-    if cde_type != "binary" and any(number < 1 for number in numbers):
+    if cde_type == "binary":
+        if numbers != [0, 1]:
+            raise InvalidDataModelError(
+                f"The CDE {code} is binary and its enumeration codes must be "
+                f"exactly 0 and 1 in that order, got {levels}."
+            )
+        return
+    if any(number < 1 for number in numbers):
         raise InvalidDataModelError(
             f"The CDE {code} is {cde_type} and its enumeration codes must be "
             f"integers starting from 1, got {levels}."
         )
+    if cde_type == "ordinal":
+        if len(numbers) < 2:
+            raise InvalidDataModelError(
+                f"The CDE {code} is ordinal and must have at least two "
+                f"enumerations, got {levels}."
+            )
+        if numbers != list(range(1, len(numbers) + 1)):
+            raise InvalidDataModelError(
+                f"The CDE {code} is ordinal and its enumeration codes must be "
+                f"1 up to the number of levels in ascending order, got {levels}."
+            )

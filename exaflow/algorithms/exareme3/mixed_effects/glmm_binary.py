@@ -85,7 +85,7 @@ class GLMMBinary(Algorithm):
                     "Binary outcome. Only variables declared as binary are "
                     "accepted; nominal variables are rejected, never converted."
                 ),
-                types=[specs.InputDataStatType.BINARY],
+                types=[specs.CDEType.BINARY],
                 required=True,
                 max_count=1,
             ),
@@ -95,8 +95,8 @@ class GLMMBinary(Algorithm):
                     "Covariates plus one or two random-intercept grouping variables."
                 ),
                 types=[
-                    specs.InputDataStatType.NUMERICAL,
-                    *specs.CATEGORICAL_STATTYPES,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=True,
                 min_count=2,
@@ -105,7 +105,7 @@ class GLMMBinary(Algorithm):
                 "positive_class": specs.ParameterSpecification(
                     label="Positive class",
                     desc="Outcome category treated as the positive outcome.",
-                    types=[specs.ParameterType.TEXT, specs.ParameterType.INT],
+                    types=[specs.ParameterType.INT],
                     required=True,
                     multiple=False,
                     enums=specs.ParameterEnumSpecification(

@@ -274,7 +274,7 @@ In our example the specs are
         "x": {
             "label": "Variable",
             "desc": "A unique numerical variable.",
-            "types": [ "numerical" ],
+            "types": [ "continuous", "discrete" ],
             "required": true,
             "multiple": false
         }
@@ -342,9 +342,12 @@ The migrated flows share a small set of helpers to keep `run()` methods tidy:
   `require_dependent_var`, `require_covariates`, `require_exact_covariates`)
   that raise `BadUserInput` (from `exaflow.worker_communication`) with a
   meaningful error message.
-- Categorical CDEs are stored as integer codes and reach algorithms as text
-  codes; see [Data Types, Storage and Variable Coding](data-types-and-coding.md)
-  for the storage types, covariate coding and the `positive_class` convention.
+- Categorical CDEs are stored as integer codes (nullable `Int32`/`Int64`) and
+  reach algorithms directly as native integers without text conversion (derived
+  text columns created by preprocessing remain strings); see
+  [Data Types, Storage and Variable Coding](data-types-and-coding.md) for the
+  storage types, `binary` `[0, 1]` / `ordinal` `1..K` rules, covariate coding, and
+  the `positive_class` convention.
 - `metadata_utils.validate_metadata_vars` and
   `validate_metadata_enumerations` assert that the `metadata` dictionary
   contains the keys needed by the algorithm (primarily the CDE `type` and

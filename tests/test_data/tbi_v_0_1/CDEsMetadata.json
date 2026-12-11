@@ -5,47 +5,47 @@
       "description": "",
       "enumerations": [
         {
-          "code": "1",
+          "code": 1,
           "label": "Dummy TBI_0"
         },
         {
-          "code": "2",
+          "code": 2,
           "label": "Dummy TBI_1"
         },
         {
-          "code": "3",
+          "code": 3,
           "label": "Dummy TBI_2"
         },
         {
-          "code": "4",
+          "code": 4,
           "label": "Dummy TBI_3"
         },
         {
-          "code": "5",
+          "code": 5,
           "label": "Dummy TBI_4"
         },
         {
-          "code": "6",
+          "code": 6,
           "label": "Dummy TBI_5"
         },
         {
-          "code": "7",
+          "code": 7,
           "label": "Dummy TBI_6"
         },
         {
-          "code": "8",
+          "code": 8,
           "label": "Dummy TBI_7"
         },
         {
-          "code": "9",
+          "code": 9,
           "label": "Dummy TBI_8"
         },
         {
-          "code": "10",
+          "code": 10,
           "label": "Dummy TBI_9"
         },
         {
-          "code": "11",
+          "code": 11,
           "label": "Dummy TBI test"
         }
       ],
@@ -82,11 +82,11 @@
           "description": "",
           "enumerations": [
             {
-              "code": "0",
+              "code": 0,
               "label": "Male"
             },
             {
-              "code": "1",
+              "code": 1,
               "label": "Female"
             }
           ],
@@ -106,27 +106,27 @@
           "description": "Glasgow Coma Scale (GCS) - eye response scale",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Untestable"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Unknown"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "No eye opening"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Eye opening to pain"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "Eye opening to speech/verbal command"
             },
             {
-              "code": "6",
+              "code": 6,
               "label": "Eyes open spontaneously"
             }
           ],
@@ -140,35 +140,35 @@
           "description": "Glasgow Coma Scale (GCS) - motor response scale",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Untestable"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Unknown"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "No motor response"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Abnormal extension/Extensor response"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "Abnormal flexion"
             },
             {
-              "code": "6",
+              "code": 6,
               "label": "Flexion withdrawal/withdraws from pain"
             },
             {
-              "code": "7",
+              "code": 7,
               "label": "Localizes pain"
             },
             {
-              "code": "8",
+              "code": 8,
               "label": "Obeys command"
             }
           ],
@@ -182,31 +182,31 @@
           "description": "Glasgow Coma Scale (GCS) - verbal response scale",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Untestable"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Unknown"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "No verbal response/sounds"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Incomprehensible sound"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "Inappropriate words"
             },
             {
-              "code": "6",
+              "code": 6,
               "label": "Confused"
             },
             {
-              "code": "7",
+              "code": 7,
               "label": "Oriented"
             }
           ],
@@ -220,23 +220,23 @@
           "description": "Pupil reactivity light right eye",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Sluggish"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Nonreactive"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Brisk"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Untestable"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "Unknown"
             }
           ],
@@ -250,23 +250,23 @@
           "description": "Pupil reactivity light left eye ",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Sluggish"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Nonreactive"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Brisk"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Untestable"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "Unknown"
             }
           ],
@@ -280,63 +280,63 @@
           "description": "Glasgow Coma Scale (GCS) - total score",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "3"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "4"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "5"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "6"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "7"
             },
             {
-              "code": "6",
+              "code": 6,
               "label": "8"
             },
             {
-              "code": "7",
+              "code": 7,
               "label": "9"
             },
             {
-              "code": "8",
+              "code": 8,
               "label": "10"
             },
             {
-              "code": "9",
+              "code": 9,
               "label": "11"
             },
             {
-              "code": "10",
+              "code": 10,
               "label": "12"
             },
             {
-              "code": "11",
+              "code": 11,
               "label": "13"
             },
             {
-              "code": "12",
+              "code": 12,
               "label": "14"
             },
             {
-              "code": "13",
+              "code": 13,
               "label": "15"
             },
             {
-              "code": "14",
+              "code": 14,
               "label": "untestable"
             },
             {
-              "code": "15",
+              "code": 15,
               "label": "unknown"
             }
           ],
@@ -356,15 +356,15 @@
           "description": "Cisternal compression status",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Present"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Absent"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Indeterminate"
             }
           ],
@@ -378,15 +378,15 @@
           "description": "Epidural hematoma status",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Present"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Absent"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Indeterminate"
             }
           ],
@@ -400,15 +400,15 @@
           "description": "Midline shift supratentorial indicator",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Present"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Absent"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Indeterminate"
             }
           ],
@@ -422,23 +422,23 @@
           "description": "Marshall CT classification code",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Diffuse injury NVP"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Diffuse injury"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Diffuse injury with swelling"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Diffuse injury with shift"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "Mass lesions"
             }
           ],
@@ -458,19 +458,19 @@
           "description": "Hypoxic episode indicator",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Yes"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "No"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Unknown"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Suspected"
             }
           ],
@@ -484,19 +484,19 @@
           "description": "Hypotensive episode indicator",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Yes"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "No"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Unknown"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Suspected"
             }
           ],
@@ -516,35 +516,35 @@
           "description": "Glasgow Outcome Scale Extended (GOS-E) - score",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Dead"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Vegetative State"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Lower Severe Disability"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Upper Severe Disability"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "Lower Moderate Disability"
             },
             {
-              "code": "6",
+              "code": 6,
               "label": "Upper Moderate Disability"
             },
             {
-              "code": "7",
+              "code": 7,
               "label": "Lower Good Recovery "
             },
             {
-              "code": "8",
+              "code": 8,
               "label": "Upper Good Recovery"
             }
           ],
@@ -566,11 +566,11 @@
           "description": "Observed mortality by Glasgow output score",
           "enumerations": [
             {
-              "code": "0",
+              "code": 0,
               "label": "Alive"
             },
             {
-              "code": "1",
+              "code": 1,
               "label": "Dead"
             }
           ],

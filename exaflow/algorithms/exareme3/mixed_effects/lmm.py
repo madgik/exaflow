@@ -81,7 +81,7 @@ class LMM(Algorithm):
                     "integer-valued outcomes are supported when a linear "
                     "mixed-model assumption is appropriate."
                 ),
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),
@@ -91,8 +91,8 @@ class LMM(Algorithm):
                     "Covariates plus one or two random-intercept grouping variables."
                 ),
                 types=[
-                    specs.InputDataStatType.NUMERICAL,
-                    *specs.CATEGORICAL_STATTYPES,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=True,
                 min_count=2,

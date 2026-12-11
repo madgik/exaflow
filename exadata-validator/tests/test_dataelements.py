@@ -28,7 +28,7 @@ def test_dataset_cde_requires_unique_labels():
         "code": "dataset",
         "label": "Dataset",
         "type": "nominal",
-        "enumerations": [{"code": code, "label": "Same"} for code in ("1", "2")],
+        "enumerations": [{"code": code, "label": "Same"} for code in (1, 2)],
     }
     cdes = flatten_cdes({"variables": [dataset]})
     with pytest.raises(InvalidDataModelError, match="unique enumeration labels"):
@@ -40,8 +40,8 @@ def test_longitudinal_validation_requires_subjectid_and_visitid():
         validate_longitudinal_data_model([])
 
 
-ENUMS = [{"code": "1", "label": "A"}, {"code": "2", "label": "B"}]
-BINARY_ENUMS = [{"code": "0", "label": "No"}, {"code": "1", "label": "Yes"}]
+ENUMS = [{"code": 1, "label": "A"}, {"code": 2, "label": "B"}]
+BINARY_ENUMS = [{"code": 0, "label": "No"}, {"code": 1, "label": "Yes"}]
 TEXT_ENUMS = [{"code": "a", "label": "A"}, {"code": "b", "label": "B"}]
 
 
@@ -60,8 +60,52 @@ TEXT_ENUMS = [{"code": "a", "label": "A"}, {"code": "b", "label": "B"}]
         ({"type": "nominal", "enumerations": BINARY_ENUMS}, "starting from 1"),
         ({"type": "ordinal", "enumerations": BINARY_ENUMS}, "starting from 1"),
         (
-            {"type": "nominal", "enumerations": [{"code": "2147483648", "label": "A"}]},
+            {"type": "nominal", "enumerations": [{"code": 2147483648, "label": "A"}]},
             "outside the INTEGER range",
+        ),
+        (
+            {"type": "nominal", "enumerations": [{"code": True, "label": "A"}]},
+            "must be integers",
+        ),
+        (
+            {"type": "nominal", "enumerations": [{"code": 1.0, "label": "A"}]},
+            "must be integers",
+        ),
+        (
+            {"type": "nominal", "enumerations": [{"code": "1", "label": "A"}]},
+            "must be integers",
+        ),
+        (
+            {"type": "nominal", "enumerations": [{"code": "01", "label": "A"}]},
+            "must be integers",
+        ),
+        (
+            {
+                "type": "binary",
+                "enumerations": [
+                    {"code": 1, "label": "No"},
+                    {"code": 0, "label": "Yes"},
+                ],
+            },
+            "codes must be exactly 0 and 1",
+        ),
+        (
+            {
+                "type": "ordinal",
+                "enumerations": [{"code": 1, "label": "A"}, {"code": 3, "label": "B"}],
+            },
+            "codes must be 1 up to the number of levels",
+        ),
+        (
+            {
+                "type": "ordinal",
+                "enumerations": [{"code": 2, "label": "A"}, {"code": 1, "label": "B"}],
+            },
+            "codes must be 1 up to the number of levels",
+        ),
+        (
+            {"type": "ordinal", "enumerations": [{"code": 1, "label": "Only"}]},
+            "at least two enumerations",
         ),
     ],
 )
@@ -78,7 +122,7 @@ def test_invalid_cde_type_metadata_raises(variable, error):
         {"type": "discrete", "minValue": 0, "maxValue": 3},
         {"type": "ordinal", "enumerations": ENUMS},
         {"type": "binary", "enumerations": BINARY_ENUMS},
-        {"type": "nominal", "enumerations": [{"code": "10", "label": "Ten"}]},
+        {"type": "nominal", "enumerations": [{"code": 10, "label": "Ten"}]},
     ],
 )
 def test_valid_cde_type_metadata(variable):
@@ -133,8 +177,8 @@ def test_noncanonical_and_duplicate_enumeration_codes_are_rejected():
                     {
                         **base,
                         "enumerations": [
-                            {"code": "1", "label": "A"},
-                            {"code": "1", "label": "B"},
+                            {"code": 1, "label": "A"},
+                            {"code": 1, "label": "B"},
                         ],
                     }
                 ]
@@ -170,8 +214,8 @@ def test_identifier_columns_must_have_integer_codes(code):
             "label": "visitid",
             "type": "nominal",
             "enumerations": [
-                {"code": "1", "label": "BL"},
-                {"code": "2", "label": "FL1"},
+                {"code": 1, "label": "BL"},
+                {"code": 2, "label": "FL1"},
             ],
         },
     ],

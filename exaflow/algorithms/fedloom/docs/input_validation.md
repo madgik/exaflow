@@ -1,6 +1,6 @@
 # Input validation reference
 
-> **Storage and coding.** Categorical CDEs are stored as integer codes (binary `0`/`1`, nominal and ordinal from `1`; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach this code as text codes. See [Data Types, Storage and Variable Coding](../../../../documentation/data-types-and-coding.md).
+> **Storage and coding.** Categorical CDEs are stored as integer codes (binary `[0, 1]`, ordinal contiguous `1..K`, nominal positive integers; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach algorithms natively as integers without text conversion (derived text columns stay strings). See [Data Types, Storage and Variable Coding](../../../../documentation/data-types-and-coding.md).
 
 Shared helpers validate effective library inputs and report declared failures
 using `FedError` reasons. Method-specific behavior remains with the method: these

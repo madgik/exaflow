@@ -55,5 +55,5 @@ The wrapper requires `y` to be declared `binary`: `nominal` and `ordinal` outcom
 
 ## Variable types and coding
 
-`y` must be `binary`. `positive_class` is required and must be one of the codes declared for `y` (for example `"1"`); that code is the outcome `1`, the other code is `0`. Covariates are coded as in the shared page (`binary` 0/1, `ordinal` `0..K-1` with equal spacing, `nominal` one-hot); a `binary` or `ordinal` covariate with a single observed value raises an error.
+`y` must be `binary` with declared enumerations `[0, 1]`. `positive_class` is required and must be one of the integer codes declared for `y` (`0` or `1`); that code is mapped to outcome `1` and the other code to `0`. Covariates are coded as in the shared page (`binary` raw `0.0/1.0` named `var[1]`, `ordinal` `0..K-1` from `1..K` with equal spacing, `nominal` one-hot); a `binary` or `ordinal` covariate with a single observed value raises an error.
 See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

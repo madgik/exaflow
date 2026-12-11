@@ -1,9 +1,9 @@
 """Exercise parameter-driven output widths through API and worker boundaries."""
 
+import json
+
 import pandas as pd
 import pytest
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import ParseDict
 from pydantic import ValidationError
 
 from exaflow.algorithms import specifications as specs
@@ -73,10 +73,14 @@ def test_mixed_outputs_agree_across_controller_and_worker_protobuf(monkeypatch, 
         _cdes(),
     )
 
-    request = worker_pb2.RunUdfRequest()
-    ParseDict({"preprocessing": [step.model_dump(mode="json")]}, request.system_args)
-    transported = MessageToDict(request.system_args, preserving_proto_field_name=True)
-    assert type(transported["preprocessing"][0]["parameters"]["n_components"]) is float
+    request = worker_pb2.RunUdfRequest(
+        system_args=json.dumps(
+            {"preprocessing": [step.model_dump(mode="json")]}
+        ).encode("utf-8")
+    )
+    transported = json.loads(request.system_args)
+    # The JSON-bytes wire keeps integer parameters exact.
+    assert type(transported["preprocessing"][0]["parameters"]["n_components"]) is int
     data, metadata = udf_service._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame({"age": [20, 40]}),
         metadata={"age": _cdes()["age"].model_dump()},
@@ -405,9 +409,12 @@ def test_list_count_agrees_across_controller_and_worker_protobuf(monkeypatch, co
         {"test_projection": ListCountProjection.get_specification()},
         _cdes(),
     )
-    request = worker_pb2.RunUdfRequest()
-    ParseDict({"preprocessing": [step.model_dump(mode="json")]}, request.system_args)
-    transported = MessageToDict(request.system_args, preserving_proto_field_name=True)
+    request = worker_pb2.RunUdfRequest(
+        system_args=json.dumps(
+            {"preprocessing": [step.model_dump(mode="json")]}
+        ).encode("utf-8")
+    )
+    transported = json.loads(request.system_args)
     data, metadata = udf_service._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame({"age": [20, 40]}),
         metadata={"age": _cdes()["age"].model_dump()},

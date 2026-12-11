@@ -99,7 +99,7 @@ Date: 2026-10-24
 
 ### Decision: Match Binary and Ordinal Inputs to CDE Types Exactly
 
-Status: Accepted
+Status: Superseded by "Unify Specifications on CDEType and Keep Categorical Codes Native Integers"
 
 Context: With the CDE variable-type refactor, binary and ordinal variables are
 declared in the data model, but algorithm slots only distinguished numerical
@@ -224,7 +224,7 @@ Date: 2026-10-02
 
 ### Decision: Code Binary and Ordinal Covariates as Integers
 
-Status: Accepted
+Status: Superseded by "Unify Specifications on CDEType and Keep Categorical Codes Native Integers"
 
 Context: Binary and ordinal CDEs are stored as text, and the regression
 algorithms one-hot encoded every categorical covariate. A binary covariate
@@ -271,7 +271,7 @@ Date: 2026-11-14
 
 ### Decision: Store Categorical CDEs and Datasets as Integer Codes
 
-Status: Accepted
+Status: Superseded by "Unify Specifications on CDEType and Keep Categorical Codes Native Integers"
 
 Context: Nominal, ordinal and binary CDEs and the `dataset` CDE were VARCHAR
 columns holding readable names, so DuckDB, the validator and the test data all
@@ -352,7 +352,7 @@ Date: 2026-11-16
 
 ### Decision: Drop Storage Types from Algorithm Input Slots
 
-Status: Accepted
+Status: Superseded by "Unify Specifications on CDEType and Keep Categorical Codes Native Integers"
 
 Context: `InputDataSpecification` carried both `types` (real/int/text storage)
 and `stattypes` (numerical/nominal/ordinal/binary). Every categorical CDE is
@@ -384,6 +384,54 @@ specs, `exaflow/controller/services/api/analysis_request_validator.py`,
 `documentation/api-specification.md`.
 
 Date: 2026-11-17
+
+### Decision: Unify Specifications on CDEType and Keep Categorical Codes Native Integers
+
+Status: Accepted
+
+Context: Earlier changes introduced `InputDataStatType` (collapsing `continuous`/`discrete`
+to `"numerical"`), converted worker integer categoricals back to text via
+`integer_codes_to_text`, returned dict-keyed `enumerations` on `GET /cdes_metadata`
+with regex-coerced keys, and allowed arbitrary binary/ordinal codes re-mapped
+through `_OrdinalEncoder`. That caused repeated integer-to-string conversions,
+stringified level parameters, and ambiguous specification types.
+
+Decision:
+
+1. Remove `InputDataStatType`, `CATEGORICAL_STATTYPES`, and `STATTYPE_PER_CDE_TYPE`;
+   use `CDEType` (`continuous`, `discrete`, `nominal`, `ordinal`, `binary`)
+   directly on algorithm slot `types` and parameter `variable_types`.
+1. Keep stored categorical CDEs (`nominal`, `ordinal`, `binary`, `dataset`,
+   `visitid`) as native integers end-to-end (`DuckDB INTEGER` -> nullable
+   `Int32`/`Int64` in workers -> native `int` level parameters and native `int`
+   non-key result values). Remove `integer_codes_to_text`,
+   `INTEGER_CODED_COLUMNS`, and `_INTEGER_CODE` regex key coercion. Derived
+   nominal columns (`categorical_column_creator`, `kmeans_cluster_creator`)
+   remain text categoricals, and JSON object keys (`counts`, `ci_info`,
+   classification summaries) remain strings per JSON syntax.
+1. Preserve integer enumeration `code` fields natively as JSON integers in
+   `CDEsMetadata.json` and emit ordered `[{"code": ..., "label": ...}]` arrays
+   on `GET /cdes_metadata` without key re-stringification.
+1. Enforce `binary` enumerations as `[0, 1]` and `ordinal` enumerations as
+   contiguous ascending `1..K` (`K >= 2`) in `exadata-validator`,
+   `duck_db_csv_loader`, `cde_types`, and `covariate_encoding`. Simplify
+   `_BinaryEncoder` to emit `0.0/1.0` directly (`var[1]`) and `_OrdinalEncoder`
+   to emit `code - 1` (`0..K-1`).
+
+Consequences: Level parameters (`positive_class`, `groupA`, `groupB`,
+`category_order`, `visit1`, `visit2`), non-key categorical/dataset outputs, and
+expected fixtures use native integers for stored CDEs. Specification DTOs expose
+`continuous`/`discrete` instead of `"numerical"`. Sibling clients consuming
+`GET /cdes_metadata` (including `platform-backend`) must expect `enumerations` as
+an ordered list of `{code, label}` objects rather than a string-keyed map.
+
+Files affected: `exaflow/datatypes.py`, `exaflow/worker_communication.py`,
+`exaflow/worker/utils/duck_db_csv_loader.py`, `exaflow/worker/exareme3/udf/udf_service.py`,
+`exaflow/algorithms/specifications.py`, `exaflow/controller/services/api/`,
+`exaflow/controller/http/endpoints.py`, `exaflow/algorithms/exareme3/`,
+`exaflow/algorithms/fedloom/`, `exadata-validator/`, `documentation/`, `tests/`.
+
+Date: 2026-12-11
 
 ## Inferred Decisions
 

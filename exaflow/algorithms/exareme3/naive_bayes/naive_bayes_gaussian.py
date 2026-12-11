@@ -1,4 +1,5 @@
 from typing import List
+from typing import Union
 
 from pydantic import BaseModel
 
@@ -11,7 +12,7 @@ from exaflow.algorithms.fedloom.utils import sort_levels
 
 
 class NaiveBayesGaussianResult(BaseModel):
-    classes: List[str]
+    classes: List[Union[int, str]]
     class_count: List[float]
     class_prior: List[float]
     theta: List[List[float]]
@@ -43,14 +44,14 @@ class NaiveBayesGaussian(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Nominal outcome variable.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Features",
                 desc="Numerical features used for classification.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
             ),
             type=specs.AlgorithmType.EXAREME3,

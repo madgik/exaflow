@@ -75,7 +75,7 @@ class PCA(Algorithm):
             y=specs.InputDataSpecification(
                 label="Variables",
                 desc="Numerical variables used to compute principal components.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
             ),
             type=specs.AlgorithmType.EXAREME3,

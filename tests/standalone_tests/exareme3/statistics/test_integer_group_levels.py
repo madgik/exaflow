@@ -1,4 +1,4 @@
-"""Integer groupA/groupB values select the text codes stored for those rows."""
+"""Integer groupA/groupB values select the integer codes stored for those rows."""
 
 from unittest.mock import Mock
 
@@ -9,10 +9,8 @@ from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 
 
-def test_integer_group_levels_select_text_coded_rows():
-    data = pd.DataFrame(
-        {"group": ["0", "0", "1", "1"], "value": [1.0, 3.0, 10.0, 14.0]}
-    )
+def test_integer_group_levels_select_integer_coded_rows():
+    data = pd.DataFrame({"group": [0, 0, 1, 1], "value": [1.0, 3.0, 10.0, 14.0]})
 
     class _Engine:
         def run_udf(self, func, add_dataset_variable, kw_args):
@@ -23,7 +21,7 @@ def test_integer_group_levels_select_text_coded_rows():
         logger=Mock(),
         inputdata=Inputdata(
             data_model="dementia:0.1",
-            datasets=["dataset_a"],
+            datasets=[1],
             variables=["group", "value"],
         ),
         x=["group"],

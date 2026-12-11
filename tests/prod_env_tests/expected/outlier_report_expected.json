@@ -31,12 +31,12 @@
                     "lefthippocampus"
                 ],
                 "datasets": [
-                    "31"
+                    31
                 ],
                 "records": [
                     {
                         "variable": "lefthippocampus",
-                        "dataset": "31",
+                        "dataset": 31,
                         "strategy": "iqr",
                         "tail": "both",
                         "fold": 1.5
@@ -81,12 +81,12 @@
                     "subjectageyears"
                 ],
                 "datasets": [
-                    "31"
+                    31
                 ],
                 "records": [
                     {
                         "variable": "subjectageyears",
-                        "dataset": "31",
+                        "dataset": 31,
                         "strategy": "gaussian",
                         "tail": "left",
                         "fold": 2.5
@@ -134,12 +134,12 @@
                     "rightpallidum"
                 ],
                 "datasets": [
-                    "31"
+                    31
                 ],
                 "records": [
                     {
                         "variable": "rightpallidum",
-                        "dataset": "31",
+                        "dataset": 31,
                         "strategy": "mad",
                         "tail": "right",
                         "fold": 2.0
@@ -191,34 +191,34 @@
                     "subjectageyears"
                 ],
                 "datasets": [
-                    "31",
-                    "1"
+                    31,
+                    1
                 ],
                 "records": [
                     {
                         "variable": "lefthippocampus",
-                        "dataset": "31",
+                        "dataset": 31,
                         "strategy": "quantile",
                         "tail": "both",
                         "fold": 0.1
                     },
                     {
                         "variable": "subjectageyears",
-                        "dataset": "31",
+                        "dataset": 31,
                         "strategy": "iqr",
                         "tail": "both",
                         "fold": 1.5
                     },
                     {
                         "variable": "lefthippocampus",
-                        "dataset": "1",
+                        "dataset": 1,
                         "strategy": "quantile",
                         "tail": "both",
                         "fold": 0.1
                     },
                     {
                         "variable": "subjectageyears",
-                        "dataset": "1",
+                        "dataset": 1,
                         "strategy": "iqr",
                         "tail": "both",
                         "fold": 1.5

@@ -203,37 +203,31 @@ def _evaluate_filter_rule(series: pd.Series, rule: Dict[str, Any]) -> pd.Series:
     operator = rule["operator"]
     value = rule.get("value")
 
-    def _is_number(item: Any) -> bool:
-        return isinstance(item, (int, float)) and not isinstance(item, bool)
-
-    numeric_value = _is_number(value) or (
-        isinstance(value, (list, tuple)) and all(_is_number(item) for item in value)
-    )
-    if series.dtype == object and numeric_value:
-        series = pd.to_numeric(series, errors="coerce")
-
     if operator == "equal":
-        return series == value
-    if operator == "not_equal":
-        return series != value
-    if operator == "less":
-        return series < value
-    if operator == "greater":
-        return series > value
-    if operator == "less_or_equal":
-        return series <= value
-    if operator == "greater_or_equal":
-        return series >= value
-    if operator == "between":
-        return series.between(value[0], value[1])
-    if operator == "not_between":
-        return ~series.between(value[0], value[1])
-    if operator == "is_null":
-        return series.isnull()
-    if operator == "is_not_null":
-        return series.notnull()
-    if operator == "in":
-        return series.isin(value)
-    if operator == "not_in":
-        return ~series.isin(value)
-    raise BadUserInput(f"Operator: {operator} is not acceptable.")
+        mask = series == value
+    elif operator == "not_equal":
+        mask = (series != value) & series.notna()
+    elif operator == "less":
+        mask = series < value
+    elif operator == "greater":
+        mask = series > value
+    elif operator == "less_or_equal":
+        mask = series <= value
+    elif operator == "greater_or_equal":
+        mask = series >= value
+    elif operator == "between":
+        mask = series.between(value[0], value[1])
+    elif operator == "not_between":
+        mask = ~series.between(value[0], value[1]) & series.notna()
+    elif operator == "is_null":
+        mask = series.isnull()
+    elif operator == "is_not_null":
+        mask = series.notnull()
+    elif operator == "in":
+        mask = series.isin(value)
+    elif operator == "not_in":
+        mask = ~series.isin(value) & series.notna()
+    else:
+        raise BadUserInput(f"Operator: {operator} is not acceptable.")
+
+    return mask.fillna(False).astype(bool)

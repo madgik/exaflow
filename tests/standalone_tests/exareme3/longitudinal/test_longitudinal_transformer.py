@@ -28,7 +28,7 @@ BASE_METADATA = {
 }
 
 
-def _make_transformer(strategies=None, visit1="BL", visit2="FL1"):
+def _make_transformer(strategies=None, visit1=1, visit2=2):
     return LongitudinalTransformer(
         params={
             "visit1": visit1,
@@ -41,7 +41,7 @@ def _make_transformer(strategies=None, visit1="BL", visit2="FL1"):
 def _make_inputdata(x=None, y=None):
     return Inputdata(
         data_model="dm:0.1",
-        datasets=["d1"],
+        datasets=[1],
         variables=list(x or []) + list(y or []),
     )
 
@@ -52,7 +52,7 @@ def _base_longitudinal_df(include_dataset=True):
         {
             DATASET_COL: "d1",
             SUBJECT_ID_COL: "s1",
-            VISIT_ID_COL: "BL",
+            VISIT_ID_COL: 1,
             "age": 10,
             "weight": 70,
             "sex": "F",
@@ -61,7 +61,7 @@ def _base_longitudinal_df(include_dataset=True):
         {
             DATASET_COL: "d1",
             SUBJECT_ID_COL: "s1",
-            VISIT_ID_COL: "FL1",
+            VISIT_ID_COL: 2,
             "age": 11,
             "weight": 72,
             "sex": "F",
@@ -70,7 +70,7 @@ def _base_longitudinal_df(include_dataset=True):
         {
             DATASET_COL: "d1",
             SUBJECT_ID_COL: "s1",
-            VISIT_ID_COL: "FL2",
+            VISIT_ID_COL: 3,
             "age": 12,
             "weight": 73,
             "sex": "F",
@@ -79,7 +79,7 @@ def _base_longitudinal_df(include_dataset=True):
         {
             DATASET_COL: "d1",
             SUBJECT_ID_COL: "s2",
-            VISIT_ID_COL: "BL",
+            VISIT_ID_COL: 1,
             "age": 20,
             "weight": 80,
             "sex": "M",
@@ -88,7 +88,7 @@ def _base_longitudinal_df(include_dataset=True):
         {
             DATASET_COL: "d1",
             SUBJECT_ID_COL: "s2",
-            VISIT_ID_COL: "FL1",
+            VISIT_ID_COL: 2,
             "age": 21,
             "weight": 78,
             "sex": "M",
@@ -97,7 +97,7 @@ def _base_longitudinal_df(include_dataset=True):
         {
             DATASET_COL: "d1",
             SUBJECT_ID_COL: "s3",
-            VISIT_ID_COL: "BL",
+            VISIT_ID_COL: 1,
             "age": 30,
             "weight": 90,
             "sex": "F",
@@ -106,7 +106,7 @@ def _base_longitudinal_df(include_dataset=True):
         {
             DATASET_COL: "d1",
             SUBJECT_ID_COL: "s4",
-            VISIT_ID_COL: "FL1",
+            VISIT_ID_COL: 2,
             "age": 41,
             "weight": 100,
             "sex": "M",
@@ -116,7 +116,7 @@ def _base_longitudinal_df(include_dataset=True):
         {
             DATASET_COL: "d2",
             SUBJECT_ID_COL: "s1",
-            VISIT_ID_COL: "BL",
+            VISIT_ID_COL: 1,
             "age": 15,
             "weight": 60,
             "sex": "M",
@@ -125,7 +125,7 @@ def _base_longitudinal_df(include_dataset=True):
         {
             DATASET_COL: "d2",
             SUBJECT_ID_COL: "s1",
-            VISIT_ID_COL: "FL1",
+            VISIT_ID_COL: 2,
             "age": 16,
             "weight": 62,
             "sex": "M",
@@ -388,7 +388,7 @@ def test_transform_metadata_returns_deepcopy():
                 weight=lambda df: np.where(
                     (df[DATASET_COL] == "d1")
                     & (df[SUBJECT_ID_COL] == "s2")
-                    & (df[VISIT_ID_COL] == "FL1"),
+                    & (df[VISIT_ID_COL] == 2),
                     np.nan,
                     df["weight"],
                 )
@@ -489,39 +489,39 @@ def test_transform_data_and_metadata_combines_both_transformations():
     "params,inputdata,metadata,error_match",
     [
         (
-            {"visit1": "", "visit2": "FL1", "strategies": {"age": STRATEGY_FIRST}},
+            {"visit2": 2, "strategies": {"age": STRATEGY_FIRST}},
             _make_inputdata(x=["age"], y=[]),
             BASE_METADATA,
             "Both 'visit1' and 'visit2' parameters are required",
         ),
         (
-            {"visit1": "BL", "visit2": "", "strategies": {"age": STRATEGY_FIRST}},
+            {"visit1": 1, "strategies": {"age": STRATEGY_FIRST}},
             _make_inputdata(x=["age"], y=[]),
             BASE_METADATA,
             "Both 'visit1' and 'visit2' parameters are required",
         ),
         (
-            {"visit1": "BL", "visit2": "BL", "strategies": {"age": STRATEGY_FIRST}},
+            {"visit1": 1, "visit2": 1, "strategies": {"age": STRATEGY_FIRST}},
             _make_inputdata(x=["age"], y=[]),
             BASE_METADATA,
             "must be different",
         ),
         (
-            {"visit1": "BL", "visit2": "FL1", "strategies": "not-a-dict"},
+            {"visit1": 1, "visit2": 2, "strategies": "not-a-dict"},
             _make_inputdata(x=["age"], y=[]),
             BASE_METADATA,
             "'strategies' must be a dictionary",
         ),
         (
-            {"visit1": "BL", "visit2": "FL1", "strategies": {"age": STRATEGY_FIRST}},
+            {"visit1": 1, "visit2": 2, "strategies": {"age": STRATEGY_FIRST}},
             _make_inputdata(x=["age", "weight"], y=[]),
             BASE_METADATA,
             "missing",
         ),
         (
             {
-                "visit1": "BL",
-                "visit2": "FL1",
+                "visit1": 1,
+                "visit2": 2,
                 "strategies": {"age": STRATEGY_FIRST, "weight": STRATEGY_FIRST},
             },
             _make_inputdata(x=["age"], y=[]),
@@ -529,13 +529,13 @@ def test_transform_data_and_metadata_combines_both_transformations():
             "extra",
         ),
         (
-            {"visit1": "BL", "visit2": "FL1", "strategies": {"age": "invalid"}},
+            {"visit1": 1, "visit2": 2, "strategies": {"age": "invalid"}},
             _make_inputdata(x=["age"], y=[]),
             BASE_METADATA,
             "Invalid strategy values",
         ),
         (
-            {"visit1": "BL", "visit2": "FL1", "strategies": {"sex": STRATEGY_DIFF}},
+            {"visit1": 1, "visit2": 2, "strategies": {"sex": STRATEGY_DIFF}},
             _make_inputdata(x=["sex"], y=[]),
             BASE_METADATA,
             "Cannot take the difference for the nominal variable",

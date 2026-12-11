@@ -123,7 +123,10 @@ class _OneHotEncoder(Transformer):
             values = col
             for category in categories:
                 encoded = (
-                    (values == category).to_numpy(dtype=float, copy=False).reshape(-1)
+                    (values == category)
+                    .fillna(False)
+                    .to_numpy(dtype=float, copy=False)
+                    .reshape(-1)
                 )
                 design[:, col_idx] = encoded
                 col_idx += 1

@@ -1,50 +1,50 @@
 {
-        "code": "data_model_longitudinal",
-        "label": "The Data Model Longitudinal",
-        "version": "1.0",
-        "longitudinal": true,
-        "variables": [
+    "code": "data_model_longitudinal",
+    "label": "The Data Model Longitudinal",
+    "version": "1.0",
+    "longitudinal": true,
+    "variables": [
+        {
+            "code": "dataset",
+            "description": "",
+            "enumerations": [
                 {
-                        "code": "dataset",
-                        "description": "",
-                        "enumerations": [
-                                {
-                                        "code": "1",
-                                        "label": "Dataset Longitudinal"
-                                }
-                        ],
-                        "label": "Dataset",
-                        "methodology": "",
-                        "type": "nominal"
-                },
-                {
-                        "code": "subjectid",
-                        "description": "",
-                        "label": "subjectid",
-                        "methodology": "",
-                        "type": "discrete"
-                },
-                {
-                        "label": "visitid",
-                        "code": "visitid",
-                        "enumerations": [
-                                {
-                                        "code": "1",
-                                        "label": "Base line"
-                                },
-                                {
-                                        "code": "2",
-                                        "label": "Follow up 1"
-                                },
-                                {
-                                        "code": "3",
-                                        "label": "Follow up 2"
-                                }
-                        ],
-                        "description": "",
-                        "methodology": "",
-                        "type": "nominal"
+                    "code": 1,
+                    "label": "Dataset Longitudinal"
                 }
-        ],
-        "groups": []
+            ],
+            "label": "Dataset",
+            "methodology": "",
+            "type": "nominal"
+        },
+        {
+            "code": "subjectid",
+            "description": "",
+            "label": "subjectid",
+            "methodology": "",
+            "type": "discrete"
+        },
+        {
+            "label": "visitid",
+            "code": "visitid",
+            "enumerations": [
+                {
+                    "code": 1,
+                    "label": "Base line"
+                },
+                {
+                    "code": 2,
+                    "label": "Follow up 1"
+                },
+                {
+                    "code": 3,
+                    "label": "Follow up 2"
+                }
+            ],
+            "description": "",
+            "methodology": "",
+            "type": "nominal"
+        }
+    ],
+    "groups": []
 }

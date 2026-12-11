@@ -50,14 +50,14 @@ def test_cox_regression_stacked_expected_fixture_has_10_real_cases():
         assert request["algorithm"]["y"] == ["timesincebaseline"]
         assert request["algorithm"]["parameters"]["event_var"] == "alzheimerstatus"
         transformer = _longitudinal_transformer_parameters(request)
-        assert transformer["visit1"] == "1"
-        assert transformer["visit2"] == "3"
+        assert transformer["visit1"] == 1
+        assert transformer["visit2"] == 3
 
 
 def test_cox_regression_stacked_invalid_positive_class():
     request = _load_test_cases()[0]["input"]
     request = json.loads(json.dumps(request))
-    request["algorithm"]["parameters"]["positive_class"] = "NOT_A_REAL_EVENT_LEVEL"
+    request["algorithm"]["parameters"]["positive_class"] = 999
 
     response = analysis_request(algorithm_name, request)
     assert response.status_code == 460, response.text

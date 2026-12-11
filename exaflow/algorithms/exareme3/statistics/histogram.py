@@ -10,13 +10,13 @@ from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom import DescriptiveStatistics
 from exaflow.datatypes import CDEType
 
-HistogramBin = Union[float, str]
+HistogramBin = Union[int, float, str]
 
 
 class HistogramResultItem(BaseModel):
     var: str
     grouping_var: Optional[str] = None
-    grouping_enum: Optional[str] = None
+    grouping_enum: Optional[Union[int, str]] = None
     bins: List[HistogramBin]
     counts: List[Optional[int]]
 
@@ -57,8 +57,8 @@ class Histogram(Algorithm):
                 label="Variable",
                 desc="Numerical or categorical variable to bin into a histogram.",
                 types=[
-                    specs.InputDataStatType.NUMERICAL,
-                    *specs.CATEGORICAL_STATTYPES,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=True,
                 max_count=1,
@@ -66,7 +66,7 @@ class Histogram(Algorithm):
             x=specs.InputDataSpecification(
                 label="Grouping variables",
                 desc="Optional categorical variables for grouped histograms.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=False,
             ),
             parameters={

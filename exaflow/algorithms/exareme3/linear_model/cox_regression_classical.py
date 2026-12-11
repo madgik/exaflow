@@ -95,7 +95,7 @@ class ClassicalCoxRegression(Algorithm):
             y=specs.InputDataSpecification(
                 label="Follow-up time",
                 desc="Positive numerical duration until event or censoring.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),
@@ -103,8 +103,8 @@ class ClassicalCoxRegression(Algorithm):
                 label="Event variable and covariates",
                 desc="Select the event variable and one or more covariates.",
                 types=[
-                    specs.InputDataStatType.NUMERICAL,
-                    *specs.CATEGORICAL_STATTYPES,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=True,
                 min_count=2,
@@ -119,7 +119,7 @@ class ClassicalCoxRegression(Algorithm):
                     types=[specs.ParameterType.TEXT],
                     required=True,
                     multiple=False,
-                    variable_types=[specs.InputDataStatType.BINARY],
+                    variable_types=[specs.CDEType.BINARY],
                     enums=specs.ParameterEnumSpecification(
                         type=specs.ParameterEnumType.INPUT_VAR_NAMES,
                         source=["x"],
@@ -132,7 +132,7 @@ class ClassicalCoxRegression(Algorithm):
                         "the other level is mapped to 0. It must be one of the "
                         "levels declared for the event variable."
                     ),
-                    types=[specs.ParameterType.TEXT, specs.ParameterType.INT],
+                    types=[specs.ParameterType.INT],
                     required=True,
                     multiple=False,
                 ),

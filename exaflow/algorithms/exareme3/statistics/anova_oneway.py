@@ -13,12 +13,12 @@ from exaflow.algorithms.fedloom.statistics.anova_oneway import (
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
-from exaflow.algorithms.specifications import CATEGORICAL_STATTYPES
+from exaflow.algorithms.specifications import CATEGORICAL_CDE_TYPE_ORDER
+from exaflow.algorithms.specifications import NUMERICAL_CDE_TYPES
 from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import AlgorithmType
 from exaflow.algorithms.specifications import ComponentType
 from exaflow.algorithms.specifications import InputDataSpecification
-from exaflow.algorithms.specifications import InputDataStatType
 
 
 class AnovaResult(BaseModel):
@@ -54,14 +54,14 @@ class AnovaOneWay(Algorithm):
             y=InputDataSpecification(
                 label="Outcome",
                 desc="Numerical outcome variable.",
-                types=[InputDataStatType.NUMERICAL],
+                types=[*NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),
             x=InputDataSpecification(
                 label="Grouping variable",
                 desc="Categorical variable defining the groups.",
-                types=[*CATEGORICAL_STATTYPES],
+                types=[*CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),
@@ -154,11 +154,13 @@ def local_step(agg_client, data, x_var, y_var):
     y_col = y_col.reset_index(drop=True)
     x_col = x_col.reset_index(drop=True)
     aggregator = NumpyAggregator(agg_client)
-    covar_enums = aggregator.fed_union(x_col.to_numpy(copy=False)).tolist()
+    # Levels are native CDE codes; passing the Series keeps integer codes
+    # integers instead of widening them through numpy conversions.
+    covar_enums = aggregator.fed_union(x_col).tolist()
 
     groups = []
     for category in covar_enums:
-        mask = x_col == category
+        mask = (x_col == category).fillna(False)
         groups.append(y_col[mask].to_numpy(dtype=float, copy=False))
 
     model = FedloomAnovaOneWay(agg_client=agg_client)

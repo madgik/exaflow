@@ -19,8 +19,8 @@ from exaflow.algorithms.exareme3.missing_values.missing_values_handler import (
     MissingValuesHandler,
 )
 from exaflow.algorithms.specifications import AlgorithmSpecification
+from exaflow.algorithms.specifications import CDEType
 from exaflow.algorithms.specifications import InputDataSpecification
-from exaflow.algorithms.specifications import InputDataStatType
 from exaflow.algorithms.specifications import ParameterDictValueType
 from exaflow.algorithms.specifications import ParameterEnumSpecification
 from exaflow.algorithms.specifications import ParameterEnumType
@@ -64,28 +64,28 @@ def _cdes():
         "gender": _cde(
             "gender",
             "nominal",
-            enumerations={"1": "M", "2": "F"},
+            enumerations={1: "M", 2: "F"},
         ),
         "diagnosis": _cde(
             "diagnosis",
             "nominal",
-            enumerations={"1": "AD", "2": "CN"},
+            enumerations={1: "AD", 2: "CN"},
         ),
         "outcome": _cde(
             "outcome",
             "nominal",
-            enumerations={"1": "yes", "2": "no"},
+            enumerations={1: "yes", 2: "no"},
         ),
         "visitid": _cde(
             "visitid",
             "nominal",
-            enumerations={"1": "BL", "2": "FL1"},
+            enumerations={1: "BL", 2: "FL1"},
         ),
-        "stage": _cde("stage", "ordinal", enumerations={"1": "I", "2": "II"}),
-        "smoker": _cde("smoker", "binary", enumerations={"0": "n", "1": "y"}),
+        "stage": _cde("stage", "ordinal", enumerations={1: "I", 2: "II"}),
+        "smoker": _cde("smoker", "binary", enumerations={0: "n", 1: "y"}),
         "notes": _cde("notes", "nominal"),
         "dataset": _cde(
-            "dataset", "nominal", enumerations={"1": "dataset_a", "2": "validation_a"}
+            "dataset", "nominal", enumerations={1: "dataset_a", 2: "validation_a"}
         ),
     }
 
@@ -94,8 +94,8 @@ def _algorithm_spec(
     parameters=None,
     *,
     requires_validation_datasets=False,
-    y_types=(InputDataStatType.NOMINAL,),
-    x_types=(InputDataStatType.NOMINAL,),
+    y_types=(CDEType.NOMINAL,),
+    x_types=(CDEType.NOMINAL,),
 ):
     return AlgorithmSpecification(
         name="sample_algorithm",
@@ -242,8 +242,8 @@ def test_valid_analysis_request_uses_inputdata_variables_and_algorithm_xy():
 
 def _validate_types(*, x, y, x_types=None, y_types=None):
     spec = _algorithm_spec(
-        x_types=x_types or (InputDataStatType.NOMINAL,),
-        y_types=y_types or (InputDataStatType.NOMINAL,),
+        x_types=x_types or (CDEType.NOMINAL,),
+        y_types=y_types or (CDEType.NOMINAL,),
     )
     return _validate(
         _request(x=x, y=y, variables=x + y),
@@ -252,9 +252,9 @@ def _validate_types(*, x, y, x_types=None, y_types=None):
 
 
 ANY_CATEGORICAL = (
-    InputDataStatType.NOMINAL,
-    InputDataStatType.ORDINAL,
-    InputDataStatType.BINARY,
+    CDEType.NOMINAL,
+    CDEType.ORDINAL,
+    CDEType.BINARY,
 )
 
 
@@ -279,8 +279,8 @@ def test_binary_slot_rejects_non_binary_categorical_cdes(cde):
         _validate_types(
             x=["age"],
             y=[cde],
-            x_types=(InputDataStatType.NUMERICAL,),
-            y_types=(InputDataStatType.BINARY,),
+            x_types=(CDEType.CONTINUOUS, CDEType.DISCRETE),
+            y_types=(CDEType.BINARY,),
         )
 
 
@@ -288,8 +288,8 @@ def test_binary_slot_accepts_binary_cde():
     _validate_types(
         x=["age"],
         y=["smoker"],
-        x_types=(InputDataStatType.NUMERICAL,),
-        y_types=(InputDataStatType.BINARY,),
+        x_types=(CDEType.CONTINUOUS, CDEType.DISCRETE),
+        y_types=(CDEType.BINARY,),
     )
 
 
@@ -299,8 +299,8 @@ def test_two_level_nominal_cde_is_not_accepted_as_binary():
         _validate_types(
             x=["age"],
             y=["gender"],
-            x_types=(InputDataStatType.NUMERICAL,),
-            y_types=(InputDataStatType.BINARY,),
+            x_types=(CDEType.CONTINUOUS, CDEType.DISCRETE),
+            y_types=(CDEType.BINARY,),
         )
 
 
@@ -310,8 +310,8 @@ def test_ordinal_slot_rejects_non_ordinal_categorical_cdes(cde):
         _validate_types(
             x=["age"],
             y=[cde],
-            x_types=(InputDataStatType.NUMERICAL,),
-            y_types=(InputDataStatType.ORDINAL,),
+            x_types=(CDEType.CONTINUOUS, CDEType.DISCRETE),
+            y_types=(CDEType.ORDINAL,),
         )
 
 
@@ -319,8 +319,8 @@ def test_ordinal_slot_accepts_ordinal_cde():
     _validate_types(
         x=["age"],
         y=["stage"],
-        x_types=(InputDataStatType.NUMERICAL,),
-        y_types=(InputDataStatType.ORDINAL,),
+        x_types=(CDEType.CONTINUOUS, CDEType.DISCRETE),
+        y_types=(CDEType.ORDINAL,),
     )
 
 
@@ -330,8 +330,8 @@ def test_numerical_slot_rejects_every_categorical_cde(cde):
         _validate_types(
             x=["age"],
             y=[cde],
-            x_types=(InputDataStatType.NUMERICAL,),
-            y_types=(InputDataStatType.NUMERICAL,),
+            x_types=(CDEType.CONTINUOUS, CDEType.DISCRETE),
+            y_types=(CDEType.CONTINUOUS, CDEType.DISCRETE),
         )
 
 
@@ -340,7 +340,7 @@ def test_binary_slot_rejects_numerical_cde():
         _validate_types(
             x=["stage"],
             y=["age"],
-            y_types=(InputDataStatType.BINARY,),
+            y_types=(CDEType.BINARY,),
             x_types=ANY_CATEGORICAL,
         )
 
@@ -364,7 +364,7 @@ def _event_var_spec(variable_types):
 def _validate_event_var(event_var, variable_types):
     spec = _algorithm_spec(
         _event_var_spec(variable_types),
-        y_types=(InputDataStatType.NUMERICAL,),
+        y_types=(CDEType.CONTINUOUS, CDEType.DISCRETE),
         x_types=ANY_CATEGORICAL,
     )
     return _validate(
@@ -379,7 +379,7 @@ def _validate_event_var(event_var, variable_types):
 
 
 def test_parameter_selected_variable_must_match_binary_stattype():
-    _validate_event_var("smoker", [InputDataStatType.BINARY])
+    _validate_event_var("smoker", [CDEType.BINARY])
 
 
 def test_parameter_selected_nominal_variable_is_rejected_for_binary_stattype():
@@ -387,7 +387,7 @@ def test_parameter_selected_nominal_variable_is_rejected_for_binary_stattype():
         BadUserInput,
         match="'gender'.*selected by parameter 'Event variable'.*only \\['binary'\\]",
     ):
-        _validate_event_var("gender", [InputDataStatType.BINARY])
+        _validate_event_var("gender", [CDEType.BINARY])
 
 
 def test_parameter_selected_variable_without_types_is_not_type_checked():
@@ -402,7 +402,7 @@ def test_variable_types_requires_input_var_names_enums():
             types=[ParameterType.TEXT],
             required=True,
             multiple=False,
-            variable_types=[InputDataStatType.BINARY],
+            variable_types=[CDEType.BINARY],
         )
 
 
@@ -567,8 +567,8 @@ def test_longitudinal_fixed_cdes_are_available_for_parameter_validation():
             AnalysisPreprocessingStepDTO(
                 name="longitudinal_transformer",
                 parameters={
-                    "visit1": "1",
-                    "visit2": "2",
+                    "visit1": 1,
+                    "visit2": 2,
                     "strategies": {
                         "age": "diff",
                         "gender": "first",
@@ -886,13 +886,14 @@ def _validate_real_algorithm(name, **kwargs):
     )
 
 
-def test_logistic_regression_accepts_a_binary_outcome():
-    _validate_real_algorithm(
-        "logistic_regression",
-        x=["age"],
-        y=["smoker"],
-        parameters={"positive_class": "1"},
-    )
+def test_logistic_regression_rejects_a_text_positive_class_for_cde_outcomes():
+    with pytest.raises(BadUserInput, match="Positive class.*types"):
+        _validate_real_algorithm(
+            "logistic_regression",
+            x=["age"],
+            y=["smoker"],
+            parameters={"positive_class": "1"},
+        )
 
 
 def test_logistic_regression_accepts_an_integer_positive_class():
@@ -921,7 +922,7 @@ def test_logistic_regression_rejects_a_non_binary_outcome(outcome):
             "logistic_regression",
             x=["age"],
             y=[outcome],
-            parameters={"positive_class": "yes"},
+            parameters={"positive_class": 1},
         )
 
 
@@ -941,7 +942,7 @@ def test_glmm_ordinal_rejects_a_non_ordinal_outcome(outcome):
             "glmm_ordinal",
             x=["age", "gender"],
             y=[outcome],
-            parameters={"grouping_var": ["gender"], "category_order": ["no", "yes"]},
+            parameters={"grouping_var": ["gender"], "category_order": [1, 2]},
         )
 
 
@@ -952,7 +953,7 @@ def test_cox_regression_rejects_a_non_binary_event_variable(event_var):
             "cox_regression_classical",
             x=[event_var, "smoker"],
             y=["age"],
-            parameters={"event_var": event_var, "positive_class": "1"},
+            parameters={"event_var": event_var, "positive_class": 1},
         )
 
 
@@ -961,7 +962,7 @@ def test_cox_regression_accepts_a_binary_event_variable():
         "cox_regression_classical",
         x=["smoker", "gender"],
         y=["age"],
-        parameters={"event_var": "smoker", "positive_class": "1"},
+        parameters={"event_var": "smoker", "positive_class": 1},
     )
 
 
@@ -986,4 +987,109 @@ def test_fisher_exact_rejects_a_nominal_variable_even_with_two_levels():
 def test_source_inputdata_holds_dataset_codes_for_requested_labels():
     inputdata = analysis_request_validator._build_source_inputdata(_request(), _cdes())
 
-    assert inputdata.datasets == ["1"]
+    assert inputdata.datasets == [1]
+
+
+def test_longitudinal_transformer_rejects_string_visit1():
+    request = _request(
+        preprocessing=[
+            AnalysisPreprocessingStepDTO(
+                name="longitudinal_transformer",
+                parameters={
+                    "visit1": "1",
+                    "visit2": 2,
+                    "strategies": {"age": "diff", "gender": "first"},
+                },
+            )
+        ],
+        variables=["age", "gender"],
+        x=["gender"],
+        y=["age"],
+    )
+
+    with pytest.raises(BadUserInput, match="1st Visit"):
+        _validate(
+            request,
+            algorithms_specs={
+                "sample_algorithm": _algorithm_spec(
+                    y_types=(CDEType.CONTINUOUS, CDEType.DISCRETE),
+                    x_types=(CDEType.NOMINAL,),
+                )
+            },
+        )
+
+
+def test_glmm_ordinal_rejects_string_category_order():
+    with pytest.raises(BadUserInput, match="Ordinal category order"):
+        _validate_real_algorithm(
+            "glmm_ordinal",
+            x=["age", "gender"],
+            y=["stage"],
+            parameters={
+                "grouping_var": ["gender"],
+                "category_order": ["1", "2"],
+            },
+        )
+
+
+def test_ttest_independent_with_derived_categorical_accepts_text_and_rejects_int():
+    ttest_spec = exareme3_algorithm_classes["ttest_independent"].get_specification()
+    preprocessing_specs = {
+        "categorical_column_creator": CategoricalColumnCreator.get_specification(),
+        "missing_values_handler": MissingValuesHandler.get_specification(),
+    }
+
+    missing_step = AnalysisPreprocessingStepDTO(
+        name="missing_values_handler",
+        parameters={"strategies": {"age": "drop", "risk_group": "drop"}},
+    )
+    valid_request = AnalysisRequestDTO(
+        inputdata=AnalysisInputDataDTO(
+            data_model=DATA_MODEL,
+            datasets=["dataset_a"],
+            variables=["age", "diagnosis"],
+        ),
+        preprocessing=[_risk_group_step(), missing_step],
+        algorithm=AnalysisAlgorithmDTO(
+            name="ttest_independent",
+            x=["risk_group"],
+            y=["age"],
+            parameters={
+                "alt_hypothesis": "two-sided",
+                "alpha": 0.05,
+                "groupA": "high",
+                "groupB": "low",
+            },
+        ),
+    )
+    _validate(
+        valid_request,
+        algorithms_specs={"ttest_independent": ttest_spec},
+        preprocessing_steps_specs=preprocessing_specs,
+    )
+
+    invalid_request = AnalysisRequestDTO(
+        inputdata=AnalysisInputDataDTO(
+            data_model=DATA_MODEL,
+            datasets=["dataset_a"],
+            variables=["age", "diagnosis"],
+        ),
+        preprocessing=[_risk_group_step(), missing_step],
+        algorithm=AnalysisAlgorithmDTO(
+            name="ttest_independent",
+            x=["risk_group"],
+            y=["age"],
+            parameters={
+                "alt_hypothesis": "two-sided",
+                "alpha": 0.05,
+                "groupA": 1,
+                "groupB": 2,
+            },
+        ),
+    )
+    with pytest.raises(BadUserInput, match="Group A"):
+        _validate(
+            invalid_request,
+            algorithms_specs={"ttest_independent": ttest_spec},
+            preprocessing_steps_specs=preprocessing_specs,
+        )

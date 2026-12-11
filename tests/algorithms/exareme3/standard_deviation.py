@@ -20,7 +20,7 @@ class StandardDeviationAlgorithm(Algorithm):
             y=specs.InputDataSpecification(
                 label="column",
                 desc="Column",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),

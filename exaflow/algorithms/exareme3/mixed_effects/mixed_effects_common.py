@@ -67,20 +67,25 @@ def get_group_ids(data, grouping_var: list[str]) -> np.ndarray:
 
 
 def encode_ordinal_response(
-    series, category_order: list[str | int]
-) -> tuple[np.ndarray, list[str]]:
+    series, category_order: list[int]
+) -> tuple[np.ndarray, list[int]]:
     if not isinstance(category_order, list) or len(category_order) < 2:
         raise BadUserInput(
             "Parameter 'category_order' must be a list with at least two "
             "ordered categories."
         )
 
-    order = [str(value) for value in category_order]
+    order = list(category_order)
     if len(order) != len(set(order)):
         raise BadUserInput("Parameter 'category_order' must not contain duplicates.")
 
-    values = series.astype(str)
-    observed = set(values.unique().tolist())
+    # Ordinal CDEs are integer coded; missing outcomes are not declared codes.
+    if series.isna().any():
+        raise BadUserInput(
+            "Parameter 'category_order' does not cover all observed y "
+            "categories: the outcome column contains missing values."
+        )
+    observed = set(series.unique().tolist())
     allowed = set(order)
     if not observed.issubset(allowed):
         missing = sorted(observed - allowed)
@@ -89,6 +94,6 @@ def encode_ordinal_response(
             f"categories: {missing}"
         )
 
-    mapping = {label: idx for idx, label in enumerate(order)}
-    encoded = values.map(mapping).to_numpy(dtype=int, copy=False)
+    mapping = {code: idx for idx, code in enumerate(order)}
+    encoded = series.map(mapping).to_numpy(dtype=int, copy=False)
     return encoded, order

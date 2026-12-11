@@ -54,7 +54,7 @@ class TTestOneSample(Algorithm):
             y=specs.InputDataSpecification(
                 label="Variable",
                 desc="Numerical variable to test.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),

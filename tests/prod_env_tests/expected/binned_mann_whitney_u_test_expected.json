@@ -26,8 +26,8 @@
           ],
           "parameters": {
             "alt_hypothesis": "two-sided",
-            "groupA": "12",
-            "groupB": "4",
+            "groupA": 12,
+            "groupB": 4,
             "num_bins": 40
           }
         },
@@ -67,8 +67,8 @@
           ],
           "parameters": {
             "alt_hypothesis": "greater",
-            "groupA": "14",
-            "groupB": "24",
+            "groupA": 14,
+            "groupB": 24,
             "num_bins": 40
           }
         },

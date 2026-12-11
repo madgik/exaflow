@@ -55,7 +55,9 @@ def strategy(monkeypatch):
     strategy._controller = types.SimpleNamespace(
         worker_landscape_aggregator=types.SimpleNamespace(
             get_metadata=lambda data_model, variable_names: {},
-            get_dataset_codes=lambda data_model, labels: list(labels),
+            get_dataset_codes=lambda data_model, labels: [
+                int(label.removeprefix("ppmi")) for label in labels
+            ],
         )
     )
     return strategy

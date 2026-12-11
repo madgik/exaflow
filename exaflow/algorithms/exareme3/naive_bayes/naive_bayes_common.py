@@ -1,6 +1,7 @@
 import typing as t
 
 from pydantic import BaseModel
+from pydantic import field_validator
 
 
 class ConfusionMatrix(BaseModel):
@@ -18,7 +19,7 @@ class ConfusionMatrix(BaseModel):
     """
 
     data: t.List[t.List[int]]
-    labels: t.List[str]
+    labels: t.List[t.Union[int, str]]
 
 
 class MulticlassClassificationSummary(BaseModel):
@@ -48,6 +49,12 @@ class MulticlassClassificationSummary(BaseModel):
     recall: t.Dict[str, t.Dict[str, float]]
     fscore: t.Dict[str, t.Dict[str, float]]
     n_obs: t.Dict[str, int]
+
+    @field_validator("accuracy", "precision", "recall", "fscore", mode="before")
+    @classmethod
+    def _stringify_class_keys(cls, metrics: t.Dict) -> t.Dict[str, t.Dict]:
+        # Per-class keys are native integer codes; JSON object keys are text.
+        return {str(code): folds for code, folds in metrics.items()}
 
 
 class NBResult(BaseModel):

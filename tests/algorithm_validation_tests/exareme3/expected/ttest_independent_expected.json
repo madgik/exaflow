@@ -43,8 +43,8 @@
                     "parameters": {
                         "alt_hypothesis": "less",
                         "alpha": 0.5727207100545569,
-                        "groupA": "13",
-                        "groupB": "3"
+                        "groupA": 13,
+                        "groupB": 3
                     }
                 }
             },
@@ -100,8 +100,8 @@
                     "parameters": {
                         "alt_hypothesis": "two-sided",
                         "alpha": 0.6289411870096006,
-                        "groupA": "0",
-                        "groupB": "1"
+                        "groupA": 0,
+                        "groupB": 1
                     }
                 }
             },
@@ -151,8 +151,8 @@
                     "parameters": {
                         "alt_hypothesis": "greater",
                         "alpha": 0.6313593659938367,
-                        "groupA": "1",
-                        "groupB": "2"
+                        "groupA": 1,
+                        "groupB": 2
                     }
                 }
             },
@@ -203,8 +203,8 @@
                     "parameters": {
                         "alt_hypothesis": "two-sided",
                         "alpha": 0.500807798669256,
-                        "groupA": "1",
-                        "groupB": "4"
+                        "groupA": 1,
+                        "groupB": 4
                     }
                 }
             },
@@ -256,8 +256,8 @@
                     "parameters": {
                         "alt_hypothesis": "less",
                         "alpha": 0.3320808160368658,
-                        "groupA": "1",
-                        "groupB": "3"
+                        "groupA": 1,
+                        "groupB": 3
                     }
                 }
             },

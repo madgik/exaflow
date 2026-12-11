@@ -40,9 +40,7 @@ def encode_positive_class(series: pd.Series, positive_class: Any) -> np.ndarray:
         LogisticRegression,
     )
 
-    if series.dtype == object:
-        # Integer codes are held as text in memory; request values may be ints.
-        coerced = str(positive_class)
-    else:
-        coerced = LogisticRegression.coerce_positive_class(series, positive_class)
-    return series.eq(coerced).to_numpy(dtype=float, copy=False)
+    coerced = LogisticRegression.coerce_positive_class(series, positive_class)
+    # Nullable integer columns propagate NA through eq; a missing level is
+    # never the positive class.
+    return series.eq(coerced).fillna(False).to_numpy(dtype=float, copy=False)

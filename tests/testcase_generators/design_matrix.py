@@ -19,10 +19,8 @@ NUMERICAL_TYPES = ("continuous", "discrete")
 def declared_levels(cde):
     enumerations = cde["enumerations"]
     if isinstance(enumerations, dict):
-        return [str(code) for code in enumerations]
-    return [
-        str(item["code"] if isinstance(item, dict) else item) for item in enumerations
-    ]
+        return list(enumerations)
+    return [item["code"] if isinstance(item, dict) else item for item in enumerations]
 
 
 def coded_design_matrix(X, metadata, levels_from=None):
@@ -52,11 +50,14 @@ def coded_design_matrix(X, metadata, levels_from=None):
             columns[f"{name}[{level}]"] = (X[name] == level).astype(float)
     for name in binary:
         levels = declared_levels(cdes[name])
-        assert len(levels) == 2, f"{name} must declare two levels"
-        columns[f"{name}[{levels[1]}]"] = (X[name] == levels[1]).astype(float)
+        assert levels == [0, 1], f"{name} must declare [0, 1]"
+        columns[f"{name}[1]"] = (X[name] == 1).astype(float)
     for name in ordinal:
         levels = declared_levels(cdes[name])
-        columns[name] = X[name].map(levels.index).astype(float)
+        assert len(levels) >= 2 and levels == list(range(1, len(levels) + 1)), (
+            f"{name} must declare contiguous 1..K"
+        )
+        columns[name] = (X[name] - 1).astype(float)
     for name in numerical:
         columns[name] = X[name].astype(float)
     return pd.DataFrame(columns, index=X.index)

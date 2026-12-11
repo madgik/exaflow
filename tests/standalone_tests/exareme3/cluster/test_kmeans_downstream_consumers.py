@@ -21,7 +21,7 @@ def test_full_kmeans_column_can_be_consumed_as_categorical_covariate():
             },
             "source_context": {
                 "data_model": "dm:0.1",
-                "datasets": ["dataset"],
+                "datasets": [1],
                 "input_fingerprint": "fingerprint",
             },
             "available_outputs": [

@@ -23,7 +23,7 @@ from google.protobuf import struct_pb2 as google_dot_protobuf_dot_struct__pb2
 from google.protobuf import wrappers_pb2 as google_dot_protobuf_dot_wrappers__pb2
 
 DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(
-    b'\n"exaflow/protos/worker/worker.proto\x12\x12\x65xaflow.worker.api\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1egoogle/protobuf/wrappers.proto"_\n\nWorkerInfo\x12\n\n\x02id\x18\x01 \x01(\t\x12\n\n\x02ip\x18\x03 \x01(\t\x12\x0c\n\x04port\x18\x04 \x01(\x05\x12\x13\n\x0b\x64\x61ta_folder\x18\x05 \x01(\t\x12\x16\n\x0e\x61uto_load_data\x18\x06 \x01(\x08"*\n\x14GetWorkerInfoRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t"G\n\x15GetWorkerInfoResponse\x12.\n\x06worker\x18\x01 \x01(\x0b\x32\x1e.exaflow.worker.api.WorkerInfo"5\n\x1fListDatasetsPerDataModelRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t"g\n ListDatasetsPerDataModelResponse\x12\x43\n\rdatasets_info\x18\x01 \x03(\x0b\x32,.exaflow.worker.api.DatasetsInfoPerDataModel"a\n\x18\x44\x61tasetsInfoPerDataModel\x12\x12\n\ndata_model\x18\x01 \x01(\t\x12\x31\n\x08\x64\x61tasets\x18\x02 \x03(\x0b\x32\x1f.exaflow.worker.api.DatasetInfo"=\n\x0b\x44\x61tasetInfo\x12\x0c\n\x04\x63ode\x18\x01 \x01(\t\x12\r\n\x05label\x18\x02 \x01(\t\x12\x11\n\tvariables\x18\x03 \x03(\t"=\n\x13GetDataModelRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t\x12\x12\n\ndata_model\x18\x02 \x01(\t"P\n\x18GetDataModelCdesResponse\x12\x34\n\x04\x63\x64\x65s\x18\x01 \x01(\x0b\x32&.exaflow.worker.api.CommonDataElements"\xae\x01\n\x12\x43ommonDataElements\x12\x42\n\x06values\x18\x01 \x03(\x0b\x32\x32.exaflow.worker.api.CommonDataElements.ValuesEntry\x1aT\n\x0bValuesEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x34\n\x05value\x18\x02 \x01(\x0b\x32%.exaflow.worker.api.CommonDataElement:\x02\x38\x01"\xd4\x02\n\x11\x43ommonDataElement\x12\x0c\n\x04\x63ode\x18\x01 \x01(\t\x12\r\n\x05label\x18\x02 \x01(\t\x12\x0c\n\x04type\x18\x03 \x01(\t\x12M\n\x0c\x65numerations\x18\x05 \x03(\x0b\x32\x37.exaflow.worker.api.CommonDataElement.EnumerationsEntry\x12)\n\x03min\x18\x06 \x01(\x0b\x32\x1c.google.protobuf.DoubleValue\x12)\n\x03max\x18\x07 \x01(\x0b\x32\x1c.google.protobuf.DoubleValue\x12\x1a\n\x12\x65numerations_order\x18\x08 \x03(\t\x1a\x33\n\x11\x45numerationsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t:\x02\x38\x01J\x04\x08\x04\x10\x05R\x08sql_typeR\x0eis_categorical"]\n\x1eGetDataModelAttributesResponse\x12;\n\nattributes\x18\x01 \x01(\x0b\x32\'.exaflow.worker.api.DataModelAttributes"P\n\x13\x44\x61taModelAttributes\x12\x0c\n\x04tags\x18\x01 \x03(\t\x12+\n\nproperties\x18\x02 \x01(\x0b\x32\x17.google.protobuf.Struct":\n\x12HealthcheckRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t\x12\x10\n\x08\x63heck_db\x18\x02 \x01(\x08"!\n\x13HealthcheckResponse\x12\n\n\x02ok\x18\x01 \x01(\x08"\x95\x01\n\rRunUdfRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t\x12\x18\n\x10udf_registry_key\x18\x02 \x01(\t\x12(\n\x07kw_args\x18\x03 \x01(\x0b\x32\x17.google.protobuf.Struct\x12,\n\x0bsystem_args\x18\x04 \x01(\x0b\x32\x17.google.protobuf.Struct"7\n\x0eRunUdfResponse\x12\x0e\n\x06result\x18\x01 \x01(\x0c\x12\x15\n\rresult_format\x18\x02 \x01(\t2\x90\x05\n\rWorkerService\x12\x64\n\rGetWorkerInfo\x12(.exaflow.worker.api.GetWorkerInfoRequest\x1a).exaflow.worker.api.GetWorkerInfoResponse\x12\x85\x01\n\x18ListDatasetsPerDataModel\x12\x33.exaflow.worker.api.ListDatasetsPerDataModelRequest\x1a\x34.exaflow.worker.api.ListDatasetsPerDataModelResponse\x12i\n\x10GetDataModelCdes\x12\'.exaflow.worker.api.GetDataModelRequest\x1a,.exaflow.worker.api.GetDataModelCdesResponse\x12u\n\x16GetDataModelAttributes\x12\'.exaflow.worker.api.GetDataModelRequest\x1a\x32.exaflow.worker.api.GetDataModelAttributesResponse\x12^\n\x0bHealthcheck\x12&.exaflow.worker.api.HealthcheckRequest\x1a\'.exaflow.worker.api.HealthcheckResponse\x12O\n\x06RunUdf\x12!.exaflow.worker.api.RunUdfRequest\x1a".exaflow.worker.api.RunUdfResponseb\x06proto3'
+    b'\n"exaflow/protos/worker/worker.proto\x12\x12\x65xaflow.worker.api\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1egoogle/protobuf/wrappers.proto"_\n\nWorkerInfo\x12\n\n\x02id\x18\x01 \x01(\t\x12\n\n\x02ip\x18\x03 \x01(\t\x12\x0c\n\x04port\x18\x04 \x01(\x05\x12\x13\n\x0b\x64\x61ta_folder\x18\x05 \x01(\t\x12\x16\n\x0e\x61uto_load_data\x18\x06 \x01(\x08"*\n\x14GetWorkerInfoRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t"G\n\x15GetWorkerInfoResponse\x12.\n\x06worker\x18\x01 \x01(\x0b\x32\x1e.exaflow.worker.api.WorkerInfo"5\n\x1fListDatasetsPerDataModelRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t"g\n ListDatasetsPerDataModelResponse\x12\x43\n\rdatasets_info\x18\x01 \x03(\x0b\x32,.exaflow.worker.api.DatasetsInfoPerDataModel"a\n\x18\x44\x61tasetsInfoPerDataModel\x12\x12\n\ndata_model\x18\x01 \x01(\t\x12\x31\n\x08\x64\x61tasets\x18\x02 \x03(\x0b\x32\x1f.exaflow.worker.api.DatasetInfo"=\n\x0b\x44\x61tasetInfo\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\x12\r\n\x05label\x18\x02 \x01(\t\x12\x11\n\tvariables\x18\x03 \x03(\t"=\n\x13GetDataModelRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t\x12\x12\n\ndata_model\x18\x02 \x01(\t"P\n\x18GetDataModelCdesResponse\x12\x34\n\x04\x63\x64\x65s\x18\x01 \x01(\x0b\x32&.exaflow.worker.api.CommonDataElements"\xae\x01\n\x12\x43ommonDataElements\x12\x42\n\x06values\x18\x01 \x03(\x0b\x32\x32.exaflow.worker.api.CommonDataElements.ValuesEntry\x1aT\n\x0bValuesEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x34\n\x05value\x18\x02 \x01(\x0b\x32%.exaflow.worker.api.CommonDataElement:\x02\x38\x01"*\n\x0b\x45numeration\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\x12\r\n\x05label\x18\x02 \x01(\t"\x8b\x02\n\x11\x43ommonDataElement\x12\x0c\n\x04\x63ode\x18\x01 \x01(\t\x12\r\n\x05label\x18\x02 \x01(\t\x12\x0c\n\x04type\x18\x03 \x01(\t\x12)\n\x03min\x18\x06 \x01(\x0b\x32\x1c.google.protobuf.DoubleValue\x12)\n\x03max\x18\x07 \x01(\x0b\x32\x1c.google.protobuf.DoubleValue\x12\x35\n\x0c\x65numerations\x18\t \x03(\x0b\x32\x1f.exaflow.worker.api.EnumerationJ\x04\x08\x04\x10\x05J\x04\x08\x05\x10\x06J\x04\x08\x08\x10\tR\x08sql_typeR\x0eis_categoricalR\x12\x65numerations_order"]\n\x1eGetDataModelAttributesResponse\x12;\n\nattributes\x18\x01 \x01(\x0b\x32\'.exaflow.worker.api.DataModelAttributes"P\n\x13\x44\x61taModelAttributes\x12\x0c\n\x04tags\x18\x01 \x03(\t\x12+\n\nproperties\x18\x02 \x01(\x0b\x32\x17.google.protobuf.Struct":\n\x12HealthcheckRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t\x12\x10\n\x08\x63heck_db\x18\x02 \x01(\x08"!\n\x13HealthcheckResponse\x12\n\n\x02ok\x18\x01 \x01(\x08"c\n\rRunUdfRequest\x12\x12\n\nrequest_id\x18\x01 \x01(\t\x12\x18\n\x10udf_registry_key\x18\x02 \x01(\t\x12\x0f\n\x07kw_args\x18\x03 \x01(\x0c\x12\x13\n\x0bsystem_args\x18\x04 \x01(\x0c"7\n\x0eRunUdfResponse\x12\x0e\n\x06result\x18\x01 \x01(\x0c\x12\x15\n\rresult_format\x18\x02 \x01(\t2\x90\x05\n\rWorkerService\x12\x64\n\rGetWorkerInfo\x12(.exaflow.worker.api.GetWorkerInfoRequest\x1a).exaflow.worker.api.GetWorkerInfoResponse\x12\x85\x01\n\x18ListDatasetsPerDataModel\x12\x33.exaflow.worker.api.ListDatasetsPerDataModelRequest\x1a\x34.exaflow.worker.api.ListDatasetsPerDataModelResponse\x12i\n\x10GetDataModelCdes\x12\'.exaflow.worker.api.GetDataModelRequest\x1a,.exaflow.worker.api.GetDataModelCdesResponse\x12u\n\x16GetDataModelAttributes\x12\'.exaflow.worker.api.GetDataModelRequest\x1a\x32.exaflow.worker.api.GetDataModelAttributesResponse\x12^\n\x0bHealthcheck\x12&.exaflow.worker.api.HealthcheckRequest\x1a\'.exaflow.worker.api.HealthcheckResponse\x12O\n\x06RunUdf\x12!.exaflow.worker.api.RunUdfRequest\x1a".exaflow.worker.api.RunUdfResponseb\x06proto3'
 )
 
 _globals = globals()
@@ -35,8 +35,6 @@ if not _descriptor._USE_C_DESCRIPTORS:
     DESCRIPTOR._loaded_options = None
     _globals["_COMMONDATAELEMENTS_VALUESENTRY"]._loaded_options = None
     _globals["_COMMONDATAELEMENTS_VALUESENTRY"]._serialized_options = b"8\001"
-    _globals["_COMMONDATAELEMENT_ENUMERATIONSENTRY"]._loaded_options = None
-    _globals["_COMMONDATAELEMENT_ENUMERATIONSENTRY"]._serialized_options = b"8\001"
     _globals["_WORKERINFO"]._serialized_start = 120
     _globals["_WORKERINFO"]._serialized_end = 215
     _globals["_GETWORKERINFOREQUEST"]._serialized_start = 217
@@ -59,22 +57,22 @@ if not _descriptor._USE_C_DESCRIPTORS:
     _globals["_COMMONDATAELEMENTS"]._serialized_end = 976
     _globals["_COMMONDATAELEMENTS_VALUESENTRY"]._serialized_start = 892
     _globals["_COMMONDATAELEMENTS_VALUESENTRY"]._serialized_end = 976
-    _globals["_COMMONDATAELEMENT"]._serialized_start = 979
-    _globals["_COMMONDATAELEMENT"]._serialized_end = 1319
-    _globals["_COMMONDATAELEMENT_ENUMERATIONSENTRY"]._serialized_start = 1236
-    _globals["_COMMONDATAELEMENT_ENUMERATIONSENTRY"]._serialized_end = 1287
-    _globals["_GETDATAMODELATTRIBUTESRESPONSE"]._serialized_start = 1321
-    _globals["_GETDATAMODELATTRIBUTESRESPONSE"]._serialized_end = 1414
-    _globals["_DATAMODELATTRIBUTES"]._serialized_start = 1416
-    _globals["_DATAMODELATTRIBUTES"]._serialized_end = 1496
-    _globals["_HEALTHCHECKREQUEST"]._serialized_start = 1498
-    _globals["_HEALTHCHECKREQUEST"]._serialized_end = 1556
-    _globals["_HEALTHCHECKRESPONSE"]._serialized_start = 1558
-    _globals["_HEALTHCHECKRESPONSE"]._serialized_end = 1591
-    _globals["_RUNUDFREQUEST"]._serialized_start = 1594
-    _globals["_RUNUDFREQUEST"]._serialized_end = 1743
-    _globals["_RUNUDFRESPONSE"]._serialized_start = 1745
-    _globals["_RUNUDFRESPONSE"]._serialized_end = 1800
-    _globals["_WORKERSERVICE"]._serialized_start = 1803
-    _globals["_WORKERSERVICE"]._serialized_end = 2459
+    _globals["_ENUMERATION"]._serialized_start = 978
+    _globals["_ENUMERATION"]._serialized_end = 1020
+    _globals["_COMMONDATAELEMENT"]._serialized_start = 1023
+    _globals["_COMMONDATAELEMENT"]._serialized_end = 1290
+    _globals["_GETDATAMODELATTRIBUTESRESPONSE"]._serialized_start = 1292
+    _globals["_GETDATAMODELATTRIBUTESRESPONSE"]._serialized_end = 1385
+    _globals["_DATAMODELATTRIBUTES"]._serialized_start = 1387
+    _globals["_DATAMODELATTRIBUTES"]._serialized_end = 1467
+    _globals["_HEALTHCHECKREQUEST"]._serialized_start = 1469
+    _globals["_HEALTHCHECKREQUEST"]._serialized_end = 1527
+    _globals["_HEALTHCHECKRESPONSE"]._serialized_start = 1529
+    _globals["_HEALTHCHECKRESPONSE"]._serialized_end = 1562
+    _globals["_RUNUDFREQUEST"]._serialized_start = 1564
+    _globals["_RUNUDFREQUEST"]._serialized_end = 1663
+    _globals["_RUNUDFRESPONSE"]._serialized_start = 1665
+    _globals["_RUNUDFRESPONSE"]._serialized_end = 1720
+    _globals["_WORKERSERVICE"]._serialized_start = 1723
+    _globals["_WORKERSERVICE"]._serialized_end = 2379
 # @@protoc_insertion_point(module_scope)

@@ -267,21 +267,20 @@ class MissingValuesHandler(PreprocessingStep):
                 strategy == MissingValueStrategy.CONSTANT.value
                 and column in fill_values
             ):
-                fill_value = fill_values[column]
-                if (
-                    not pd.api.types.is_numeric_dtype(transformed[column])
-                    and isinstance(fill_value, int)
-                    and not isinstance(fill_value, bool)
-                ):
-                    fill_value = str(fill_value)
-                imputer_kwargs["fill_value"] = fill_value
+                imputer_kwargs["fill_value"] = fill_values[column]
 
+            column_dtype = transformed[column].dtype
             try:
                 imputer = SimpleImputer(**imputer_kwargs)
-                transformed[column] = imputer.fit_transform(
-                    transformed[[column]]
-                ).reshape(-1)
-            except (TypeError, ValueError) as exc:
+                imputed = imputer.fit_transform(transformed[[column]]).reshape(-1)
+                transformed[column] = _restore_imputed_values(
+                    imputed=imputed,
+                    index=transformed.index,
+                    original_dtype=column_dtype,
+                    strategy=strategy,
+                    fill_value=imputer_kwargs.get("fill_value"),
+                )
+            except (TypeError, ValueError, OverflowError) as exc:
                 raise BadUserInput(
                     "Could not apply missing values strategy "
                     f"'{strategy}' for variable '{column}': {exc}"
@@ -325,16 +324,20 @@ class MissingValuesHandler(PreprocessingStep):
                 continue
             allowed_enum_codes = _get_allowed_categorical_codes(metadata, var)
             if not (
-                isinstance(fill_value, str)
-                or (isinstance(fill_value, int) and not isinstance(fill_value, bool))
+                isinstance(fill_value, (int, str)) and not isinstance(fill_value, bool)
             ):
                 raise BadUserInput(
-                    f"'fill_values[{var}]' should be a text categorical enum code."
+                    f"'fill_values[{var}]' should be an integer or text "
+                    "categorical enum code."
                 )
-            if str(fill_value) not in allowed_enum_codes:
+            # Enum codes are native: integer CDE codes and text codes of
+            # derived categoricals. Fill values are compared without string
+            # coercion so integer codes never match text enum keys.
+            if fill_value not in allowed_enum_codes:
                 raise BadUserInput(
                     f"'fill_values[{var}]' should be one of the variable "
-                    f"categorical enum codes: {sorted(allowed_enum_codes)}."
+                    f"categorical enum codes: "
+                    f"{sorted(allowed_enum_codes, key=str)}."
                 )
 
 
@@ -342,11 +345,40 @@ def _is_supported_fill_value(value: object) -> bool:
     return isinstance(value, (str, int, float, bool)) or value is None
 
 
+def _restore_imputed_values(
+    *,
+    imputed: np.ndarray,
+    index: pd.Index,
+    original_dtype: Any,
+    strategy: str,
+    fill_value: object,
+) -> pd.Series:
+    """Restore integer codes that SimpleImputer widened to float.
+
+    SimpleImputer converts nullable integer columns to float64. Strategies
+    that keep integer codes intact (constant fills with an integer code, and
+    most-frequent imputation on integer columns) cast the imputed values back
+    to the original integer dtype so CDE codes stay integers.
+    """
+    keeps_integer_codes = strategy == MissingValueStrategy.MOST_FREQUENT.value or (
+        strategy == MissingValueStrategy.CONSTANT.value
+        and (
+            fill_value is None
+            or (isinstance(fill_value, int) and not isinstance(fill_value, bool))
+        )
+    )
+    if keeps_integer_codes and pd.api.types.is_integer_dtype(original_dtype):
+        return pd.Series(imputed, index=index).astype(original_dtype)
+    return pd.Series(imputed, index=index)
+
+
 def _get_allowed_categorical_codes(
     metadata: Dict[str, dict],
     variable: str,
-) -> set[str]:
+) -> set:
+    # Enum keys stay native: integer CDE codes and text codes of derived
+    # categoricals. Never stringify so fill values are compared as typed.
     enums = metadata.get(variable, {}).get("enumerations") or {}
     if isinstance(enums, dict):
-        return {str(code) for code in enums.keys()}
-    return {str(code) for code in enums}
+        return set(enums.keys())
+    return set(enums)

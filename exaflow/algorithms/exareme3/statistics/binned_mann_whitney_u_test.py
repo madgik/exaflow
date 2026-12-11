@@ -46,14 +46,14 @@ class BinnedMannWhitneyUTest(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Numerical variable compared between groups.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Grouping variable",
                 desc="Categorical variable containing the two groups.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),
@@ -151,8 +151,15 @@ def local_step(
     )
     values = data[y_var]
 
-    sample_a = np.asarray(values[grouping == group_a], dtype=float).reshape(-1)
-    sample_b = np.asarray(values[grouping == group_b], dtype=float).reshape(-1)
+    mask_a = grouping == group_a
+    mask_b = grouping == group_b
+    if hasattr(mask_a, "fillna"):
+        mask_a = mask_a.fillna(False)
+    if hasattr(mask_b, "fillna"):
+        mask_b = mask_b.fillna(False)
+
+    sample_a = np.asarray(values[mask_a], dtype=float).reshape(-1)
+    sample_b = np.asarray(values[mask_b], dtype=float).reshape(-1)
 
     aggregator = NumpyAggregator(agg_client)
     test = FedloomBinnedMannWhitneyUTest(aggregator)

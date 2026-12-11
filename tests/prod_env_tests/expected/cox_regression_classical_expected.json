@@ -21,8 +21,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -43,7 +43,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "0"
+                        "positive_class": 0
                     }
                 }
             },
@@ -71,8 +71,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -95,7 +95,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "0"
+                        "positive_class": 0
                     }
                 }
             },
@@ -122,8 +122,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -144,7 +144,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "1"
+                        "positive_class": 1
                     }
                 }
             },
@@ -172,8 +172,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -196,7 +196,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "0"
+                        "positive_class": 0
                     }
                 }
             },
@@ -224,8 +224,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -248,7 +248,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "0"
+                        "positive_class": 0
                     }
                 }
             },
@@ -276,8 +276,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -300,7 +300,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "1"
+                        "positive_class": 1
                     }
                 }
             },
@@ -328,8 +328,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -352,7 +352,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "0"
+                        "positive_class": 0
                     }
                 }
             },
@@ -380,8 +380,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -404,7 +404,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "1"
+                        "positive_class": 1
                     }
                 }
             },
@@ -432,8 +432,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -456,7 +456,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "0"
+                        "positive_class": 0
                     }
                 }
             },
@@ -485,8 +485,8 @@
                     {
                         "name": "longitudinal_transformer",
                         "parameters": {
-                            "visit1": "1",
-                            "visit2": "3",
+                            "visit1": 1,
+                            "visit2": 3,
                             "strategies": {
                                 "timesincebaseline": "second",
                                 "alzheimerstatus": "second",
@@ -511,7 +511,7 @@
                     ],
                     "parameters": {
                         "event_var": "alzheimerstatus",
-                        "positive_class": "1"
+                        "positive_class": 1
                     }
                 }
             },

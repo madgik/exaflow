@@ -39,8 +39,6 @@ from exaflow.udf_result_serialization import decode_udf_result
 from exaflow.udf_result_serialization import encode_udf_result
 from exaflow.worker import config as worker_config
 from exaflow.worker.exareme3.udf import udf_service
-from exaflow.worker.grpc_server import _dict_to_struct
-from exaflow.worker.grpc_server import _struct_to_dict
 from exaflow.worker.utils.duck_db_csv_loader import load_all_csvs_from_data_folder
 from exaflow.worker.worker_info import duckdb_adapter
 from exaflow.worker.worker_info.worker_info_db import get_data_model_cdes
@@ -72,8 +70,8 @@ LONGITUDINAL_PREPROCESSING = [
     {
         "name": "longitudinal_transformer",
         "parameters": {
-            "visit1": "1",
-            "visit2": "3",
+            "visit1": 1,
+            "visit2": 3,
             "strategies": {
                 "timesincebaseline": "second",
                 "alzheimerstatus": "second",
@@ -102,8 +100,8 @@ CASES = {
         ["dataset"],
         ["lefthippocampus"],
         {
-            "groupA": "12",
-            "groupB": "1",
+            "groupA": 12,
+            "groupB": 1,
             "num_bins": 40,
             "alt_hypothesis": "two-sided",
         },
@@ -112,7 +110,7 @@ CASES = {
     "cox_regression_classical": _case(
         ["alzheimerstatus", "lefthippocampus", "leftamygdala"],
         ["timesincebaseline"],
-        {"event_var": "alzheimerstatus", "positive_class": "0"},
+        {"event_var": "alzheimerstatus", "positive_class": 0},
         datasets=LONGITUDINAL_DATASETS,
         data_model="longitudinal_dementia:0.1",
         preprocessing=LONGITUDINAL_PREPROCESSING,
@@ -122,7 +120,7 @@ CASES = {
         ["timesincebaseline"],
         {
             "event_var": "alzheimerstatus",
-            "positive_class": "0",
+            "positive_class": 0,
             "time_grid_strategy": "distinct_event_times",
             "n_time_bins": 10,
         },
@@ -137,14 +135,14 @@ CASES = {
     "glmm_binary": _case(
         ["lefthippocampus", "leftamygdala", "dataset"],
         ["gender"],
-        {"positive_class": "1", "grouping_var": ["dataset"]},
+        {"positive_class": 1, "grouping_var": ["dataset"]},
     ),
     "glmm_ordinal": _case(
         ["lefthippocampus", "leftamygdala", "dataset"],
         ["agegroup"],
         {
             "grouping_var": ["dataset"],
-            "category_order": ["1", "2", "3", "4", "5"],
+            "category_order": [1, 2, 3, 4, 5],
         },
     ),
     "histogram": _case(["alzheimerbroadcategory"], ["lefthippocampus"], {"bins": 20}),
@@ -164,12 +162,12 @@ CASES = {
     "logistic_regression": _case(
         ["lefthippocampus", "leftamygdala", "alzheimerbroadcategory"],
         ["gender"],
-        {"positive_class": "1"},
+        {"positive_class": 1},
     ),
     "logistic_regression_cv": _case(
         ["lefthippocampus", "leftamygdala", "alzheimerbroadcategory"],
         ["gender"],
-        {"positive_class": "1", "n_splits": 3},
+        {"positive_class": 1, "n_splits": 3},
     ),
     "naive_bayes_categorical": _case(
         ["gender", "agegroup"], ["alzheimerbroadcategory"]
@@ -193,8 +191,8 @@ CASES = {
         ["dataset"],
         ["lefthippocampus"],
         {
-            "groupA": "12",
-            "groupB": "1",
+            "groupA": 12,
+            "groupB": 1,
             "alt_hypothesis": "two-sided",
             "alpha": 0.05,
         },
@@ -370,7 +368,8 @@ class _InProcessEngine:
         controller.configure(
             num_workers=len(self._worker_inputdata), timeout=AGG_CLIENT_TIMEOUT
         )
-        wire_kw_args = _struct_to_dict(_dict_to_struct(kw_args))
+        # Mirror the RunUdfRequest JSON-bytes wire encoding.
+        wire_kw_args = json.loads(json.dumps(kw_args))
 
         def run_worker(inputdata):
             system_args = RunUdfSystemArgs(
@@ -381,7 +380,7 @@ class _InProcessEngine:
                 context_id=request_id,
             )
             wire_system_args = RunUdfSystemArgs.model_validate(
-                _struct_to_dict(_dict_to_struct(system_args.model_dump()))
+                json.loads(json.dumps(system_args.model_dump()))
             )
             try:
                 result = udf_service.run_udf(

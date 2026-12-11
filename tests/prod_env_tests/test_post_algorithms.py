@@ -96,7 +96,7 @@ def get_parametrization_list_exception_cases():
             "name": algorithm_name,
             "x": ["lefthippocampus"],
             "y": ["alzheimerstatus"],
-            "parameters": {"positive_class": "0"},
+            "parameters": {"positive_class": 0},
         },
     }
 

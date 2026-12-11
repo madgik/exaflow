@@ -45,13 +45,13 @@ class PearsonCorrelation(Algorithm):
             y=specs.InputDataSpecification(
                 label="Variables",
                 desc="Numerical variables for the primary correlation axis.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
             ),
             x=specs.InputDataSpecification(
                 label="Additional variables",
                 desc="Optional numerical variables for the secondary axis.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=False,
             ),
             parameters={

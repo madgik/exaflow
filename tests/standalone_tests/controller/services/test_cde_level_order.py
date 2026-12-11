@@ -1,6 +1,7 @@
 import logging
 
 import pytest
+from pydantic import ValidationError
 
 from exaflow.controller.services.worker_landscape_aggregator.worker_landscape_aggregator import (
     DataModelsMetadata,
@@ -17,10 +18,10 @@ from tests.standalone_tests.controller.services.test_worker_landscape_aggregator
     _build_metadata,
 )
 
-LEVELS = {"1": "Low", "2": "Mid", "3": "High"}
-LEVELS_REORDERED = {"3": "High", "1": "Low", "2": "Mid"}
-BINARY = {"0": "No", "1": "Yes"}
-BINARY_REORDERED = {"1": "Yes", "0": "No"}
+LEVELS = {1: "Low", 2: "Mid", 3: "High"}
+LEVELS_REORDERED = {3: "High", 1: "Low", 2: "Mid"}
+BINARY = {0: "No", 1: "Yes"}
+BINARY_REORDERED = {1: "Yes", 0: "No"}
 
 
 def _cde(cde_type, enumerations):
@@ -61,7 +62,7 @@ class TestCategoricalLevelOrder:
         self, cde_type, enumerations, reordered, order_matters, caplog
     ):
         def metadata(levels):
-            built = _build_metadata(["dataset1"])
+            built = _build_metadata([1])
             cdes = dict(built.cdes.values)
             cdes["var"] = _cde(cde_type, levels)
             return built.model_copy(update={"cdes": CommonDataElements(values=cdes)})
@@ -103,6 +104,39 @@ def test_non_categorical_cdes_compare_normally():
     assert first == CommonDataElement(code="v", label="V", type="continuous")
 
 
+class TestEnumerationCodeTypes:
+    def test_list_enumerations_preserve_integer_codes_and_order(self):
+        cde = _cde(
+            "ordinal",
+            [{"code": 1, "label": "Low"}, {"code": 2, "label": "High"}],
+        )
+
+        assert cde.enumerations == {1: "Low", 2: "High"}
+        assert list(cde.enumerations.items()) == [(1, "Low"), (2, "High")]
+        assert all(isinstance(code, int) for code in cde.enumerations)
+
+    def test_text_codes_stay_text_for_derived_categoricals(self):
+        cde = _cde("nominal", {"1": "Rule 1", "high": "High", "low": "Low"})
+
+        assert cde.enumerations == {"1": "Rule 1", "high": "High", "low": "Low"}
+        assert all(isinstance(code, str) for code in cde.enumerations)
+
+    @pytest.mark.parametrize(
+        "enumerations",
+        [
+            {1: "A", "high": "B"},
+            {1: "A", "1": "B"},
+            {1.5: "A"},
+            {True: "A"},
+            [{"code": 1, "label": "A"}, {"code": "2", "label": "B"}],
+        ],
+        ids=["int-and-text", "int-and-digit-str", "float", "bool", "mixed-list"],
+    )
+    def test_mixed_or_non_code_keys_are_rejected(self, enumerations):
+        with pytest.raises(ValidationError, match="never mixed"):
+            _cde("nominal", enumerations)
+
+
 def test_dataset_cde_enumerations_may_still_differ():
     def dataset_cdes(enumerations):
         return CommonDataElements(
@@ -116,7 +150,7 @@ def test_dataset_cde_enumerations_may_still_differ():
             }
         )
 
-    assert dataset_cdes({"1": "A", "2": "B"}) == dataset_cdes({"3": "C", "1": "A"})
+    assert dataset_cdes({1: "A", 2: "B"}) == dataset_cdes({3: "C", 1: "A"})
 
 
 def test_dataset_cde_shared_code_with_conflicting_labels_is_not_equal():
@@ -132,7 +166,7 @@ def test_dataset_cde_shared_code_with_conflicting_labels_is_not_equal():
             }
         )
 
-    assert dataset_cdes({"1": "A", "2": "B"}) != dataset_cdes({"1": "C", "3": "D"})
+    assert dataset_cdes({1: "A", 2: "B"}) != dataset_cdes({1: "C", 3: "D"})
 
 
 def test_dataset_cde_same_label_under_different_codes_is_not_equal():
@@ -148,7 +182,7 @@ def test_dataset_cde_same_label_under_different_codes_is_not_equal():
             }
         )
 
-    assert dataset_cdes({"1": "PPMI_0"}) != dataset_cdes({"5": "PPMI_0"})
+    assert dataset_cdes({1: "PPMI_0"}) != dataset_cdes({5: "PPMI_0"})
 
 
 def test_dataset_cde_disjoint_codes_and_labels_are_equal():
@@ -164,4 +198,4 @@ def test_dataset_cde_disjoint_codes_and_labels_are_equal():
             }
         )
 
-    assert dataset_cdes({"1": "A"}) == dataset_cdes({"2": "B"})
+    assert dataset_cdes({1: "A"}) == dataset_cdes({2: "B"})

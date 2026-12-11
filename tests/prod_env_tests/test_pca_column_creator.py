@@ -13,7 +13,7 @@ PCA_VARIABLES = [
     "leftpinsposteriorinsula",
 ]
 OUTCOME_VARIABLE = "alzheimerstatus"
-POSITIVE_CLASS = "0"
+POSITIVE_CLASS = 0
 
 
 def test_pca_reporter_recipe_creator_feeds_logistic_regression():

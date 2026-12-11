@@ -119,7 +119,7 @@ def test_validate_data_model_command_duplicate_dataset_normalization(tmp_path):
         (source_folder / "CDEsMetadata.json").read_text(encoding="utf-8")
     )
     dataset_cde = next(cde for cde in metadata["variables"] if cde["code"] == "dataset")
-    dataset_cde["enumerations"].append({"code": "5", "label": "Dataset 5"})
+    dataset_cde["enumerations"].append({"code": 5, "label": "Dataset 5"})
     (folder / "CDEsMetadata.json").write_text(
         json.dumps(metadata),
         encoding="utf-8",

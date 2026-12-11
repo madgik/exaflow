@@ -5,6 +5,7 @@ from typing import Union
 
 import pandas as pd
 from pydantic import BaseModel
+from pydantic import field_validator
 
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
@@ -41,10 +42,18 @@ class NominalDescriptiveStats(BaseModel):
     num_total: int
     counts: Dict[str, int]
 
+    @field_validator("counts", mode="before")
+    @classmethod
+    def _stringify_count_keys(cls, counts: Dict) -> Dict[str, int]:
+        # Level codes are native integers; JSON object keys are text.
+        return {str(code): count for code, count in counts.items()}
+
 
 class Variable(BaseModel):
     variable: str
-    dataset: str
+    # Per-dataset rows carry native integer dataset codes; the global summary
+    # row carries a non-code text sentinel ("all datasets").
+    dataset: Union[int, str]
     data: Union[NominalDescriptiveStats, NumericalDescriptiveStats, None]
 
     @classmethod
@@ -97,8 +106,8 @@ class Describe(Algorithm):
                 label="Variables",
                 desc="Variables to summarize.",
                 types=[
-                    specs.InputDataStatType.NUMERICAL,
-                    *specs.CATEGORICAL_STATTYPES,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=True,
             ),
@@ -106,8 +115,8 @@ class Describe(Algorithm):
                 label="Additional variables",
                 desc="Optional additional variables to summarize.",
                 types=[
-                    specs.InputDataStatType.NUMERICAL,
-                    *specs.CATEGORICAL_STATTYPES,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=False,
             ),

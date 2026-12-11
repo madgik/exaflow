@@ -223,7 +223,11 @@ class OutlierWinsorizer(PreprocessingStep):
             )
 
         for variable in configured_variables:
-            data[variable] = pd.to_numeric(data[variable], errors="coerce")
+            # Promote clipped integers to float so fractional bounds (e.g. IQR)
+            # do not fail when clipping nullable Int32 columns.
+            data[variable] = pd.to_numeric(data[variable], errors="coerce").astype(
+                float
+            )
         data.dropna(axis=0, how="any", subset=configured_variables, inplace=True)
 
         metadata_bounds: Dict[str, tuple[Optional[float], Optional[float]]] = {}

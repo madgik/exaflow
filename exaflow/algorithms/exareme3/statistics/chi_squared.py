@@ -1,4 +1,5 @@
 from typing import List
+from typing import Union
 
 from pydantic import BaseModel
 
@@ -19,8 +20,8 @@ class ChiSquaredResult(BaseModel):
     p_value: float
     dof: int
     expected: List[List[float]]
-    x_labels: List[str]
-    y_labels: List[str]
+    x_labels: List[Union[int, str]]
+    y_labels: List[Union[int, str]]
 
 
 class ChiSquared(Algorithm):
@@ -48,14 +49,14 @@ class ChiSquared(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Categorical outcome variable.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Factor",
                 desc="Categorical factor variable.",
-                types=[*specs.CATEGORICAL_STATTYPES],
+                types=[*specs.CATEGORICAL_CDE_TYPE_ORDER],
                 required=True,
                 max_count=1,
             ),

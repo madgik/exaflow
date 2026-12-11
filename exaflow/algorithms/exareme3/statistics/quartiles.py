@@ -50,7 +50,7 @@ class QuartilesAlgorithm(Algorithm):
             y=specs.InputDataSpecification(
                 label="Variable",
                 desc="Numerical variable to estimate the quartiles for.",
-                types=[specs.InputDataStatType.NUMERICAL],
+                types=[*specs.NUMERICAL_CDE_TYPES],
                 required=True,
                 max_count=1,
             ),

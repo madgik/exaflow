@@ -36,13 +36,13 @@ def two_dataset_db(tmp_path, monkeypatch):
     table_name = primary_table_name(DATA_MODEL)
     with duckdb.connect(str(db_path)) as conn:
         conn.execute(
-            f"CREATE TABLE {table_name} (dataset VARCHAR, s VARCHAR, age INTEGER)"
+            f"CREATE TABLE {table_name} (dataset INTEGER, s VARCHAR, age INTEGER)"
         )
         conn.execute(
             f"INSERT INTO {table_name} VALUES "
-            "('alpha', 'keep', 40), "
-            "('alpha', 'O''Hara', 10), "
-            "('beta', 'other', 40)"
+            "(1, 'keep', 40), "
+            "(1, 'O''Hara', 10), "
+            "(2, 'other', 40)"
         )
     monkeypatch.setattr(worker_config.duckdb, "path", str(db_path))
     return db_path
@@ -75,23 +75,22 @@ def test_primary_table_name_sanitizes_separators():
 
 
 def test_fetch_with_duckdb_keeps_rows_inside_the_requested_dataset(two_dataset_db):
-    kept = _fetch(
-        _inputdata(["alpha"], {"id": "s", "operator": "equal", "value": "keep"})
-    )
-    assert kept.column("dataset").to_pylist() == ["alpha"]
+    kept = _fetch(_inputdata([1], {"id": "s", "operator": "equal", "value": "keep"}))
+    assert kept.column("dataset").to_pylist() == [1]
     assert kept.column("s").to_pylist() == ["keep"]
 
-    named = _fetch(
-        _inputdata(["alpha"], {"id": "s", "operator": "equal", "value": "O'Hara"})
-    )
-    assert named.column("dataset").to_pylist() == ["alpha"]
+    named = _fetch(_inputdata([1], {"id": "s", "operator": "equal", "value": "O'Hara"}))
+    assert named.column("dataset").to_pylist() == [1]
     assert named.column("age").to_pylist() == [10]
 
-    older = _fetch(
-        _inputdata(["alpha"], {"id": "age", "operator": "greater", "value": 30})
-    )
-    assert older.column("dataset").to_pylist() == ["alpha"]
+    older = _fetch(_inputdata([1], {"id": "age", "operator": "greater", "value": 30}))
+    assert older.column("dataset").to_pylist() == [1]
     assert older.column("s").to_pylist() == ["keep"]
+
+
+def test_fetch_with_duckdb_binds_multiple_dataset_codes(two_dataset_db):
+    rows = _fetch(_inputdata([1, 2], {"id": "age", "operator": "greater", "value": 0}))
+    assert sorted(rows.column("dataset").to_pylist()) == [1, 1, 2]
 
 
 def test_fetch_with_duckdb_injection_payload_cannot_reach_other_dataset(
@@ -101,14 +100,13 @@ def test_fetch_with_duckdb_injection_payload_cannot_reach_other_dataset(
 
     with duckdb.connect(str(two_dataset_db), read_only=True) as conn:
         beta = conn.execute(
-            f"SELECT dataset FROM {primary_table_name(DATA_MODEL)} "
-            "WHERE dataset = 'beta'"
+            f"SELECT dataset FROM {primary_table_name(DATA_MODEL)} WHERE dataset = 2"
         ).fetchall()
-    assert beta == [("beta",)]
+    assert beta == [(2,)]
 
 
 def _fetch_injection():
-    return _fetch(_inputdata(["alpha"], INJECTION_FILTER))
+    return _fetch(_inputdata([1], INJECTION_FILTER))
 
 
 @pytest.mark.parametrize(
@@ -129,4 +127,4 @@ def _fetch_injection():
 def test_fetch_with_duckdb_malformed_filters_raise_filter_error(
     two_dataset_db, filters
 ):
-    _expect_filter_error(lambda: _fetch(_inputdata(["alpha"], filters)))
+    _expect_filter_error(lambda: _fetch(_inputdata([1], filters)))

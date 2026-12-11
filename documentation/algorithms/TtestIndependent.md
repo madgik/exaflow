@@ -44,5 +44,5 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 
 ## Variable types and coding
 
-`y` is numerical. `x` is a categorical variable and `groupA`/`groupB` are level codes given as strings (for example `"1"`, `"2"`). There is no covariate coding.
+`y` is numerical. `x` is a categorical variable; `groupA` and `groupB` take integer level codes (for example `1`, `2`) for stored categorical CDEs, or category strings for derived text categorical columns. There is no covariate coding.
 See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

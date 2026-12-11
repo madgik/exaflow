@@ -179,7 +179,7 @@ def test_large_kw_args_and_result_round_trip_through_run_udf(monkeypatch):
                 "context_id": "size-test-context",
                 "inputdata": {
                     "data_model": "dementia",
-                    "datasets": ["ppmi0"],
+                    "datasets": [0],
                     "variables": ["x"],
                 },
                 "metadata": {"x": {"type": "continuous"}},

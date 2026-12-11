@@ -1,4 +1,3 @@
-import re
 from enum import Enum
 
 VARCHAR_SIZE = 500
@@ -15,20 +14,32 @@ class CDEType(str, Enum):
 
 
 CATEGORICAL_CDE_TYPES = frozenset({CDEType.NOMINAL, CDEType.ORDINAL, CDEType.BINARY})
-# Every categorical CDE is stored as an integer (binary 0/1, nominal and ordinal
-# 1..K, the dataset CDE 1..N, visitid included); the enumeration label keeps the
-# readable name. Subject identifiers are discrete whole numbers, not categorical
-# codes. Categorical CDEs without enumerations are rejected when data is loaded.
-_INTEGER_CODE = re.compile(r"0|-?[1-9][0-9]*")
+# Algorithm input slots that accept any categorical variable list the three
+# categorical types in this order; slots that accept numerical variables list
+# both numerical types.
+CATEGORICAL_CDE_TYPE_ORDER = (CDEType.NOMINAL, CDEType.ORDINAL, CDEType.BINARY)
+NUMERICAL_CDE_TYPES = (CDEType.CONTINUOUS, CDEType.DISCRETE)
+# Every categorical CDE is stored as an integer: binary declares the codes 0 and
+# 1 in that order, nominal and ordinal declare contiguous codes 1..K in
+# ascending order, the dataset CDE uses 1..N and visitid is integer coded; the
+# enumeration label keeps the readable name. Subject identifiers are discrete
+# whole numbers, not categorical codes. Derived categorical columns whose codes
+# are text are not integer coded.
+_INT32_MIN = -(2**31)
+_INT32_MAX = 2**31 - 1
 
 
 def _enumeration_codes(enumerations):
     if isinstance(enumerations, dict):
-        return [str(code) for code in enumerations]
+        return list(enumerations.keys())
     return [
-        str(item["code"] if isinstance(item, dict) else item)
-        for item in enumerations or []
+        item["code"] if isinstance(item, dict) else item for item in enumerations or []
     ]
+
+
+def is_integer_code(code) -> bool:
+    """True for a genuine integer enumeration code, never a bool."""
+    return isinstance(code, int) and not isinstance(code, bool)
 
 
 def is_integer_coded(cde_type, enumerations) -> bool:
@@ -41,7 +52,52 @@ def is_integer_coded(cde_type, enumerations) -> bool:
     if cde_type not in CATEGORICAL_CDE_TYPES:
         return False
     codes = _enumeration_codes(enumerations)
-    return bool(codes) and all(_INTEGER_CODE.fullmatch(c) for c in codes)
+    return bool(codes) and all(is_integer_code(code) for code in codes)
+
+
+def validate_cde_enumeration_codes(cde_type, enumerations):
+    """Enforce the integer coding contract of categorical CDE enumerations.
+
+    Codes must be integers (never bool, never text), unique and within the
+    signed 32-bit INTEGER range. `binary` declares exactly [0, 1] in that
+    order; `ordinal` declares contiguous codes 1..K in ascending order with
+    K >= 2; `nominal` declares codes from 1 upwards. Raises ValueError with a
+    readable message.
+    """
+    cde_type = CDEType(cde_type)
+    codes = _enumeration_codes(enumerations)
+    if not codes:
+        raise ValueError(f"The {cde_type.value} CDE must declare enumerations.")
+    if not all(is_integer_code(code) for code in codes):
+        raise ValueError(
+            f"The {cde_type.value} CDE enumeration codes must be integers, got {codes}."
+        )
+    if len(set(codes)) != len(codes):
+        raise ValueError(
+            f"The {cde_type.value} CDE enumeration codes are not unique: {codes}."
+        )
+    if any(not _INT32_MIN <= code <= _INT32_MAX for code in codes):
+        raise ValueError(
+            f"The {cde_type.value} CDE enumeration codes must fit the signed "
+            f"32-bit INTEGER range: {codes}."
+        )
+    if cde_type == CDEType.BINARY:
+        if codes != [0, 1]:
+            raise ValueError(
+                "The binary CDE must declare the codes 0 and 1 in that order, "
+                f"got {codes}."
+            )
+    elif cde_type == CDEType.ORDINAL:
+        if len(codes) < 2 or codes != list(range(1, len(codes) + 1)):
+            raise ValueError(
+                "The ordinal CDE must declare contiguous codes 1..K in ascending "
+                f"order with K >= 2, got {codes}."
+            )
+    elif any(code < 1 for code in codes):
+        raise ValueError(
+            f"The {cde_type.value} CDE enumeration codes must start from 1, "
+            f"got {codes}."
+        )
 
 
 class DType(Enum):

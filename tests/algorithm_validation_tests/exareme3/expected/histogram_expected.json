@@ -41,10 +41,10 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3",
-                            "4"
+                            1,
+                            2,
+                            3,
+                            4
                         ],
                         "counts": [
                             191,
@@ -895,7 +895,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "1",
+                        "grouping_enum": 1,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -961,7 +961,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "2",
+                        "grouping_enum": 2,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1027,7 +1027,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "3",
+                        "grouping_enum": 3,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1093,7 +1093,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "4",
+                        "grouping_enum": 4,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1159,7 +1159,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "5",
+                        "grouping_enum": 5,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1225,7 +1225,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "6",
+                        "grouping_enum": 6,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1291,7 +1291,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "7",
+                        "grouping_enum": 7,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1357,7 +1357,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "8",
+                        "grouping_enum": 8,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1423,7 +1423,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "9",
+                        "grouping_enum": 9,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1489,7 +1489,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "10",
+                        "grouping_enum": 10,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1555,7 +1555,7 @@
                     {
                         "var": "csfglobal",
                         "grouping_var": "neurodegenerativescategories",
-                        "grouping_enum": "11",
+                        "grouping_enum": 11,
                         "bins": [
                             0.69474,
                             0.8199778571428571,
@@ -1893,10 +1893,10 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3",
-                            "4"
+                            1,
+                            2,
+                            3,
+                            4
                         ],
                         "counts": [
                             229,
@@ -1941,11 +1941,11 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5"
+                            1,
+                            2,
+                            3,
+                            4,
+                            5
                         ],
                         "counts": [
                             25,
@@ -3290,9 +3290,9 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3"
+                            1,
+                            2,
+                            3
                         ],
                         "counts": [
                             84,
@@ -4476,8 +4476,8 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "0",
-                            "1"
+                            0,
+                            1
                         ],
                         "counts": [
                             654,
@@ -4526,9 +4526,9 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3"
+                            1,
+                            2,
+                            3
                         ],
                         "counts": [
                             76,
@@ -4771,12 +4771,12 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
-                            "6"
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
+                            6
                         ],
                         "counts": [
                             152,
@@ -5113,8 +5113,8 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "0",
-                            "1"
+                            0,
+                            1
                         ],
                         "counts": [
                             499,
@@ -5742,17 +5742,17 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
-                            "6",
-                            "7",
-                            "8",
-                            "9",
-                            "10",
-                            "11"
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
+                            6,
+                            7,
+                            8,
+                            9,
+                            10,
+                            11
                         ],
                         "counts": [
                             146,
@@ -5870,9 +5870,9 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3"
+                            1,
+                            2,
+                            3
                         ],
                         "counts": [
                             85,
@@ -6229,9 +6229,9 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3"
+                            1,
+                            2,
+                            3
                         ],
                         "counts": [
                             52,
@@ -6284,10 +6284,10 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3",
-                            "4"
+                            1,
+                            2,
+                            3,
+                            4
                         ],
                         "counts": [
                             249,
@@ -6336,9 +6336,9 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3"
+                            1,
+                            2,
+                            3
                         ],
                         "counts": [
                             114,
@@ -6609,8 +6609,8 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "0",
-                            "1"
+                            0,
+                            1
                         ],
                         "counts": [
                             655,
@@ -6813,9 +6813,9 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3"
+                            1,
+                            2,
+                            3
                         ],
                         "counts": [
                             381,
@@ -6884,11 +6884,11 @@
                         "grouping_var": null,
                         "grouping_enum": null,
                         "bins": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5"
+                            1,
+                            2,
+                            3,
+                            4,
+                            5
                         ],
                         "counts": [
                             409,

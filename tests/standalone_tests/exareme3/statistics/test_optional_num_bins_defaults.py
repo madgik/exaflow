@@ -12,7 +12,7 @@ from exaflow.algorithms.utils.inputdata_utils import Inputdata
 def _inputdata():
     return Inputdata(
         data_model="dementia:0.1",
-        datasets=["dataset_a"],
+        datasets=[1],
         variables=["age", "group"],
     )
 

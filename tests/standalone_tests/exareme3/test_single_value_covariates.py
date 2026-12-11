@@ -32,7 +32,7 @@ from tests.standalone_tests.lazy_aggregation.test_lazy_aggregation_algorithms im
 
 pytestmark = pytest.mark.slow
 
-AGE_ORDER = ["1", "2", "3", "4", "5"]
+AGE_ORDER = [1, 2, 3, 4, 5]
 
 
 def _equal(variable, value):
@@ -66,7 +66,7 @@ def _cox_case(**parameters):
     return _case(
         ["alzheimerstatus", "gender", "agegroup", "lefthippocampus"],
         ["timesincebaseline"],
-        {"event_var": "alzheimerstatus", "positive_class": "0", **parameters},
+        {"event_var": "alzheimerstatus", "positive_class": 0, **parameters},
         datasets=LONGITUDINAL_DATASETS,
         data_model="longitudinal_dementia:0.1",
         preprocessing=[
@@ -105,13 +105,13 @@ CASES = [
     ),
     pytest.param(
         "logistic_regression",
-        _case(["leftamygdala", "alzheimerstatus"], ["gender"], {"positive_class": "1"}),
+        _case(["leftamygdala", "alzheimerstatus"], ["gender"], {"positive_class": 1}),
         ("alzheimerstatus", 0),
         id="logistic-binary",
     ),
     pytest.param(
         "logistic_regression",
-        _case(["leftamygdala", "agegroup"], ["gender"], {"positive_class": "1"}),
+        _case(["leftamygdala", "agegroup"], ["gender"], {"positive_class": 1}),
         CONSTANT_ORDINAL,
         id="logistic-ordinal",
     ),
@@ -120,7 +120,7 @@ CASES = [
         _case(
             ["leftamygdala", "agegroup"],
             ["gender"],
-            {"positive_class": "1", "n_splits": 3},
+            {"positive_class": 1, "n_splits": 3},
         ),
         CONSTANT_ORDINAL,
         id="logistic_cv-ordinal",
@@ -140,7 +140,7 @@ CASES = [
         _case(
             ["lefthippocampus", "agegroup", "dataset"],
             ["gender"],
-            {"positive_class": "1", "grouping_var": ["dataset"]},
+            {"positive_class": 1, "grouping_var": ["dataset"]},
         ),
         CONSTANT_ORDINAL,
         id="glmm_binary-ordinal",

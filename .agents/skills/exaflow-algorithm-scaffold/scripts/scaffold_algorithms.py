@@ -432,16 +432,15 @@ def profile_for_family(family: str | None) -> FamilyProfile:
 
 
 def _input_spec_literal(spec: InputSpec, *, key: str) -> str:
-    # Slots match CDE types one-to-one. A scaffolded "NOMINAL" slot means any
+    # Slots list CDE types directly. A scaffolded "NOMINAL" slot means any
     # categorical variable; edit the generated spec to BINARY or ORDINAL alone
     # when the algorithm genuinely requires exactly that type.
+    type_literals = {
+        "NUMERICAL": "*specs.NUMERICAL_CDE_TYPES",
+        "NOMINAL": "*specs.CATEGORICAL_CDE_TYPE_ORDER",
+    }
     types_literal = ", ".join(
-        (
-            "*specs.CATEGORICAL_STATTYPES"
-            if value == "NOMINAL"
-            else f"specs.InputDataStatType.{value}"
-        )
-        for value in spec.types
+        type_literals.get(value, f"specs.CDEType.{value}") for value in spec.types
     )
     lines = [
         f"            {key}=specs.InputDataSpecification(",

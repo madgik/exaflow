@@ -1,4 +1,5 @@
 import argparse
+import json
 import logging
 import signal
 from concurrent import futures
@@ -68,13 +69,16 @@ def _common_data_element_to_proto(
     element: CommonDataElement,
 ) -> worker_pb2.CommonDataElement:
     enumerations = element.enumerations if element.enumerations is not None else {}
-    enumerations_order = list(enumerations.keys())
     proto_element = worker_pb2.CommonDataElement(
         code=element.code,
         label=element.label,
         type=element.type,
-        enumerations=enumerations,
-        enumerations_order=enumerations_order,
+        # Dict iteration preserves the declared level order; the repeated
+        # proto field carries it to the controller.
+        enumerations=[
+            worker_pb2.Enumeration(code=code, label=label)
+            for code, label in enumerations.items()
+        ],
     )
 
     if element.min is not None:
@@ -108,10 +112,6 @@ def _data_model_attributes_to_proto(
     return worker_pb2.DataModelAttributes(
         tags=list(attributes.tags or []), properties=_dict_to_struct(props)
     )
-
-
-def _struct_to_dict(struct_message: struct_pb2.Struct) -> dict:
-    return json_format.MessageToDict(struct_message, preserving_proto_field_name=True)
 
 
 class WorkerService(worker_pb2_grpc.WorkerServiceServicer):
@@ -195,9 +195,9 @@ class WorkerService(worker_pb2_grpc.WorkerServiceServicer):
 
     def RunUdf(self, request, context):
         try:
-            kw_args = _struct_to_dict(request.kw_args)
+            kw_args = json.loads(request.kw_args)
             system_args = RunUdfSystemArgs.model_validate(
-                _struct_to_dict(request.system_args)
+                json.loads(request.system_args)
             )
             result = udf_service.run_udf(
                 request_id=request.request_id,

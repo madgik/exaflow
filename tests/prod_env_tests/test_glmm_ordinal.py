@@ -28,11 +28,11 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["dataset"],
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
                         ],
                     },
                 },
@@ -58,11 +58,11 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["dataset"],
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
                         ],
                     },
                 },
@@ -93,11 +93,11 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["dataset"],
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
                         ],
                     },
                 },
@@ -139,11 +139,11 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["dataset"],
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
                         ],
                     },
                 },
@@ -174,11 +174,11 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["dataset"],
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
                         ],
                     },
                 },
@@ -209,11 +209,11 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["gender"],
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
                         ],
                     },
                 },
@@ -244,11 +244,11 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["alzheimerbroadcategory"],
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
                         ],
                     },
                 },
@@ -274,10 +274,10 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["dataset"],
                         "category_order": [
-                            "2",
-                            "3",
-                            "4",
-                            "5",
+                            2,
+                            3,
+                            4,
+                            5,
                         ],
                     },
                 },
@@ -304,11 +304,11 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["dataset"],
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "3",
-                            "5",
+                            1,
+                            2,
+                            3,
+                            3,
+                            5,
                         ],
                     },
                 },
@@ -335,11 +335,11 @@ GLMM_ORDINAL_CASES = [
                     "parameters": {
                         "grouping_var": ["dataset"],
                         "category_order": [
-                            "1",
-                            "2",
-                            "3",
-                            "4",
-                            "5",
+                            1,
+                            2,
+                            3,
+                            4,
+                            5,
                         ],
                     },
                 },
@@ -368,9 +368,10 @@ def test_glmm_ordinal_wrapper(case):
             result["grouping_var"]
             == case["request"]["algorithm"]["parameters"]["grouping_var"]
         )
-        assert result["category_order"] == [
-            str(x) for x in case["request"]["algorithm"]["parameters"]["category_order"]
-        ]
+        assert (
+            result["category_order"]
+            == case["request"]["algorithm"]["parameters"]["category_order"]
+        )
         assert result["indep_vars"][0] == "Intercept"
         assert len(result["coefficients"]) == len(result["indep_vars"])
         assert len(result["cutpoints"]) == len(result["category_order"]) - 1

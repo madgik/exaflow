@@ -103,7 +103,7 @@ def test_a_minimum_row_flag_in_the_payload_is_ignored():
     parsed = RunUdfSystemArgs.model_validate(
         {
             "context_id": "ctx-min-rows",
-            "inputdata": {"data_model": "dm:1", "datasets": ["ds"], "variables": ["x"]},
+            "inputdata": {"data_model": "dm:1", "datasets": [1], "variables": ["x"]},
             "metadata": {},
             "add_dataset_variable": False,
             "check_min_rows": False,

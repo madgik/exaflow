@@ -1,5 +1,6 @@
 """StandardScaler registration, public contract and worker-side execution."""
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from types import SimpleNamespace
@@ -7,8 +8,6 @@ from types import SimpleNamespace
 import numpy as np
 import pandas as pd
 import pytest
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import ParseDict
 from sklearn.preprocessing import StandardScaler as ReferenceScaler
 
 from exaflow import exareme3_preprocessing_step_classes
@@ -69,7 +68,7 @@ def parameters(**overrides):
 
 
 def inputdata():
-    return Inputdata(data_model="test:0.1", datasets=["test"], variables=["crp"])
+    return Inputdata(data_model="test:0.1", datasets=[0], variables=["crp"])
 
 
 def validate_request(params, *, variables=None, source_metadata=None):
@@ -478,14 +477,16 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
 
     def run_worker(worker_id, part):
         try:
-            request = worker_pb2.RunUdfRequest()
-            ParseDict(
-                {"preprocessing": [{"name": "standard_scaler", "parameters": params}]},
-                request.system_args,
+            request = worker_pb2.RunUdfRequest(
+                system_args=json.dumps(
+                    {
+                        "preprocessing": [
+                            {"name": "standard_scaler", "parameters": params}
+                        ]
+                    }
+                ).encode("utf-8")
             )
-            transported = MessageToDict(
-                request.system_args, preserving_proto_field_name=True
-            )
+            transported = json.loads(request.system_args)
             return udf_service._apply_preprocessing_steps_to_data_and_metadata(
                 data=part.copy(),
                 metadata=deepcopy(source_metadata),

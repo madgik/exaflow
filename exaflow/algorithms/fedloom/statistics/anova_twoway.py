@@ -183,12 +183,16 @@ class AnovaTwoWay:
     def _build_treatment_dummies(
         series: pd.Series, variable_name: str, levels: List
     ) -> pd.DataFrame:
-        dummies = pd.get_dummies(series, prefix="", prefix_sep="")
-        columns = list(levels)[1:]
-        dummies = dummies.reindex(columns=columns, fill_value=0)
-        dummies = dummies.astype(float)
-        dummies.columns = [f"{variable_name}[T.{level}]" for level in columns]
-        return dummies
+        # Built from category codes instead of get_dummies so integer-coded
+        # levels keep working: get_dummies would name columns after the
+        # stringified categories and never match the native level values.
+        categories = list(levels)
+        codes = pd.Categorical(series, categories=categories).codes
+        dummies = {
+            f"{variable_name}[T.{level}]": (codes == idx).astype(float)
+            for idx, level in enumerate(categories[1:], start=1)
+        }
+        return pd.DataFrame(dummies, index=series.index)
 
     @staticmethod
     def _build_interactions(main_a: pd.DataFrame, main_b: pd.DataFrame) -> pd.DataFrame:

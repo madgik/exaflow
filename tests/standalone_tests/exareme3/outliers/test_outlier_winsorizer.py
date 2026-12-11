@@ -20,7 +20,7 @@ def _validate(winsorizer):
     winsorizer.validate_params(
         inputdata=Inputdata(
             data_model="dm:0.1",
-            datasets=["d1"],
+            datasets=[1],
             variables=["x1", "x2", "x_cat", "y1"],
         ),
         metadata={
@@ -255,3 +255,32 @@ def test_transform_data_and_metadata_updates_metadata_from_bounds(monkeypatch):
     assert transformed_metadata["x1"]["max"] == 17.5
     assert transformed_metadata["x1"]["type"] == "continuous"
     assert metadata["x1"]["min"] == -100.0
+
+
+def test_clip_data_promotes_nullable_int32_on_fractional_bounds(monkeypatch):
+    from exaflow.worker import config as worker_config
+
+    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 1)
+    data = pd.DataFrame(
+        {
+            "x1": pd.Series([1, 2, 3, 10, pd.NA], dtype="Int32"),
+        }
+    )
+    metadata = {
+        "x1": {
+            "type": "discrete",
+            "min": 1.0,
+            "max": 10.0,
+        }
+    }
+    winsorizer = _make_winsorizer({"strategies": {"x1": "iqr"}})
+
+    transformed, transformed_metadata = winsorizer.transform_data_and_metadata(
+        data=data,
+        metadata=metadata,
+    )
+
+    assert transformed["x1"].dtype == float
+    assert transformed["x1"].tolist() == [1.0, 2.0, 3.0, 9.25]
+    assert transformed_metadata["x1"]["type"] == "continuous"
+    assert transformed_metadata["x1"]["max"] == 9.25

@@ -26,7 +26,7 @@ class GLMMOrdinalResult(BaseModel):
     dependent_var: str
     grouping_var: List[str]
     indep_vars: List[str]
-    category_order: List[str]
+    category_order: List[int]
     n_obs: int
     n_groups: int
     coefficients: List[float]
@@ -100,7 +100,7 @@ class GLMMOrdinal(Algorithm):
                     "in the data model. This is not intended as a "
                     "general-purpose count-model interface."
                 ),
-                types=[specs.InputDataStatType.ORDINAL],
+                types=[specs.CDEType.ORDINAL],
                 required=True,
                 max_count=1,
             ),
@@ -110,8 +110,8 @@ class GLMMOrdinal(Algorithm):
                     "Covariates plus one or two random-intercept grouping variables."
                 ),
                 types=[
-                    specs.InputDataStatType.NUMERICAL,
-                    *specs.CATEGORICAL_STATTYPES,
+                    *specs.NUMERICAL_CDE_TYPES,
+                    *specs.CATEGORICAL_CDE_TYPE_ORDER,
                 ],
                 required=True,
                 min_count=2,
@@ -139,7 +139,7 @@ class GLMMOrdinal(Algorithm):
                         "outcome in the data model; when omitted the declared "
                         "order is used."
                     ),
-                    types=[specs.ParameterType.TEXT, specs.ParameterType.INT],
+                    types=[specs.ParameterType.INT],
                     required=False,
                     multiple=True,
                 ),
@@ -148,12 +148,12 @@ class GLMMOrdinal(Algorithm):
             components=[specs.ComponentType.AGGREGATION_SERVER],
         )
 
-    def _resolve_category_order(self, y_var: str) -> List[str]:
+    def _resolve_category_order(self, y_var: str) -> List[int]:
         declared = declared_levels(self.metadata, y_var)
         requested = self.get_parameter("category_order")
         if requested is None:
             return declared
-        if [str(level) for level in requested] != declared:
+        if list(requested) != declared:
             raise BadUserInput(
                 f"Parameter 'category_order' {list(requested)} does not match the "
                 f"order declared for ordinal variable '{y_var}': {declared}. The "

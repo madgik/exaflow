@@ -93,12 +93,29 @@ async def get_datasets_variables():
     }
 
 
+def _cdes_metadata_payload(metadata) -> dict:
+    """Serialise one CDE with enumerations as an ordered code/label array.
+
+    JSON object keys would re-stringify the integer codes on the public API,
+    so the enumeration is emitted as ``[{"code": ..., "label": ...}]``,
+    matching ``CDEsMetadata.json`` and preserving the declared order.
+    """
+    payload = metadata.model_dump()
+    enumerations = payload.get("enumerations")
+    if enumerations is not None:
+        payload["enumerations"] = [
+            {"code": code, "label": label} for code, label in enumerations.items()
+        ]
+    return payload
+
+
 @router.get("/cdes_metadata")
 async def get_cdes_metadata():
     cdes_per_data_model = get_worker_landscape_aggregator().get_cdes_per_data_model()
     return {
         data_model: {
-            column: metadata.model_dump() for column, metadata in cdes.values.items()
+            column: _cdes_metadata_payload(metadata)
+            for column, metadata in cdes.values.items()
         }
         for data_model, cdes in cdes_per_data_model.data_models_cdes.items()
     }

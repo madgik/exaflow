@@ -5,135 +5,135 @@
       "description": "Variable used to differentiate datasets",
       "enumerations": [
         {
-          "code": "1",
+          "code": 1,
           "label": "PPMI_0"
         },
         {
-          "code": "2",
+          "code": 2,
           "label": "PPMI_1"
         },
         {
-          "code": "3",
+          "code": 3,
           "label": "PPMI_2"
         },
         {
-          "code": "4",
+          "code": 4,
           "label": "PPMI_3"
         },
         {
-          "code": "5",
+          "code": 5,
           "label": "PPMI_4"
         },
         {
-          "code": "6",
+          "code": 6,
           "label": "PPMI_5"
         },
         {
-          "code": "7",
+          "code": 7,
           "label": "PPMI_6"
         },
         {
-          "code": "8",
+          "code": 8,
           "label": "PPMI_7"
         },
         {
-          "code": "9",
+          "code": 9,
           "label": "PPMI_8"
         },
         {
-          "code": "10",
+          "code": 10,
           "label": "PPMI_9"
         },
         {
-          "code": "11",
+          "code": 11,
           "label": "PPMI_TEST"
         },
         {
-          "code": "12",
+          "code": 12,
           "label": "EDSD_0"
         },
         {
-          "code": "13",
+          "code": 13,
           "label": "EDSD_1"
         },
         {
-          "code": "14",
+          "code": 14,
           "label": "EDSD_2"
         },
         {
-          "code": "15",
+          "code": 15,
           "label": "EDSD_3"
         },
         {
-          "code": "16",
+          "code": 16,
           "label": "EDSD_4"
         },
         {
-          "code": "17",
+          "code": 17,
           "label": "EDSD_5"
         },
         {
-          "code": "18",
+          "code": 18,
           "label": "EDSD_6"
         },
         {
-          "code": "19",
+          "code": 19,
           "label": "EDSD_7"
         },
         {
-          "code": "20",
+          "code": 20,
           "label": "EDSD_8"
         },
         {
-          "code": "21",
+          "code": 21,
           "label": "EDSD_9"
         },
         {
-          "code": "22",
+          "code": 22,
           "label": "EDSD_TEST"
         },
         {
-          "code": "23",
+          "code": 23,
           "label": "DESD-synthdata_0"
         },
         {
-          "code": "24",
+          "code": 24,
           "label": "DESD-synthdata_1"
         },
         {
-          "code": "25",
+          "code": 25,
           "label": "DESD-synthdata_2"
         },
         {
-          "code": "26",
+          "code": 26,
           "label": "DESD-synthdata_3"
         },
         {
-          "code": "27",
+          "code": 27,
           "label": "DESD-synthdata_4"
         },
         {
-          "code": "28",
+          "code": 28,
           "label": "DESD-synthdata_5"
         },
         {
-          "code": "29",
+          "code": 29,
           "label": "DESD-synthdata_6"
         },
         {
-          "code": "30",
+          "code": 30,
           "label": "DESD-synthdata_7"
         },
         {
-          "code": "31",
+          "code": 31,
           "label": "DESD-synthdata_8"
         },
         {
-          "code": "32",
+          "code": 32,
           "label": "DESD-synthdata_9"
         },
         {
-          "code": "33",
+          "code": 33,
           "label": "DESD-synthdata_TEST"
         }
       ],
@@ -1362,19 +1362,19 @@
           "description": "There will be two broad categories taken into account. Alzheimer s disease (AD) in which the diagnostic is 100% certain and <Other> comprising the rest of Alzheimer s related categories. The <Other> category refers to Alzheime s related diagnosis which origin can be traced to other pathology eg. vascular. In this category MCI diagnosis can also be found. In summary  all Alzheimer s related diagnosis that are not pure.",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Alzheimer’s disease"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Cognitively Normal"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Other"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Mild cognitive impairment"
             }
           ],
@@ -1388,11 +1388,11 @@
           "description": "Binary Alzheimer status derived from the Alzheimer broad category: Alzheimer s disease (AD) or any other category (NonAD).",
           "enumerations": [
             {
-              "code": "0",
+              "code": 0,
               "label": "Alzheimer’s disease"
             },
             {
-              "code": "1",
+              "code": 1,
               "label": "Not Alzheimer’s disease"
             }
           ],
@@ -1406,47 +1406,47 @@
           "description": "There will be two broad categories taken into account. Parkinson s disease without disability or light disability: Without fluctuation of the effect. Dementia in Parkinson s disease",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Parkinson’s disease"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Alzheimer’s disease"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Huntington’s disease\""
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "Amyotrophic lateral sclerosis"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "Batten disease"
             },
             {
-              "code": "6",
+              "code": 6,
               "label": "MCI"
             },
             {
-              "code": "7",
+              "code": 7,
               "label": "Lewy body dementia"
             },
             {
-              "code": "8",
+              "code": 8,
               "label": "Creutzfeldt Jakob disease"
             },
             {
-              "code": "9",
+              "code": 9,
               "label": "Frontotemporal dementia"
             },
             {
-              "code": "10",
+              "code": 10,
               "label": "Multiple sclerosis"
             },
             {
-              "code": "11",
+              "code": 11,
               "label": "Cognitively normal"
             }
           ],
@@ -1460,15 +1460,15 @@
           "description": "There will be two broad categories taken into account. Parkinson s disease without disability or light disability: Without fluctuation of the effect. Dementia in Parkinson s disease",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Dementia in Parkinson''s disease"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Healthy control"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Parkinson''s disease without disability or light disability: Without fluctuation of the effect"
             }
           ],
@@ -1487,15 +1487,15 @@
               "description": "Terms aggregating illnesses into classes. Note that the diagnosis in this categories are given only for the ADNI data set.",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "Alzheimer’s Disease"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "Mild Cognitive Impairment"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "Cognitively Normal"
                 }
               ],
@@ -1509,15 +1509,15 @@
               "description": "Terms aggregating illnesses into classes. Note that the diagnosis in this categories are given only for the EDSD data set.",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "Alzheimer’s Disease"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "Mild Cognitive Impairment"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "Cognitively Normal"
                 }
               ],
@@ -1531,27 +1531,27 @@
               "description": "Terms aggregating the Parkinson s diseases into classes. For this instance the diagnosis given at enrollment is taken as the clinical diagnosis. Note that the diagnosis in this categories are given only for the PPMI data set.",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "Parkinson disease"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "Healthy controls"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "Prodromal"
                 },
                 {
-                  "code": "4",
+                  "code": 4,
                   "label": "Genetic PD patients with a mutation (LRRK2, GBA or SNCA)"
                 },
                 {
-                  "code": "5",
+                  "code": 5,
                   "label": "Genetic Unaffected patients with a mutation (LRRK2, GBA or SNCA)"
                 },
                 {
-                  "code": "6",
+                  "code": 6,
                   "label": "Genetic registry PD subjects with a mutation (LRRK2, GBA or SNCA)"
                 }
               ],
@@ -1604,23 +1604,23 @@
               "description": "The Hoehn and Yahr scale (HY) is a widely used clinical rating scale  which defines broad categories of motor function in Parkinson\\u2019s disease (PD). It captures typical patterns of progressive motor impairment.",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "Unilateral involvement only usually with minimal or no functional disability"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "Bilateral or midline involvement without impairment of balance"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "Bilateral disease: mild to moderate disability with impaired postural reflexes; physically independent"
                 },
                 {
-                  "code": "4",
+                  "code": 4,
                   "label": "Severely disabling disease; still able to walk or stand unassisted"
                 },
                 {
-                  "code": "5",
+                  "code": 5,
                   "label": "Confinement to bed or wheelchair unless aided"
                 }
               ],
@@ -1653,23 +1653,23 @@
           "description": "Age Group",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "-50y"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "50-59y"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "60-69y"
             },
             {
-              "code": "4",
+              "code": 4,
               "label": "70-79y"
             },
             {
-              "code": "5",
+              "code": 5,
               "label": "+80y"
             }
           ],
@@ -1683,11 +1683,11 @@
           "description": "Gender of the patient - Sex assigned at birth",
           "enumerations": [
             {
-              "code": "0",
+              "code": 0,
               "label": "Male"
             },
             {
-              "code": "1",
+              "code": 1,
               "label": "Female"
             }
           ],
@@ -1701,15 +1701,15 @@
           "description": "Describes the tendency of the patient to use either the right or the left hand more naturally than the other.",
           "enumerations": [
             {
-              "code": "1",
+              "code": 1,
               "label": "Right"
             },
             {
-              "code": "2",
+              "code": 2,
               "label": "Left"
             },
             {
-              "code": "3",
+              "code": 3,
               "label": "Ambidextrous"
             }
           ],
@@ -1752,15 +1752,15 @@
               "description": "Apolipoprotein E (APOE) e4 allele: is the strongest risk factor for Late Onset Alzheimer Disease (LOAD). At least one copy of APOE-e4 ",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1774,15 +1774,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1796,15 +1796,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1818,15 +1818,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1840,15 +1840,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1862,15 +1862,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1884,15 +1884,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1906,15 +1906,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1928,15 +1928,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1950,15 +1950,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1972,15 +1972,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -1994,15 +1994,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -2016,15 +2016,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],
@@ -2038,15 +2038,15 @@
               "description": "",
               "enumerations": [
                 {
-                  "code": "1",
+                  "code": 1,
                   "label": "0"
                 },
                 {
-                  "code": "2",
+                  "code": 2,
                   "label": "1"
                 },
                 {
-                  "code": "3",
+                  "code": 3,
                   "label": "2"
                 }
               ],

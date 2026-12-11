@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from scipy.stats import chi2_contingency
 
@@ -67,6 +68,12 @@ class ChiSquared:
             dropna=dropna,
         )
         chi2, p, dof, expected = chi2_contingency(cross_tab_table)
-        x_labels = [str(x) for x in cross_tab_table.index.tolist()]
-        y_labels = [str(y) for y in cross_tab_table.columns.tolist()]
+        x_labels = [
+            x.item() if isinstance(x, np.generic) else x
+            for x in cross_tab_table.index.tolist()
+        ]
+        y_labels = [
+            y.item() if isinstance(y, np.generic) else y
+            for y in cross_tab_table.columns.tolist()
+        ]
         return ChiSquaredTestResult(chi2, p, dof, expected, x_labels, y_labels)

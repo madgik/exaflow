@@ -10,7 +10,9 @@ from pydantic import ConfigDict
 from pydantic import Field
 from pydantic import model_validator
 
+from exaflow.datatypes import CATEGORICAL_CDE_TYPE_ORDER
 from exaflow.datatypes import CATEGORICAL_CDE_TYPES
+from exaflow.datatypes import NUMERICAL_CDE_TYPES
 from exaflow.datatypes import CDEType
 
 
@@ -30,40 +32,6 @@ class InputDataType(Enum):
     INT = "int"
     TEXT = "text"
     JSONOBJECT = "jsonObject"
-
-
-@unique
-class InputDataStatType(Enum):
-    """Statistical type an input slot accepts.
-
-    Slots match CDEs one-to-one: a ``continuous``/``discrete`` CDE only satisfies
-    ``NUMERICAL``, a ``nominal`` CDE only ``NOMINAL``, an ``ordinal`` CDE only
-    ``ORDINAL`` and a ``binary`` CDE only ``BINARY``. A slot that accepts several
-    categorical kinds has to list each of them.
-    """
-
-    NUMERICAL = "numerical"
-    NOMINAL = "nominal"
-    ORDINAL = "ordinal"
-    BINARY = "binary"
-
-
-# For slots that take any categorical variable, e.g. covariates that are dummy
-# coded or grouping variables. Slots that require binary or ordinal semantics
-# must NOT use this and list BINARY or ORDINAL alone.
-CATEGORICAL_STATTYPES = (
-    InputDataStatType.NOMINAL,
-    InputDataStatType.ORDINAL,
-    InputDataStatType.BINARY,
-)
-
-STATTYPE_PER_CDE_TYPE = {
-    CDEType.CONTINUOUS: InputDataStatType.NUMERICAL,
-    CDEType.DISCRETE: InputDataStatType.NUMERICAL,
-    CDEType.NOMINAL: InputDataStatType.NOMINAL,
-    CDEType.ORDINAL: InputDataStatType.ORDINAL,
-    CDEType.BINARY: InputDataStatType.BINARY,
-}
 
 
 @unique
@@ -156,7 +124,7 @@ class ImmutableBaseModel(BaseModel):
 class InputDataSpecification(ImmutableBaseModel):
     label: str
     desc: str
-    types: List[InputDataStatType]
+    types: List[CDEType]
     required: bool
     min_count: Optional[int] = None
     max_count: Optional[int] = None
@@ -201,8 +169,8 @@ class ParameterSpecification(ImmutableBaseModel):
     min: Optional[float] = None
     max: Optional[float] = None
     # Only for parameters that select an input variable (INPUT_VAR_NAMES enums):
-    # the selected variable must match one of these types exactly.
-    variable_types: Optional[List[InputDataStatType]] = None
+    # the selected variable must match one of these CDE types exactly.
+    variable_types: Optional[List[CDEType]] = None
 
     @model_validator(mode="after")
     def validate_variable_types(self):

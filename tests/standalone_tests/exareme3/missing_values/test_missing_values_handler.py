@@ -20,7 +20,7 @@ def _validate(handler):
     handler.validate_params(
         inputdata=Inputdata(
             data_model="dm:0.1",
-            datasets=["d1"],
+            datasets=[1],
             variables=["x1", "x2", "x3", "x_cat", "y1"],
         ),
         metadata={
@@ -29,7 +29,7 @@ def _validate(handler):
             "x3": {"type": "continuous"},
             "x_cat": {
                 "type": "nominal",
-                "enumerations": {"A": "Category A", "B": "Category B"},
+                "enumerations": {1: "Category A", 2: "Category B"},
             },
             "y1": {"type": "continuous"},
         },
@@ -138,7 +138,7 @@ def test_validate_params_rejects_fill_values_outside_categorical_enums():
     handler = _make_handler(
         params={
             "strategies": {"x_cat": MissingValueStrategy.CONSTANT.value},
-            "fill_values": {"x_cat": "unknown"},
+            "fill_values": {"x_cat": 99},
         }
     )
 
@@ -161,7 +161,7 @@ def test_validate_params_accepts_fill_value_within_categorical_enums():
     handler = _make_handler(
         params={
             "strategies": {"x_cat": MissingValueStrategy.CONSTANT.value},
-            "fill_values": {"x_cat": "A"},
+            "fill_values": {"x_cat": 1},
         }
     )
 
@@ -169,8 +169,8 @@ def test_validate_params_accepts_fill_value_within_categorical_enums():
 
 
 def test_categorical_fill_value_accepts_integer_code():
-    metadata = {"x_cat": {"type": "nominal", "enumerations": {"0": "No", "1": "Yes"}}}
-    inputdata = Inputdata(data_model="dm:0.1", datasets=["d1"], variables=["x_cat"])
+    metadata = {"x_cat": {"type": "binary", "enumerations": {0: "No", 1: "Yes"}}}
+    inputdata = Inputdata(data_model="dm:0.1", datasets=[1], variables=["x_cat"])
 
     def handler_for(fill_value):
         return _make_handler(
@@ -180,21 +180,51 @@ def test_categorical_fill_value_accepts_integer_code():
             }
         )
 
-    for fill_value in (1, "1"):
-        handler_for(fill_value).validate_params(inputdata=inputdata, metadata=metadata)
-        filled = handler_for(fill_value).transform_data(
-            data=pd.DataFrame({"x_cat": ["0", None]})
-        )
-        assert filled["x_cat"].tolist() == ["0", "1"]
+    fill_value = 1
+    handler_for(fill_value).validate_params(inputdata=inputdata, metadata=metadata)
+    filled = handler_for(fill_value).transform_data(
+        data=pd.DataFrame({"x_cat": pd.array([0, None], dtype="Int64")})
+    )
+    assert filled["x_cat"].tolist() == [0, 1]
+    assert pd.api.types.is_integer_dtype(filled["x_cat"])
 
     for fill_value, error in (
-        (True, "text categorical enum code"),
+        (True, "integer or text categorical enum code"),
+        ("1", "categorical enum codes"),
         (7, "categorical enum codes"),
     ):
         with pytest.raises(BadUserInput, match=error):
             handler_for(fill_value).validate_params(
                 inputdata=inputdata, metadata=metadata
             )
+
+
+def test_categorical_fill_value_accepts_text_code_for_derived_variable():
+    metadata = {
+        "x_cat": {
+            "type": "nominal",
+            "enumerations": {"A": "Category A", "B": "Category B"},
+        }
+    }
+    inputdata = Inputdata(data_model="dm:0.1", datasets=[1], variables=["x_cat"])
+
+    handler = _make_handler(
+        params={
+            "strategies": {"x_cat": MissingValueStrategy.CONSTANT.value},
+            "fill_values": {"x_cat": "A"},
+        }
+    )
+    handler.validate_params(inputdata=inputdata, metadata=metadata)
+    filled = handler.transform_data(data=pd.DataFrame({"x_cat": ["B", None]}))
+    assert filled["x_cat"].tolist() == ["B", "A"]
+
+    with pytest.raises(BadUserInput, match="categorical enum codes"):
+        _make_handler(
+            params={
+                "strategies": {"x_cat": MissingValueStrategy.CONSTANT.value},
+                "fill_values": {"x_cat": 1},
+            }
+        ).validate_params(inputdata=inputdata, metadata=metadata)
 
 
 def test_transform_variables_returns_identity():
@@ -395,4 +425,34 @@ def test_transform_data_raises_insufficient_data_for_all_missing_column(strategy
     handler = _make_handler(params={"strategies": {"x1": strategy}})
 
     with pytest.raises(InsufficientDataError, match="has only missing values"):
+        handler.transform_data(data=data)
+
+
+def test_constant_imputation_with_omitted_fill_preserves_int32_and_discrete_metadata():
+    data = pd.DataFrame({"x1": pd.Series([1, pd.NA, 3], dtype="Int32")})
+    metadata = {"x1": {"type": "discrete"}}
+    handler = _make_handler(
+        params={"strategies": {"x1": MissingValueStrategy.CONSTANT.value}}
+    )
+
+    transformed, transformed_metadata = handler.transform_data_and_metadata(
+        data=data,
+        metadata=metadata,
+    )
+
+    assert transformed["x1"].dtype == pd.Int32Dtype()
+    assert transformed["x1"].tolist() == [1, 0, 3]
+    assert transformed_metadata["x1"]["type"] == "discrete"
+
+
+def test_constant_imputation_int32_overflow_raises_bad_user_input():
+    data = pd.DataFrame({"x1": pd.Series([1, pd.NA, 3], dtype="Int32")})
+    handler = _make_handler(
+        params={
+            "strategies": {"x1": MissingValueStrategy.CONSTANT.value},
+            "fill_values": {"x1": 2**31},
+        }
+    )
+
+    with pytest.raises(BadUserInput, match="Could not apply missing values strategy"):
         handler.transform_data(data=data)

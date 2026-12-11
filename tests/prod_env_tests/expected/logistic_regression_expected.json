@@ -54,7 +54,7 @@
                         "gender"
                     ],
                     "parameters": {
-                        "positive_class": "0"
+                        "positive_class": 0
                     }
                 }
             },
@@ -190,7 +190,7 @@
                         "alzheimerstatus"
                     ],
                     "parameters": {
-                        "positive_class": "0"
+                        "positive_class": 0
                     }
                 }
             },

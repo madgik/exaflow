@@ -23,17 +23,17 @@ METADATA = {
             "code": "dataset",
             "type": "nominal",
             "enumerations": [
-                {"code": "1", "label": "full"},
-                {"code": "2", "label": "partial_a"},
-                {"code": "3", "label": "partial_b"},
+                {"code": 1, "label": "full"},
+                {"code": 2, "label": "partial_a"},
+                {"code": 3, "label": "partial_b"},
             ],
         },
         {
             "code": "gender",
             "type": "binary",
             "enumerations": [
-                {"code": "0", "label": "M"},
-                {"code": "1", "label": "F"},
+                {"code": 0, "label": "M"},
+                {"code": 1, "label": "F"},
             ],
         },
     ],
@@ -109,7 +109,7 @@ def test_build_dataset_properties_keeps_header_order_and_drops_non_cdes():
 def test_loader_fills_dataset_properties_from_csv_header(loaded_data_folder):
     stored = _stored_properties(loaded_data_folder)
 
-    assert stored["1"] == {
+    assert stored[1] == {
         "tags": [],
         "properties": {"variables": ["dataset", "gender", "age", "score"]},
     }
@@ -119,16 +119,16 @@ def test_loader_lists_only_present_cdes_for_partial_dataset(loaded_data_folder):
     stored = _stored_properties(loaded_data_folder)
 
     expected = {"tags": [], "properties": {"variables": ["score", "dataset", "gender"]}}
-    assert stored["2"] == expected
-    assert stored["3"] == expected
+    assert stored[2] == expected
+    assert stored[3] == expected
 
 
 def test_dataset_infos_expose_loaded_variables(loaded_data_folder):
     infos = {info.code: info for info in get_dataset_infos("testmodel:0.1")}
 
-    assert infos["1"].variables == ["dataset", "gender", "age", "score"]
-    assert infos["2"].variables == ["score", "dataset", "gender"]
-    assert infos["3"].variables == ["score", "dataset", "gender"]
+    assert infos[1].variables == ["dataset", "gender", "age", "score"]
+    assert infos[2].variables == ["score", "dataset", "gender"]
+    assert infos[3].variables == ["score", "dataset", "gender"]
 
 
 @pytest.mark.parametrize("invalid_code", ["2", "0.5"])
@@ -179,12 +179,12 @@ def test_loader_warns_with_dataset_and_path_when_header_unreadable(
     load_all_csvs_from_data_folder("test-request")
 
     warned_args = [call.args for call in warning.call_args_list]
-    for dataset_code in ("2", "3"):
+    for dataset_code in (2, 3):
         assert any(partial_csv in args and dataset_code in args for args in warned_args)
-    assert not any("1" in args for args in warned_args)
+    assert not any(1 in args for args in warned_args)
     stored = _stored_properties(duckdb_path)
-    assert stored["2"]["properties"]["variables"] == []
-    assert stored["1"]["properties"]["variables"] == [
+    assert stored[2]["properties"]["variables"] == []
+    assert stored[1]["properties"]["variables"] == [
         "dataset",
         "gender",
         "age",
@@ -209,7 +209,7 @@ def test_worker_rejects_colliding_model_names_without_reset(
     alternate_metadata = json.loads(json.dumps(METADATA))
     alternate_metadata["code"] = other_code
     alternate_metadata["variables"][0]["enumerations"].append(
-        {"code": "4", "label": "other"}
+        {"code": 4, "label": "other"}
     )
     (other_dir / "CDEsMetadata.json").write_text(json.dumps(alternate_metadata))
     _write_csv(other_dir / "other.csv", ["dataset", "age"], [["4", "27"]])
@@ -231,7 +231,7 @@ def test_worker_rejects_colliding_model_names_without_reset(
     alternate_metadata["code"] = "distinct"
     (other_dir / "CDEsMetadata.json").write_text(json.dumps(alternate_metadata))
     load_all_csvs_from_data_folder("test-request")
-    assert set(_stored_properties(db_path)) == {*original, "4"}
+    assert set(_stored_properties(db_path)) == {*original, 4}
 
 
 def test_loader_stores_dataset_as_integer_with_label(loaded_data_folder):
@@ -248,7 +248,7 @@ def test_loader_stores_dataset_as_integer_with_label(loaded_data_folder):
 
     assert dataset_type == "INTEGER"
     assert gender_type == "INTEGER"
-    assert datasets == [("1", "full"), ("2", "partial_a"), ("3", "partial_b")]
+    assert datasets == [(1, "full"), (2, "partial_a"), (3, "partial_b")]
 
 
 def test_loader_rejects_two_dataset_codes_with_the_same_label(data_folder):
@@ -259,3 +259,27 @@ def test_loader_rejects_two_dataset_codes_with_the_same_label(data_folder):
 
     with pytest.raises(ValueError, match="same dataset label"):
         load_all_csvs_from_data_folder("test-request")
+
+
+def test_loader_rejects_undeclared_dataset_code_and_preserves_existing_data(
+    data_folder,
+):
+    model_dir, db_path = data_folder
+    load_all_csvs_from_data_folder("initial-load")
+    _write_csv(
+        model_dir / "undeclared.csv",
+        ["dataset", "gender", "age", "score"],
+        [["99", "1", "45", "4.5"]],
+    )
+
+    with pytest.raises(ValueError, match=r"undeclared dataset codes: \[99\]"):
+        load_all_csvs_from_data_folder("invalid-undeclared")
+
+    with duckdb.connect(str(db_path), read_only=True) as conn:
+        codes = [
+            row[0]
+            for row in conn.execute(
+                "SELECT code FROM datasets ORDER BY code"
+            ).fetchall()
+        ]
+    assert codes == [1, 2, 3]

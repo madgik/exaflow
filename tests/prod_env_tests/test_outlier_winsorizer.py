@@ -172,7 +172,7 @@ OUTLIER_WINSORIZER_ALGORITHM_CASES = [
                 ],
                 "y": ["alzheimerstatus"],
                 "parameters": {
-                    "positive_class": "0",
+                    "positive_class": 0,
                 },
             },
         },
@@ -303,8 +303,8 @@ OUTLIER_WINSORIZER_ALGORITHM_CASES = [
                 "parameters": {
                     "alt_hypothesis": "two-sided",
                     "alpha": 0.05,
-                    "groupA": "0",
-                    "groupB": "1",
+                    "groupA": 0,
+                    "groupB": 1,
                 },
             },
         },

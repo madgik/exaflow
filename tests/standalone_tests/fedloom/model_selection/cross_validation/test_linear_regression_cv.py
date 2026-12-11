@@ -136,9 +136,7 @@ def test_response_renames_rmse_and_preserves_other_metric_summaries(
     algorithm = LinearRegressionCV(
         engine=Mock(run_udf=Mock(return_value=[metrics, metrics])),
         logger=Mock(),
-        inputdata=Inputdata(
-            data_model="test:1", datasets=["test"], variables=["x", "y"]
-        ),
+        inputdata=Inputdata(data_model="test:1", datasets=[1], variables=["x", "y"]),
         x=["x"],
         y=["y"],
         metadata={"x": {"type": "continuous"}},
@@ -178,3 +176,28 @@ def test_constant_categorical_predictor_keeps_intercept_only_error_metrics():
         assert metrics["r2"][fold] == pytest.approx(
             r2_score(data.y.iloc[test], predicted)
         )
+
+
+def test_reference_testcase_generator_preserves_integer_codes_and_design_matrix():
+    from tests.testcase_generators.design_matrix import coded_design_matrix
+    from tests.testcase_generators.testcase_generator import DB
+
+    db = DB()
+    datasets = db.get_datasets()
+    assert datasets
+
+    table = db.get_data_table()
+    assert pd.api.types.is_integer_dtype(table["dataset"].dtype)
+    assert pd.api.types.is_integer_dtype(table["gender"].dtype)
+    assert pd.api.types.is_integer_dtype(table["agegroup"].dtype)
+
+    first_code = db.get_dataset_codes()[datasets[0]]
+    subset = table[table["dataset"] == first_code][
+        ["gender", "agegroup", "lefthippocampus"]
+    ].dropna()
+    assert not subset.empty
+
+    dm = coded_design_matrix(subset, db._get_cdes())
+    assert list(dm.columns) == ["gender[1]", "agegroup", "lefthippocampus"]
+    assert set(dm["gender[1]"].unique()) == {0.0, 1.0}
+    assert sorted(dm["agegroup"].unique().tolist()) == [0.0, 1.0, 2.0, 3.0, 4.0]

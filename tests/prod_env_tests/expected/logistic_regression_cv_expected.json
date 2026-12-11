@@ -32,7 +32,7 @@
                         "alzheimerstatus"
                     ],
                     "parameters": {
-                        "positive_class": "0",
+                        "positive_class": 0,
                         "n_splits": 3
                     }
                 }

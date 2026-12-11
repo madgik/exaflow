@@ -225,9 +225,7 @@ The categorical and K-means creators each produce one column and accept
 a dynamic number of numerical score columns. The standard scaler derives its
 output count from `source_variables`, without a separate count parameter.
 
-Each column has a physical `type` and statistical `stattype`. Numerical columns
-serialize `enumerations: null`. Fixed definitions serialize
-`column_count_param: null`; unused enumeration-source references are also null.
+Each column declares a CDE `type` (`continuous`, `discrete`, `nominal`, `ordinal`, or `binary`). Numerical columns serialize `enumerations: null`. Fixed definitions serialize `column_count_param: null`; unused enumeration-source references are also null.
 Nominal columns require a source rule:
 `dict_keys` uses `source_parameter_name` and can include an
 `additional_value_parameter_name`; `prefixed_range` additionally requires
@@ -280,5 +278,5 @@ focused preprocessing and downstream algorithm tests.
 
 ## Variable types and coding
 
-Preprocessing steps work on the stored types: `visit1`/`visit2` of the longitudinal transformer are visit codes (strings such as `"1"`; the label, for example `BL`, is only a name). `subjectid` is a `discrete` whole number without enumerations and is not published as a category level; `visitid` and `dataset` stay integer-coded nominal variables.
+Preprocessing steps work on the stored types: `visit1`/`visit2` of the longitudinal transformer are integer visit codes (such as `1`, `2`; the label, for example `BL`, is only a display name). `subjectid` is a `discrete` whole number without enumerations and is not published as a category level; `visitid` and `dataset` stay integer-coded nominal variables. Derived categorical columns created by preprocessing (`categorical_column_creator`, `kmeans_cluster_creator`) use text category codes.
 See [Data Types, Storage and Variable Coding](../data-types-and-coding.md) for the storage types and the coding rules shared by all algorithms.

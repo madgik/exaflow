@@ -681,50 +681,65 @@ def test_run_udf_unregisters_once_before_closing_on_error(
     assert agg_client.cleanup_calls == ["unregister", "close"]
 
 
-def test_integer_codes_to_text_converts_only_integer_coded_columns():
-    data = pd.DataFrame(
+def test_udf_service_has_no_text_bridge_and_preserves_integer_dtypes():
+    import pyarrow as pa
+
+    from exaflow.algorithms.exareme3.feature_engineering.categorical_column_creator import (
+        CategoricalColumnCreator,
+    )
+
+    assert not hasattr(udf_service, "integer_codes_to_text")
+    assert not hasattr(udf_service, "INTEGER_CODED_COLUMNS")
+
+    table = pa.table(
         {
-            "category": pd.Series([1, 2, None], dtype="Int64"),
-            "age": pd.Series([25.0, 30.0, 35.0]),
-            "derived": pd.Series(["a", "b", None], dtype=object),
+            "flag": pa.array([0, 1, None, 1], type=pa.int32()),
+            "age": pa.array([50.0, 82.0, 60.0, 90.0], type=pa.float64()),
         }
     )
     metadata = {
-        "category": {
-            "type": "nominal",
-            "enumerations": {"1": "One", "2": "Two"},
+        "flag": {
+            "type": "binary",
+            "enumerations": {0: "No", 1: "Yes"},
         },
         "age": {"type": "continuous"},
-        "derived": {
-            "type": "nominal",
-            "enumerations": {"a": "A", "b": "B"},
-        },
     }
-
-    result = udf_service.integer_codes_to_text(data, metadata)
-
-    assert result["category"].tolist() == ["1", "2", None]
-    assert result["age"].tolist() == [25.0, 30.0, 35.0]
-    assert result["derived"].tolist() == ["a", "b", None]
-
-
-def test_integer_codes_to_text_keeps_discrete_subjectid_as_integer():
-    data = pd.DataFrame(
+    preprocessing = [
         {
-            "subjectid": pd.Series([1, 2, 3], dtype="Int64"),
-            "visitid": pd.Series([1, 2, 3], dtype="Int64"),
+            "name": CategoricalColumnCreator.get_specification().name,
+            "parameters": {
+                "new_column_names": ["risk_group"],
+                "strategy": "filter_rules",
+                "rules": {
+                    "high": {
+                        "condition": "AND",
+                        "rules": [
+                            {"id": "flag", "operator": "equal", "value": 1},
+                            {"id": "age", "operator": "greater_or_equal", "value": 80},
+                        ],
+                    }
+                },
+                "default_enumeration": "other",
+            },
         }
+    ]
+
+    data, transformed_metadata = (
+        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+            data=table,
+            metadata=metadata,
+            preprocessing=preprocessing,
+            check_min_rows=False,
+            agg_client=None,
+        )
     )
-    metadata = {
-        "subjectid": {"type": "discrete"},
-        "visitid": {
-            "type": "nominal",
-            "enumerations": {"1": "Baseline", "2": "Visit 2", "3": "Visit 3"},
-        },
+
+    assert pd.api.types.is_integer_dtype(data["flag"].dtype)
+    assert str(data["flag"].dtype) == "Int32"
+    assert pd.isna(data["flag"].iloc[2])
+    assert data["risk_group"].dtype == object
+    assert data["risk_group"].tolist() == ["other", "high", "other", "high"]
+    assert transformed_metadata["risk_group"]["enumerations"] == {
+        "high": "high",
+        "other": "other",
     }
-
-    result = udf_service.integer_codes_to_text(data, metadata)
-
-    assert result["subjectid"].tolist() == [1, 2, 3]
-    assert pd.api.types.is_integer_dtype(result["subjectid"])
-    assert result["visitid"].tolist() == ["1", "2", "3"]

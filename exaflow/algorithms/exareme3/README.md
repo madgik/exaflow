@@ -80,13 +80,17 @@ are resolved recursively; duplicate filenames are rejected.
 
   - `inputdata` is the Pydantic model in
     `exaflow/algorithms/utils/inputdata_utils.Inputdata`.
-  - `metadata` is `dict[var] -> {type: str, enumerations: {...}}`, where `type`
-    is a CDE type; `CATEGORICAL_CDE_TYPES` in `exaflow.datatypes` lists the
-    categorical ones. Categorical CDEs (nominal, ordinal, binary, `dataset`,
-    `subjectid`, `visitid`) are stored as integers (binary 0/1, others from 1)
-    and the worker hands them to the algorithm as text codes (`"1"`, `None` for
-    missing); the readable name is the enumeration label. Parameters that name
-    a level take the code as a string. See
+  - `metadata` is `dict[var] -> {type: str, enumerations: dict[int | str, str] | None}`,
+    where `type` is a `CDEType` string; `CATEGORICAL_CDE_TYPES` in
+    `exaflow.datatypes` lists the categorical ones. Categorical CDEs (`nominal`,
+    `ordinal`, `binary`, `dataset`, `visitid`) are stored as integers (`binary`:
+    `[0, 1]`, `ordinal`: contiguous `1..K`, `nominal`: positive integers) and
+    reach algorithms natively as nullable integer columns (`Int32`/`Int64`, with
+    `pd.NA`/`None` for missing) without text conversion; `subjectid` is a
+    `discrete` integer without enumerations; derived nominal columns created by
+    preprocessing keep text category codes (`str`). Parameters naming a level
+    take integer codes for stored CDEs (or strings for derived text columns).
+    See
     [Data Types, Storage and Variable Coding](../../../documentation/data-types-and-coding.md).
   - `parameters` is a plain dict validated against the specification.
 

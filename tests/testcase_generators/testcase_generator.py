@@ -43,16 +43,10 @@ class _DB:
 
         table = pd.concat(datasets)
 
-        # The CSVs hold integer category codes. Algorithms see them as text codes
-        # (the enumeration codes of the metadata), so the generators do too.
+        # The CSVs hold integer category codes; keep them as nullable Int64
+        # to match runtime worker DataFrames and CDEsMetadata integer codes.
         for code in self.get_nominal_variables_with_dataset(table):
-            column = table[code]
-            table[code] = (
-                column.astype("Int64")
-                .astype("string")
-                .astype(object)
-                .where(column.notna(), None)
-            )
+            table[code] = table[code].astype("Int64")
         return table
 
     def get_nominal_variables_with_dataset(self, table):

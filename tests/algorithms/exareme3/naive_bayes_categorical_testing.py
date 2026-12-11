@@ -32,14 +32,14 @@ class CategoricalNBTestingPredict(Algorithm):
             y=specs.InputDataSpecification(
                 label="Variable (dependent)",
                 desc="A unique nominal variable.",
-                types=[specs.InputDataStatType.NOMINAL],
+                types=[specs.CDEType.NOMINAL],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Covariates (independent)",
                 desc="One or more nominal variables.",
-                types=[specs.InputDataStatType.NOMINAL],
+                types=[specs.CDEType.NOMINAL],
                 required=True,
             ),
             parameters={},
