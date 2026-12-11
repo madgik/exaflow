@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 from typing import Any
 from typing import Dict
 from typing import List
@@ -10,23 +9,18 @@ import pandas as pd
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput
-
-FILTER_RULES_STRATEGY = "filter_rules"
 
 
 class CategoricalColumnCreator(PreprocessingStep):
     def __init__(
         self,
         *,
+        variables: List[str],
         params: Dict[str, object],
     ):
-        super().__init__(params=params)
-        self._code = next(
-            iter(resolve_output_metadata(self.get_specification(), self._params, {}))
-        )
-        self._strategy = str(self._params.get("strategy", ""))
+        super().__init__(variables=variables, params=params)
+        self._code = next(iter(self.output_metadata))
         rules = self._params.get("rules", {})
         self._rules: Dict[str, dict] = dict(rules) if isinstance(rules, dict) else {}
         default_enumeration = self._params.get("default_enumeration")
@@ -38,6 +32,7 @@ class CategoricalColumnCreator(PreprocessingStep):
     def get_specification(cls) -> specs.PreprocessingStepSpecification:
         return specs.PreprocessingStepSpecification(
             name="categorical_column_creator",
+            required_preprocessing=["missing_values_handler"],
             desc="Creates a new categorical column based on filter rules.",
             documentation=(
                 "Creates a nominal text variable by evaluating filter rules "
@@ -49,6 +44,21 @@ class CategoricalColumnCreator(PreprocessingStep):
             ),
             label="Categorical Column Creator",
             enabled=True,
+            variables=specs.PreprocessingVariableSpecification(
+                label="Rule variables",
+                desc="Variables used by the category rules.",
+                types=[
+                    specs.InputDataType.INT,
+                    specs.InputDataType.REAL,
+                    specs.InputDataType.TEXT,
+                ],
+                stattypes=[
+                    specs.InputDataStatType.NUMERICAL,
+                    specs.InputDataStatType.NOMINAL,
+                ],
+                required=True,
+                min_count=1,
+            ),
             parameters={
                 "new_column_names": specs.ParameterSpecification(
                     label="New column names",
@@ -56,18 +66,6 @@ class CategoricalColumnCreator(PreprocessingStep):
                     types=[specs.ParameterType.TEXT],
                     required=True,
                     multiple=True,
-                ),
-                "strategy": specs.ParameterSpecification(
-                    label="Creation strategy",
-                    desc="Strategy used to create the new categorical column.",
-                    types=[specs.ParameterType.TEXT],
-                    required=True,
-                    multiple=False,
-                    enums=specs.ParameterEnumSpecification(
-                        type=specs.ParameterEnumType.LIST,
-                        source=[FILTER_RULES_STRATEGY],
-                    ),
-                    default=FILTER_RULES_STRATEGY,
                 ),
                 "rules": specs.ParameterSpecification(
                     label="Enumeration filters",
@@ -102,48 +100,6 @@ class CategoricalColumnCreator(PreprocessingStep):
             type=specs.PreprocessingStepType.EXAREME3_PREPROCESSING_STEP,
             components=[],
         )
-
-    def validate_params(
-        self,
-        *,
-        inputdata: Inputdata,
-        metadata: Dict[str, dict],
-    ) -> None:
-        if self._code in metadata:
-            raise BadUserInput(
-                f"Preprocessing step 'categorical_column_creator' cannot create CDE '{self._code}' because it already exists."
-            )
-        if self._strategy != FILTER_RULES_STRATEGY:
-            raise BadUserInput(
-                f"'strategy' should be '{FILTER_RULES_STRATEGY}'. Value provided: '{self._strategy}'."
-            )
-        if not self._rules:
-            raise BadUserInput("'rules' parameter should not be blank.")
-        invalid_enumerations = [
-            key for key in self._rules.keys() if not isinstance(key, str) or not key
-        ]
-        if invalid_enumerations:
-            raise BadUserInput(
-                f"Rule enumeration values should be non-empty strings: {invalid_enumerations}."
-            )
-
-    def transform_variables(
-        self,
-        *,
-        variables: List[str],
-    ) -> List[str]:
-        return list(variables) + [self._code]
-
-    def transform_metadata(
-        self,
-        *,
-        metadata: Dict[str, dict],
-    ) -> Dict[str, dict]:
-        transformed_metadata = deepcopy(metadata)
-        transformed_metadata.update(
-            resolve_output_metadata(self.get_specification(), self._params, metadata)
-        )
-        return transformed_metadata
 
     def transform_data(
         self,

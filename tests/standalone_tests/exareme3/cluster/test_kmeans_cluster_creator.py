@@ -67,7 +67,6 @@ def _independent_params(**overrides):
         "new_column_names": ["cluster"],
         "k": 2,
         "enumeration_prefix": "cluster_",
-        "variables": ["x", "y"],
     }
     params.update(overrides)
     return params
@@ -87,7 +86,6 @@ def test_specification_exposes_replay_and_independent_inputs():
         "k",
         "enumeration_prefix",
         "reusable_preprocessing",
-        "variables",
         "init_method",
         "n_init",
         "tol",
@@ -95,12 +93,12 @@ def test_specification_exposes_replay_and_independent_inputs():
         "random_state",
     }
     assert spec.parameters["reusable_preprocessing"].required is False
-    assert spec.parameters["variables"].multiple is True
+    assert spec.variables.required
     assert spec.components
 
 
 def test_creator_assigns_rows_to_supplied_centers_without_aggregation():
-    creator = KMeansClusterCreator(params=_params())
+    creator = KMeansClusterCreator(variables=["x", "y"], params=_params())
     data = pd.DataFrame({"x": [0.1, 9.9, 4.0], "y": [0.0, 10.1, 4.0]})
 
     transformed = creator.transform_data(data=data)
@@ -110,7 +108,7 @@ def test_creator_assigns_rows_to_supplied_centers_without_aggregation():
 
 def test_creator_can_fit_kmeans_without_a_reusable_recipe(monkeypatch):
     monkeypatch.setattr(controller_config, "output_signing_key", SecretBytes(b""))
-    creator = KMeansClusterCreator(params=_independent_params())
+    creator = KMeansClusterCreator(variables=["x", "y"], params=_independent_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
         datasets=["dataset"],
@@ -171,14 +169,14 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe(monkeypatch):
     ],
 )
 def test_creator_rejects_replay_from_different_input(inputdata, message):
-    creator = KMeansClusterCreator(params=_params())
+    creator = KMeansClusterCreator(variables=["x", "y"], params=_params())
 
     with pytest.raises(BadUserInput, match=message):
         creator.validate_params(inputdata=inputdata, metadata={})
 
 
 def test_creator_accepts_replay_from_matching_input():
-    creator = KMeansClusterCreator(params=_params())
+    creator = KMeansClusterCreator(variables=["x", "y"], params=_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
         datasets=["dataset"],
@@ -191,13 +189,14 @@ def test_creator_accepts_replay_from_matching_input():
 
 def test_creator_rejects_invalid_replay_fingerprint():
     creator = KMeansClusterCreator(
+        variables=["x", "y"],
         params=_params(
             source_context={
                 "data_model": "dm:0.1",
                 "datasets": ["dataset"],
                 "input_fingerprint": "invalid",
             }
-        )
+        ),
     )
     inputdata = Inputdata(
         data_model="dm:0.1",
@@ -211,7 +210,7 @@ def test_creator_rejects_invalid_replay_fingerprint():
 
 
 def test_creator_rejects_replay_when_clustering_features_are_not_requested():
-    creator = KMeansClusterCreator(params=_params())
+    creator = KMeansClusterCreator(variables=["x"], params=_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
         datasets=["dataset"],
@@ -219,7 +218,7 @@ def test_creator_rejects_replay_when_clustering_features_are_not_requested():
         variables=["outcome"],
     )
 
-    with pytest.raises(BadUserInput, match="missing from the current input"):
+    with pytest.raises(BadUserInput, match="match the K-means replay features"):
         creator.validate_params(inputdata=inputdata, metadata={})
 
 
@@ -228,7 +227,7 @@ def test_creator_rejects_center_missing_a_clustering_feature():
     del params["reusable_preprocessing"]["centers"]["cluster_2"]["y"]
 
     with pytest.raises(BadUserInput, match="Center 'cluster_2'.*features:.*'y'"):
-        KMeansClusterCreator(params=params)
+        KMeansClusterCreator(variables=["x", "y"], params=params)
 
 
 @pytest.mark.parametrize("value", [np.nan, np.inf, -np.inf])
@@ -237,11 +236,11 @@ def test_creator_rejects_nonfinite_replay_centers(value):
     params["reusable_preprocessing"]["centers"]["cluster_1"]["x"] = value
 
     with pytest.raises(BadUserInput, match="finite"):
-        KMeansClusterCreator(params=params)
+        KMeansClusterCreator(variables=["x", "y"], params=params)
 
 
 def test_creator_metadata_contains_all_fitted_clusters():
-    creator = KMeansClusterCreator(params=_params())
+    creator = KMeansClusterCreator(variables=["x", "y"], params=_params())
 
     metadata = creator.transform_metadata(metadata={})
 
@@ -253,7 +252,7 @@ def test_creator_metadata_contains_all_fitted_clusters():
 
 
 def test_creator_rejects_non_finite_data():
-    creator = KMeansClusterCreator(params=_params())
+    creator = KMeansClusterCreator(variables=["x", "y"], params=_params())
 
     with pytest.raises(ValueError, match="finite numerical values"):
         creator.transform_data(data=pd.DataFrame({"x": [np.nan], "y": [0.0]}))
@@ -266,7 +265,7 @@ def test_creator_rejects_summary_that_disagrees_with_replay(key, value):
     params = _params()
     params[key] = value
     with pytest.raises(BadUserInput, match="count or prefix"):
-        KMeansClusterCreator(params=params)
+        KMeansClusterCreator(variables=["x", "y"], params=params)
 
 
 def test_creator_uses_numeric_order_for_custom_prefix_and_twelve_clusters():
@@ -281,7 +280,7 @@ def test_creator_uses_numeric_order_for_custom_prefix_and_twelve_clusters():
         cluster_choices=[{"cluster_id": name, "label": name} for name in ids],
     )
     params.update(k=12, enumeration_prefix=prefix)
-    creator = KMeansClusterCreator(params=params)
+    creator = KMeansClusterCreator(variables=["x", "y"], params=params)
     transformed, metadata = creator.transform_data_and_metadata(
         data=pd.DataFrame({"x": [1.0, 2.0, 10.0, 12.0], "y": [1.0, 2.0, 10.0, 12.0]}),
         metadata={},
@@ -300,4 +299,4 @@ def test_creator_uses_numeric_order_for_custom_prefix_and_twelve_clusters():
 )
 def test_creator_rejects_invalid_replay_schema(override):
     with pytest.raises(BadUserInput, match="replay payload"):
-        KMeansClusterCreator(params=_params(**override))
+        KMeansClusterCreator(variables=["x", "y"], params=_params(**override))

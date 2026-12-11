@@ -9,11 +9,15 @@ import pandas as pd
 import pytest
 from google.protobuf.json_format import MessageToDict
 from google.protobuf.json_format import ParseDict
+from pydantic import ValidationError
 from sklearn.preprocessing import StandardScaler as ReferenceScaler
 
 from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.exareme3.feature_engineering.standard_scaler import (
     StandardScalerStep,
+)
+from exaflow.algorithms.exareme3.missing_values.missing_values_handler import (
+    MissingValuesHandler,
 )
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.statistics.describe import Describe
@@ -41,6 +45,15 @@ from tests.standalone_tests.fedloom.utils.simulated_agg_client import (
 )
 from tests.standalone_tests.fedloom.utils.simulated_agg_client import SimulatedAggClient
 
+HANDLER_METADATA = {
+    "batch": {
+        "code": "batch",
+        "label": "Batch",
+        "sql_type": "int",
+        "is_categorical": False,
+    }
+}
+
 
 def metadata():
     return {
@@ -57,7 +70,6 @@ def metadata():
 
 def parameters(**overrides):
     return {
-        "source_variables": ["crp"],
         "new_column_names": ["crp__scaled"],
         **overrides,
     }
@@ -67,23 +79,57 @@ def inputdata():
     return Inputdata(data_model="test:0.1", datasets=["test"], variables=["crp"])
 
 
-def validate_request(params, *, variables=None, source_metadata=None):
+def scaler_step(params, variables=("crp",)):
+    return {
+        "name": "standard_scaler",
+        "variables": list(variables) if isinstance(variables, tuple) else variables,
+        "parameters": params,
+    }
+
+
+def scaler_steps(params, *, source_variables, step_variables=("crp",)):
+    return [
+        {
+            "name": "missing_values_handler",
+            "variables": source_variables,
+            "parameters": {
+                "strategies": {variable: "drop" for variable in source_variables}
+            },
+        },
+        scaler_step(params, step_variables),
+    ]
+
+
+def validate_request(
+    params, *, variables=None, step_variables=("crp",), source_metadata=None
+):
     variables = ["crp"] if variables is None else variables
     source_metadata = metadata() if source_metadata is None else source_metadata
+    available_metadata = {**source_metadata, **HANDLER_METADATA}
+    source_variables = [*variables, "batch"]
     request = AnalysisRequestDTO(
         inputdata={
             "data_model": "test:0.1",
             "datasets": ["test"],
-            "variables": variables,
+            "variables": source_variables,
         },
-        preprocessing=[{"name": "standard_scaler", "parameters": params}],
+        preprocessing=scaler_steps(
+            params, source_variables=source_variables, step_variables=step_variables
+        ),
         algorithm={"name": "describe", "x": [], "y": variables, "parameters": {}},
     )
-    return _validate_and_apply_preprocessing(
+    prepared = _validate_and_apply_preprocessing(
         request,
-        {"standard_scaler": StandardScalerStep.get_specification()},
-        {name: CommonDataElement(**value) for name, value in source_metadata.items()},
+        {
+            "missing_values_handler": MissingValuesHandler.get_specification(),
+            "standard_scaler": StandardScalerStep.get_specification(),
+        },
+        {
+            name: CommonDataElement(**value)
+            for name, value in available_metadata.items()
+        },
     )
+    return prepared.transformed_inputdata, prepared.transformed_cdes
 
 
 @pytest.fixture(autouse=True)
@@ -133,7 +179,7 @@ def run_scaler_request(monkeypatch, frame, client, *, check_min_rows=True):
         kw_args={},
         system_args=SimpleNamespace(
             context_id="standard-scaler-test",
-            preprocessing=[{"name": "standard_scaler", "parameters": parameters()}],
+            preprocessing=[scaler_step(parameters())],
             metadata=metadata(),
             inputdata=inputdata(),
             add_dataset_variable=False,
@@ -144,13 +190,13 @@ def run_scaler_request(monkeypatch, frame, client, *, check_min_rows=True):
 def test_registration_and_inline_specification():
     assert exareme3_preprocessing_step_classes["standard_scaler"] is StandardScalerStep
     spec = StandardScalerStep.get_specification()
-    assert set(spec.parameters) == {"source_variables", "new_column_names"}
-    assert spec.parameters["source_variables"].multiple
+    assert set(spec.parameters) == {"new_column_names"}
+    assert spec.variables.required
     assert spec.outputs.new_column_names_param == "new_column_names"
     assert len(spec.outputs.columns) == 1
     assert spec.outputs.columns[0].type.value == "real"
     assert spec.outputs.columns[0].stattype.value == "numerical"
-    assert spec.outputs.columns[0].column_count_param == "source_variables"
+    assert spec.outputs.columns[0].column_count_from_variables
     assert StandardScalerStep.aggregation_server_required()
 
 
@@ -158,7 +204,7 @@ def test_specification_dto_and_normal_request_validation():
     spec = StandardScalerStep.get_specification()
     serialized = _convert_transformer_specification_to_dto(spec).model_dump(mode="json")
     assert serialized["name"] == "standard_scaler"
-    assert set(serialized["parameters"]) == {"source_variables", "new_column_names"}
+    assert set(serialized["parameters"]) == {"new_column_names"}
     assert serialized["outputs"]["columns"][0]["type"] == "real"
     _validate_parameters(
         parameters=parameters(),
@@ -178,7 +224,7 @@ def test_global_fit_preserves_source_and_metadata(partition_at):
     coordinator = AggregationCoordinator(2)
 
     def run_worker(worker_id, part):
-        step = StandardScalerStep(params=parameters())
+        step = StandardScalerStep(variables=["crp"], params=parameters())
         step.validate_params(inputdata=inputdata(), metadata=original_metadata)
         try:
             return step.transform_data_and_metadata(
@@ -225,8 +271,7 @@ def test_scaler_does_not_add_a_nonmissing_floor_to_worker_row_policy(count):
     result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
         data=frame,
         metadata=metadata(),
-        preprocessing=[{"name": "standard_scaler", "parameters": parameters()}],
-        check_min_rows=True,
+        preprocessing=[scaler_step(parameters())],
         agg_client=client,
     )
     assert client.calls == 3
@@ -239,16 +284,25 @@ def test_scaler_does_not_add_a_nonmissing_floor_to_worker_row_policy(count):
     )
 
 
-def test_existing_worker_minimum_still_rejects_a_small_participant(monkeypatch):
+def test_scaler_rejects_a_small_participant_even_when_udf_opts_out(monkeypatch):
     frame = pd.DataFrame({"crp": np.arange(9.0)})
     original = frame.copy(deep=True)
     client = CountingClient()
     with pytest.raises(InsufficientDataError, match="minimum required is 10"):
-        run_scaler_request(monkeypatch, frame, client)
+        run_scaler_request(monkeypatch, frame, client, check_min_rows=False)
     assert client.calls == 0
     assert client.unregistered
     assert client.closed
     pd.testing.assert_frame_equal(frame, original)
+
+    eligible = CountingClient()
+    assert run_scaler_request(
+        monkeypatch,
+        pd.DataFrame({"crp": np.arange(10.0)}),
+        eligible,
+        check_min_rows=False,
+    ) == {"rows": 10}
+    assert eligible.calls == 3
 
 
 @pytest.mark.parametrize(
@@ -304,8 +358,7 @@ def test_scaler_uses_worker_policy_without_silently_excluding_small_datasets(
     result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
         data=frame,
         metadata=metadata(),
-        preprocessing=[{"name": "standard_scaler", "parameters": parameters()}],
-        check_min_rows=True,
+        preprocessing=[scaler_step(parameters())],
         agg_client=client,
     )
     assert client.calls == 3
@@ -324,7 +377,9 @@ def test_zero_contribution_group_is_allowed_without_dropping_rows():
         }
     )
     original = frame.copy(deep=True)
-    result, _ = StandardScalerStep(params=parameters()).transform_data_and_metadata(
+    result, _ = StandardScalerStep(
+        variables=["crp"], params=parameters()
+    ).transform_data_and_metadata(
         data=frame, metadata=metadata(), agg_client=DummyAggClient()
     )
     assert len(result) == len(original)
@@ -345,11 +400,20 @@ def test_output_contract_rejects_invalid_names(names):
 
 
 @pytest.mark.parametrize(
-    "source", [None, "crp", [], ["absent"], [""], [1], ["crp", "crp"]]
+    "source, error",
+    [
+        (None, ValidationError),
+        ("crp", ValidationError),
+        ([], ValidationError),
+        ([1], ValidationError),
+        (["absent"], BadUserInput),
+        ([""], BadUserInput),
+        (["crp", "crp"], BadUserInput),
+    ],
 )
-def test_invalid_source_rejected(source):
-    with pytest.raises(BadUserInput):
-        validate_request(parameters(source_variables=source))
+def test_invalid_source_rejected(source, error):
+    with pytest.raises(error):
+        validate_request(parameters(), step_variables=source)
 
 
 @pytest.mark.parametrize(
@@ -363,10 +427,8 @@ def test_invalid_source_rejected(source):
 def test_nonnumerical_source_rejected(updates):
     changed = deepcopy(metadata())
     changed["crp"].update(updates)
-    with pytest.raises(BadUserInput, match="numerical"):
-        StandardScalerStep(params=parameters()).validate_params(
-            inputdata=inputdata(), metadata=changed
-        )
+    with pytest.raises(BadUserInput, match="of preprocessing input"):
+        validate_request(parameters(), source_metadata=changed)
 
 
 def test_integer_constant_source_creates_real_output_without_changing_source():
@@ -375,7 +437,7 @@ def test_integer_constant_source_creates_real_output_without_changing_source():
     original_metadata = deepcopy(source_metadata)
     frame = pd.DataFrame({"crp": [5] * 10})
     source = frame["crp"].copy()
-    step = StandardScalerStep(params=parameters())
+    step = StandardScalerStep(variables=["crp"], params=parameters())
     step.validate_params(inputdata=inputdata(), metadata=source_metadata)
     result, result_metadata = step.transform_data_and_metadata(
         data=frame, metadata=source_metadata, agg_client=DummyAggClient()
@@ -408,50 +470,68 @@ def test_controller_rejects_unsupported_parameters(extra):
 
 
 def test_variables_and_declared_aggregation_requirement():
-    step = StandardScalerStep(params=parameters())
+    step = StandardScalerStep(variables=["crp"], params=parameters())
     assert step.transform_variables(variables=["crp"]) == ["crp", "crp__scaled"]
     assert udf_service._preprocessing_requires_aggregation_server(
-        [{"name": "standard_scaler", "parameters": parameters()}]
+        [scaler_step(parameters())]
     )
 
 
 def test_real_worker_preprocessing_loop_forwards_derived_column():
-    data = pd.DataFrame({"crp": np.linspace(2, 20, 40)})
-    original = data["crp"].copy()
+    data = pd.DataFrame(
+        {
+            "crp": [*np.linspace(2, 20, 39), 100.0],
+            "batch": [None] + [1] * 39,
+            "untouched": [f"subject_{i}" for i in range(40)],
+        },
+        index=range(3, 83, 2),
+    )
+    original = data.copy()
+    survivors = original.dropna(subset=["batch"])
+    q1, q3 = survivors["crp"].quantile([0.25, 0.75])
+    expected_crp = survivors["crp"].clip(q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1))
     result, result_metadata = (
         udf_service._apply_preprocessing_steps_to_data_and_metadata(
             data=data,
-            metadata=metadata(),
+            metadata={**metadata(), **HANDLER_METADATA},
             preprocessing=[
-                {"name": "standard_scaler", "parameters": parameters()},
                 {
-                    "name": "standard_scaler",
-                    "parameters": parameters(
-                        source_variables=["crp__scaled"], new_column_names=["second"]
-                    ),
+                    "name": "missing_values_handler",
+                    "variables": list(original.columns),
+                    "parameters": {
+                        "strategies": {name: "drop" for name in original.columns}
+                    },
                 },
+                {
+                    "name": "outlier_winsorizer",
+                    "variables": ["crp"],
+                    "parameters": {"strategies": {"crp": "iqr"}},
+                },
+                scaler_step(parameters()),
+                scaler_step(parameters(new_column_names=["second"]), ["crp__scaled"]),
             ],
-            check_min_rows=True,
             agg_client=DummyAggClient(),
         )
     )
     np.testing.assert_allclose(result["second"], result["crp__scaled"], atol=1e-14)
-    pd.testing.assert_series_equal(result["crp"], original)
-    assert list(result.columns) == ["crp", "crp__scaled", "second"]
+    pd.testing.assert_series_equal(result["crp"], expected_crp)
+    pd.testing.assert_frame_equal(
+        result[["batch", "untouched"]], survivors[["batch", "untouched"]]
+    )
+    assert list(result.columns) == [*original.columns, "crp__scaled", "second"]
     assert result_metadata["second"]["sql_type"] == "real"
 
 
 @pytest.mark.parametrize("count", [1, 2, 3])
-@pytest.mark.parametrize("partition_at", [0, 13, 40])
-def test_multiple_sources_preserve_order_values_and_empty_participants(
-    count, partition_at
-):
+@pytest.mark.parametrize("partition_at", [11, 13, 30])
+def test_multiple_sources_preserve_order_and_values_across_workers(count, partition_at):
     frame = pd.DataFrame(
         {
             "crp": np.linspace(2, 20, 40),
             "age": np.arange(40.0) + 100,
             "constant": np.full(40, 5),
             "dataset": ["test"] * 40,
+            "batch": np.ones(40, dtype=int),
         }
     )
     frame.loc[2, "crp"] = np.nan
@@ -463,18 +543,27 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
         source: {**metadata()["crp"], "code": source, "label": source}
         for source in selected
     }
-    params = parameters(source_variables=sources, new_column_names=names)
+    params = parameters(new_column_names=names)
     inputdata_result, cdes = validate_request(
-        params, variables=selected, source_metadata=source_metadata
+        params,
+        variables=selected,
+        step_variables=sources,
+        source_metadata=source_metadata,
     )
-    assert inputdata_result.variables == selected + names
+    assert inputdata_result.variables == [*selected, "batch", *names]
     coordinator = AggregationCoordinator(2)
 
     def run_worker(worker_id, part):
         try:
             request = worker_pb2.RunUdfRequest()
             ParseDict(
-                {"preprocessing": [{"name": "standard_scaler", "parameters": params}]},
+                {
+                    "preprocessing": scaler_steps(
+                        params,
+                        source_variables=[*selected, "batch"],
+                        step_variables=sources,
+                    )
+                },
                 request.system_args,
             )
             transported = MessageToDict(
@@ -482,9 +571,8 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
             )
             return udf_service._apply_preprocessing_steps_to_data_and_metadata(
                 data=part.copy(),
-                metadata=deepcopy(source_metadata),
+                metadata=deepcopy({**source_metadata, **HANDLER_METADATA}),
                 preprocessing=transported["preprocessing"],
-                check_min_rows=False,
                 agg_client=SimulatedAggClient(
                     worker_id=worker_id, coordinator=coordinator
                 ),
@@ -500,12 +588,12 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
         ]
         results = [future.result(timeout=30) for future in futures]
     actual = pd.concat([result for result, _ in results])
+    cleaned = original.dropna(subset=[*selected, "batch"])
     np.testing.assert_allclose(
         actual[names],
-        ReferenceScaler().fit_transform(original[sources]),
-        equal_nan=True,
+        ReferenceScaler().fit_transform(cleaned[sources]),
     )
-    pd.testing.assert_frame_equal(actual[original.columns], original)
+    pd.testing.assert_frame_equal(actual[original.columns], cleaned)
     pd.testing.assert_frame_equal(frame, original)
     assert list(actual.columns) == list(original.columns) + names
     for _, result_metadata in results:
@@ -532,18 +620,19 @@ def test_controller_checks_output_namespace_including_unselected_dataset():
 
 
 def test_controller_rejects_duplicate_sources_with_matching_output_count():
-    with pytest.raises(BadUserInput, match="distinct"):
+    with pytest.raises(BadUserInput, match="duplicate variables"):
         validate_request(
-            parameters(source_variables=["crp", "crp"], new_column_names=["a", "b"])
+            parameters(new_column_names=["a", "b"]), step_variables=["crp", "crp"]
         )
 
 
 def test_describe_retains_its_own_small_group_masking_after_scaling():
     data, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
-        data=pd.DataFrame({"crp": [42.0], "dataset": ["test"]}),
+        data=pd.DataFrame(
+            {"crp": [42.0, *np.arange(10.0)], "dataset": ["small", *(["large"] * 10)]}
+        ),
         metadata=metadata(),
-        preprocessing=[{"name": "standard_scaler", "parameters": parameters()}],
-        check_min_rows=False,
+        preprocessing=[scaler_step(parameters())],
         agg_client=DummyAggClient(),
     )
     report = Describe(DummyAggClient()).describe(
@@ -554,6 +643,7 @@ def test_describe_retains_its_own_small_group_masking_after_scaling():
         nominal_levels={},
         group_column="dataset",
     )
-    records = report.recs + report.global_recs
-    assert {record["variable"] for record in records} == {"crp", "crp__scaled"}
-    assert all(record["data"] is None for record in records)
+    records = {(rec["group"], rec["variable"]): rec["data"] for rec in report.recs}
+    for variable in ("crp", "crp__scaled"):
+        assert records["small", variable] is None
+        assert records["large", variable]["num_dtps"] == 10

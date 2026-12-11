@@ -152,6 +152,10 @@ class InputDataSpecification(ImmutableBaseModel):
         return self
 
 
+class PreprocessingVariableSpecification(InputDataSpecification):
+    requires_all: bool = False
+
+
 class ParameterEnumSpecification(ImmutableBaseModel):
     type: ParameterEnumType
     source: List[str]
@@ -202,10 +206,13 @@ class PreprocessingOutputColumnSpecification(ImmutableBaseModel):
     type: InputDataType
     stattype: InputDataStatType
     column_count_param: Optional[str] = Field(default=None, min_length=1, pattern=r"\S")
+    column_count_from_variables: bool = False
     enumerations: Optional[PreprocessingOutputEnumerationsSpecification] = None
 
     @model_validator(mode="after")
     def validate_column_type(self):
+        if self.column_count_from_variables and self.column_count_param is not None:
+            raise ValueError("An output must specify at most one column count source.")
         nominal = self.stattype == InputDataStatType.NOMINAL
         allowed = (
             (InputDataType.TEXT, InputDataType.INT)
@@ -234,6 +241,7 @@ class WorkflowStepSpecification(ImmutableBaseModel):
     enabled: bool
     parameters: Optional[Dict[str, ParameterSpecification]] = None
     components: List[ComponentType] = Field(default_factory=list)
+    required_preprocessing: List[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_parameters(self):
@@ -257,14 +265,33 @@ class AlgorithmSpecification(WorkflowStepSpecification):
     x: Optional[InputDataSpecification] = None
     requires_validation_datasets: bool = False
     type: AlgorithmType = AlgorithmType.EXAREME3
-    required_preprocessing: List[str] = Field(default_factory=list)
 
 
 class PreprocessingStepSpecification(WorkflowStepSpecification):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    variables: PreprocessingVariableSpecification
+    variable_coverage_parameter: Optional[str] = None
     outputs: Optional[PreprocessingOutputsSpecification] = None
     type: PreprocessingStepType = PreprocessingStepType.EXAREME3_PREPROCESSING_STEP
+
+    @model_validator(mode="after")
+    def validate_variable_coverage(self):
+        name = self.variable_coverage_parameter
+        if name is None:
+            return self
+        parameter = (self.parameters or {}).get(name)
+        if (
+            parameter is None
+            or not parameter.required
+            or parameter.types != [ParameterType.DICT]
+            or parameter.multiple
+            or parameter.dict_keys_enums is None
+            or parameter.dict_keys_enums.type != ParameterEnumType.INPUT_VAR_NAMES
+            or parameter.dict_keys_enums.source != ["variables"]
+        ):
+            raise ValueError(f"Invalid variable coverage parameter: '{name}'.")
+        return self
 
     @model_validator(mode="after")
     def validate_output_parameters(self):

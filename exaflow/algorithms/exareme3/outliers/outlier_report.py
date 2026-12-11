@@ -197,10 +197,9 @@ class OutlierReport(Algorithm):
         strategies: Dict[str, object],
         folds: Dict[str, object],
     ) -> None:
-        OutlierWinsorizer.validate_outlier_configuration(
+        OutlierWinsorizer.validate_outlier_folds(
             strategies=strategies,
             folds=folds,
-            metadata=self.metadata,
             parameter_label="Outlier strategy",
         )
 

@@ -10,14 +10,12 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.metadata import promote_int_variables_to_real
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.outliers.outlier_report import DEFAULT_FOLDS
-from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierBounds
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierRule
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierStrategy
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierTail
 from exaflow.algorithms.fedloom.outliers.outlier_report import WinsorizationHelper
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.worker_communication import BadUserInput
-from exaflow.worker_communication import InsufficientDataError
 
 
 class OutlierWinsorizer(PreprocessingStep):
@@ -26,9 +24,10 @@ class OutlierWinsorizer(PreprocessingStep):
     def __init__(
         self,
         *,
+        variables: List[str],
         params: Dict[str, object],
     ):
-        super().__init__(params=params)
+        super().__init__(variables=variables, params=params)
         self._strategies = self._dict_param("strategies")
         self._tails = self._dict_param("tails")
         self._folds = self._dict_param("folds")
@@ -68,12 +67,22 @@ class OutlierWinsorizer(PreprocessingStep):
         )
         return specs.PreprocessingStepSpecification(
             name="outlier_winsorizer",
+            required_preprocessing=["missing_values_handler"],
             desc=(
                 "Clip numerical outliers per variable using local winsorization bounds."
             ),
             documentation=documentation,
             label="Outlier Winsorizer",
             enabled=True,
+            variables=specs.PreprocessingVariableSpecification(
+                label="Variables to clip",
+                desc="Numerical variables to winsorize.",
+                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+                min_count=1,
+            ),
+            variable_coverage_parameter="strategies",
             parameters={
                 "strategies": specs.ParameterSpecification(
                     label="Strategies",
@@ -128,29 +137,21 @@ class OutlierWinsorizer(PreprocessingStep):
         inputdata: Inputdata,
         metadata: Dict[str, dict],
     ) -> None:
-        self.validate_outlier_configuration(
+        self.validate_outlier_folds(
             strategies=self._strategies,
             folds=self._folds,
-            metadata=metadata,
             parameter_label="Outlier winsorizer strategy",
         )
 
     @staticmethod
-    def validate_outlier_configuration(
+    def validate_outlier_folds(
         *,
         strategies: Dict[str, object],
         folds: Dict[str, object],
-        metadata: Dict[str, dict],
         parameter_label: str,
     ) -> None:
         for variable, strategy_value in strategies.items():
             strategy = str(strategy_value)
-            if metadata.get(variable, {}).get("is_categorical"):
-                raise BadUserInput(
-                    f"{parameter_label} '{strategy}' can only be used for "
-                    f"numerical variables. Variable '{variable}' is categorical."
-                )
-
             if variable not in folds:
                 continue
             fold_value = folds[variable]
@@ -163,12 +164,9 @@ class OutlierWinsorizer(PreprocessingStep):
                     f"with strategy '{strategy}'. Default is {default}."
                 ) from exc
 
-    def transform_variables(
-        self,
-        *,
-        variables: List[str],
-    ) -> List[str]:
-        return list(variables)
+    @property
+    def updated_variables(self) -> List[str]:
+        return list(self._variables)
 
     def transform_metadata(
         self,
@@ -191,67 +189,35 @@ class OutlierWinsorizer(PreprocessingStep):
         *,
         data: pd.DataFrame,
     ) -> pd.DataFrame:
-        from exaflow.worker import config as worker_config
+        rules = self._make_rules()
+        if not rules or len(data) == 0:
+            self._metadata_bounds = {}
+            return data
 
-        transformed, metadata_bounds = self._clip_data(
-            data=data,
-            rules=self._make_rules(),
-            min_row_count=worker_config.privacy.minimum_row_count,
-        )
-        self._metadata_bounds = metadata_bounds
-        return transformed
-
-    @staticmethod
-    def _clip_data(
-        *,
-        data: pd.DataFrame,
-        rules: Dict[str, OutlierRule],
-        min_row_count: int,
-    ) -> tuple[pd.DataFrame, Dict[str, tuple[Optional[float], Optional[float]]]]:
-        if not rules:
-            return data, {}
-
-        configured_variables = list(rules)
-        missing_columns = sorted(set(configured_variables) - set(data.columns))
+        missing_columns = sorted(set(rules) - set(data.columns))
         if missing_columns:
             raise BadUserInput(
-                "Variables declared in outlier winsorizer preprocessing were not "
-                f"found in the runtime data: {missing_columns}."
+                "Preprocessing step 'outlier_winsorizer' requires input columns: "
+                f"{missing_columns}."
             )
 
-        for variable in configured_variables:
-            data[variable] = pd.to_numeric(data[variable], errors="coerce")
-        data.dropna(axis=0, how="any", subset=configured_variables, inplace=True)
+        numeric = data[list(rules)].apply(pd.to_numeric, errors="coerce")
+        invalid = numeric.isna().any()
+        if invalid.any():
+            invalid_columns = invalid[invalid].index.tolist()
+            raise BadUserInput(
+                "Preprocessing step 'outlier_winsorizer' requires complete numerical "
+                f"values in columns: {invalid_columns}."
+            )
 
         metadata_bounds: Dict[str, tuple[Optional[float], Optional[float]]] = {}
         for variable, rule in rules.items():
-            bounds = OutlierWinsorizer._clip_column(
-                data=data,
-                variable=variable,
-                rule=rule,
-                min_row_count=min_row_count,
-            )
+            values = numeric[variable]
+            bounds = WinsorizationHelper.compute_bounds(values, rule)
+            data[variable] = values.clip(lower=bounds.lower, upper=bounds.upper)
             metadata_bounds[variable] = (bounds.lower, bounds.upper)
-        return data, metadata_bounds
-
-    @staticmethod
-    def _clip_column(
-        *,
-        data: pd.DataFrame,
-        variable: str,
-        rule: OutlierRule,
-        min_row_count: int,
-    ) -> OutlierBounds:
-        num_dtps = int(len(data[variable]))
-        if num_dtps < min_row_count:
-            raise InsufficientDataError(
-                f"Insufficient non-missing data for variable '{rule.variable}': "
-                f"{num_dtps} rows; minimum required is {min_row_count}."
-            )
-
-        bounds = WinsorizationHelper.compute_bounds(data[variable], rule)
-        data[variable] = data[variable].clip(lower=bounds.lower, upper=bounds.upper)
-        return bounds
+        self._metadata_bounds = metadata_bounds
+        return data
 
     def _make_rules(self) -> Dict[str, OutlierRule]:
         return WinsorizationHelper.make_rules(

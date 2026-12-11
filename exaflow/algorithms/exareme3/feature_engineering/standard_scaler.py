@@ -1,25 +1,27 @@
 """Derive standard-scaled columns without replacing their sources."""
 
-from copy import deepcopy
-
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.feature_engineering import StandardScaler
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput
 
 
 class StandardScalerStep(PreprocessingStep):
+    @property
+    def check_min_rows(self) -> bool:
+        return True
+
     @classmethod
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(
             name="standard_scaler",
+            required_preprocessing=["missing_values_handler"],
             label="Standard Scaler",
             desc="Create standardized numerical columns while preserving the sources.",
             documentation=(
                 "Subtract the pooled mean and divide by population standard "
                 "deviation (ddof=0), computed from aggregated sufficient statistics "
-                "without sharing raw data. Select distinct numerical source_variables "
+                "without sharing raw data. Select distinct numerical variables "
                 "and supply equally many new_column_names in matching order. "
                 "Each source is scaled independently. Constant or "
                 "numerically indistinguishable scales use one. Missing values "
@@ -32,18 +34,15 @@ class StandardScalerStep(PreprocessingStep):
                 "aligned with scikit-learn StandardScaler."
             ),
             enabled=True,
+            variables=specs.PreprocessingVariableSpecification(
+                label="Source variables",
+                desc="Numerical variables to standardize.",
+                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+                min_count=1,
+            ),
             parameters={
-                "source_variables": specs.ParameterSpecification(
-                    label="Source variables",
-                    desc="Numerical variables to standardize.",
-                    types=[specs.ParameterType.TEXT],
-                    required=True,
-                    multiple=True,
-                    enums=specs.ParameterEnumSpecification(
-                        type=specs.ParameterEnumType.INPUT_VAR_NAMES,
-                        source=["variables"],
-                    ),
-                ),
                 "new_column_names": specs.ParameterSpecification(
                     label="New column names",
                     desc="Names assigned to the standardized outputs in source order.",
@@ -58,36 +57,16 @@ class StandardScalerStep(PreprocessingStep):
                     specs.PreprocessingOutputColumnSpecification(
                         type=specs.InputDataType.REAL,
                         stattype=specs.InputDataStatType.NUMERICAL,
-                        column_count_param="source_variables",
+                        column_count_from_variables=True,
                     )
                 ],
             ),
             components=[specs.ComponentType.AGGREGATION_SERVER],
         )
 
-    def validate_params(self, *, inputdata, metadata):
-        sources = self._params["source_variables"]
-        if len(set(sources)) != len(sources):
-            raise BadUserInput("Select distinct source variables.")
-        for source in sources:
-            source_metadata = metadata[source]
-            if source_metadata.get("is_categorical") or source_metadata.get(
-                "sql_type"
-            ) not in {"int", "real"}:
-                raise BadUserInput("Select numerical source variables.")
-
-    def transform_variables(self, *, variables):
-        return [*variables, *self._params["new_column_names"]]
-
-    def transform_metadata(self, *, metadata):
-        outputs = resolve_output_metadata(
-            self.get_specification(), self._params, metadata
-        )
-        return {**deepcopy(metadata), **outputs}
-
     def transform_data(self, *, data, agg_client=None):
-        sources = self._params["source_variables"]
-        names = self._params["new_column_names"]
+        sources = self._variables
+        names = list(self.output_metadata)
         scaler = StandardScaler()
         scaler.fit(
             agg_client=agg_client,

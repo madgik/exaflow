@@ -22,6 +22,7 @@ def test_kmeans_cluster_creator_full_output_feeds_chi_squared():
         "preprocessing": [
             {
                 "name": "missing_values_handler",
+                "variables": cluster_variables,
                 "parameters": {
                     "strategies": {variable: "drop" for variable in cluster_variables}
                 },
@@ -48,6 +49,7 @@ def test_kmeans_cluster_creator_full_output_feeds_chi_squared():
         "preprocessing": [
             {
                 "name": "missing_values_handler",
+                "variables": _inputdata()["variables"],
                 "parameters": {
                     "strategies": {
                         variable: "drop" for variable in _inputdata()["variables"]
@@ -56,6 +58,7 @@ def test_kmeans_cluster_creator_full_output_feeds_chi_squared():
             },
             {
                 "name": "kmeans_cluster_creator",
+                "variables": reusable.cluster_variables,
                 "parameters": build_kmeans_preprocessing_parameters(
                     reusable, new_column_names=["kmeans_cluster"]
                 ),

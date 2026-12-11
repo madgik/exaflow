@@ -20,9 +20,11 @@ def test_pca_reporter_recipe_creator_feeds_logistic_regression():
     logistic_input, _ = get_test_params(LOGISTIC_EXPECTED_FILE)[0]
 
     reporter_payload = deepcopy(logistic_input)
+    reporter_payload["inputdata"]["variables"] = PCA_VARIABLES
     reporter_payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": PCA_VARIABLES,
             "parameters": {
                 "strategies": {variable: "drop" for variable in PCA_VARIABLES}
             },
@@ -44,9 +46,11 @@ def test_pca_reporter_recipe_creator_feeds_logistic_regression():
     assert recipe["base_parameters"]["pca_variant"] == "pca"
 
     creator_payload = deepcopy(logistic_input)
+    creator_payload["inputdata"]["variables"] = [*PCA_VARIABLES, OUTCOME_VARIABLE]
     creator_payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": [*PCA_VARIABLES, OUTCOME_VARIABLE],
             "parameters": {
                 "strategies": {
                     **{variable: "drop" for variable in PCA_VARIABLES},
@@ -56,11 +60,11 @@ def test_pca_reporter_recipe_creator_feeds_logistic_regression():
         },
         {
             "name": "pca_column_creator",
+            "variables": recipe["base_parameters"]["variables"],
             "parameters": {
                 "reusable_preprocessing": recipe,
                 "selected_components": ["PC1"],
                 "new_column_names": ["pca_PC1"],
-                "n_components": 1,
             },
         },
     ]

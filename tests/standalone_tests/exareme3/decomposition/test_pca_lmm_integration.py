@@ -96,6 +96,7 @@ def test_pca_pc1_is_consumed_by_lmm_as_a_fixed_effect():
     preprocessing = [
         {
             "name": "missing_values_handler",
+            "variables": PCA_VARIABLES + [RESPONSE, GROUP],
             "parameters": {
                 "strategies": {
                     variable: "drop" for variable in PCA_VARIABLES + [RESPONSE, GROUP]
@@ -104,11 +105,11 @@ def test_pca_pc1_is_consumed_by_lmm_as_a_fixed_effect():
         },
         {
             "name": "pca_column_creator",
+            "variables": recipe["base_parameters"]["variables"],
             "parameters": {
                 "reusable_preprocessing": recipe,
                 "selected_components": ["PC1"],
                 "new_column_names": ["pca_PC1"],
-                "n_components": 1,
             },
         },
     ]
@@ -118,7 +119,6 @@ def test_pca_pc1_is_consumed_by_lmm_as_a_fixed_effect():
             data=data,
             metadata=_metadata(),
             preprocessing=preprocessing,
-            check_min_rows=False,
             agg_client=_agg_client(),
         )
     )

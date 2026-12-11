@@ -46,9 +46,13 @@ K-means, which owns the fitted result contract.
 
 ### Required inputs
 
-Preprocessing steps operate on the variables selected by the downstream
-algorithm. The longitudinal transformer also requires dataset, subject, and
-visit identifiers so records can be matched across visits.
+Each step selects columns using its required, ordered `variables` list.
+The list can reference raw columns in `inputdata.variables` and outputs of
+earlier steps. The worker applies column changes to the selected inputs and
+adds declared outputs to the working table. Row drops apply to the whole
+working table. Missing Values Handler and Longitudinal Transformer select
+every current workflow column. The longitudinal transformer also uses dataset,
+subject, and visit identifiers to match records.
 
 ### Parameters
 
@@ -59,16 +63,16 @@ visit identifiers so records can be matched across visits.
 | Outlier Winsorizer | `strategies` | Per-variable outlier clipping strategy. |
 | Outlier Winsorizer | `tails` | Per-variable tail selection. |
 | Outlier Winsorizer | `folds` | Per-variable clipping threshold. |
-| Standard Scaler | `source_variables` | Ordered numerical sources to standardize independently. |
+| Categorical Column Creator | `rules`, `default_enumeration` | Category filters over the selected variables and an optional category for unmatched rows. |
 | Standard Scaler | `new_column_names` | One new name per source, in the same order; sources are retained. |
 | Longitudinal Transformer | `visit1`, `visit2` | Visit identifiers to align. |
 | Longitudinal Transformer | `strategies` | Per-variable strategy: `first`, `second`, or `diff`. |
 | Column creators | `new_column_names` | Ordered names for the created columns. |
 | KMeans Column Creator | `k`, `enumeration_prefix` | Cluster count and category prefix, consistent with the reusable model when provided. |
 | KMeans Column Creator | `reusable_preprocessing` | Optional replay payload returned by a fitted K-means analysis. |
-| KMeans Column Creator | `variables`, `init_method`, `n_init`, `tol`, `maxiter`, `random_state` | Variables and fitting controls for independent execution without a replay payload. |
-| PCA Column Creator | `reusable_preprocessing`, `variables` | Optional fitted PCA payload, or source variables for independent fitting. |
-| PCA Column Creator | `selected_components`, `n_components` | Ordered component identifiers and the number of generated columns. |
+| KMeans Column Creator | `init_method`, `n_init`, `tol`, `maxiter`, `random_state` | Fitting controls for independent execution. |
+| PCA Column Creator | `reusable_preprocessing` | Optional PCA recipe. Select the same features in the step's `variables` list. |
+| PCA Column Creator | `selected_components` | Ordered component identifiers for the generated columns. |
 
 ## Preprocessing method
 
@@ -118,10 +122,10 @@ variables of the current analysis.
 
 ### PCA component creation
 
-PCA column creation replays a fitted PCA model or fits directly on explicit
-numerical variables. It produces one numerical score column per selected
-component, in the requested order. The output names and selected components must
-both match `n_components`.
+PCA column creation uses the features in a saved recipe or fits directly on
+the selected numerical variables. It produces one numerical score column
+per `selected_components` entry. Supply one output name per component in
+the same order.
 
 ### Categorical column creation
 
@@ -209,8 +213,9 @@ Output:
   `x` and `y` variable.
 - KMeans and PCA column creators can replay stored models or fit independently.
 - KMeans cluster outputs are categorical covariates, not clinical diagnoses.
-- Preprocessing order is defined by the request list. The server validates and
-  executes steps in the submitted order.
+- Preprocessing runs in request order. Each built-in step other than Missing
+  Values Handler requires it earlier in the list. Configure strategies for the
+  variables you want to handle.
 
 ## Outputs
 
@@ -221,9 +226,9 @@ In that case it repeats by the supplied positive integer or nonempty list's
 length, according to the referenced parameter specification. The names
 parameter is a required list whose length equals the total expanded count.
 The categorical and K-means creators each produce one column and accept
-`new_column_names: ["chosen_name"]`. The PCA creator uses `n_components` to declare
-a dynamic number of numerical score columns. The standard scaler derives its
-output count from `source_variables`, without a separate count parameter.
+`new_column_names: ["chosen_name"]`. The PCA creator derives its score column
+count from `selected_components`. The standard scaler derives its
+output count from the step's `variables` list using `column_count_from_variables`.
 
 Each column has a physical `type` and statistical `stattype`. Numerical columns
 serialize `enumerations: null`. Fixed definitions serialize

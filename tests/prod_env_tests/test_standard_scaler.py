@@ -16,6 +16,7 @@ OUTPUT = "hippocampus__scaled"
 
 
 def payload(preprocessing, variables, *, datasets=None, source_variables=None):
+    sources = [SOURCE] if source_variables is None else list(source_variables)
     return {
         "inputdata": {
             "data_model": "dementia:0.1",
@@ -23,18 +24,25 @@ def payload(preprocessing, variables, *, datasets=None, source_variables=None):
             if datasets is not None
             else ["edsd0", "edsd1", "edsd2", "edsd3"],
             "filters": None,
-            "variables": [SOURCE] if source_variables is None else source_variables,
+            "variables": sources,
         },
-        "preprocessing": preprocessing,
+        "preprocessing": [
+            {
+                "name": "missing_values_handler",
+                "variables": sources,
+                "parameters": {"strategies": {source: "drop" for source in sources}},
+            },
+            *preprocessing,
+        ],
         "algorithm": {"name": "describe", "x": [], "y": variables, "parameters": {}},
     }
 
 
-def step(**overrides):
+def step(*, variables=None, **overrides):
     return {
         "name": "standard_scaler",
+        "variables": [SOURCE] if variables is None else variables,
         "parameters": {
-            "source_variables": [SOURCE],
             "new_column_names": [OUTPUT],
             **overrides,
         },
@@ -58,15 +66,13 @@ def test_standard_scaler_public_specification():
     specification = next(
         item for item in response.json() if item["name"] == "standard_scaler"
     )
-    assert set(specification["parameters"]) == {"source_variables", "new_column_names"}
-    assert specification["parameters"]["source_variables"]["multiple"]
+    assert specification["required_preprocessing"] == ["missing_values_handler"]
+    assert set(specification["parameters"]) == {"new_column_names"}
+    assert specification["variables"]["required"]
     assert specification["outputs"]["new_column_names_param"] == "new_column_names"
     assert len(specification["outputs"]["columns"]) == 1
     assert specification["outputs"]["columns"][0]["type"] == "real"
-    assert (
-        specification["outputs"]["columns"][0]["column_count_param"]
-        == "source_variables"
-    )
+    assert specification["outputs"]["columns"][0]["column_count_from_variables"]
 
 
 @pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])
@@ -92,7 +98,7 @@ def test_standard_scaler_source_preserved_and_output_visible_downstream(
     response = requests.post(
         analysis_url,
         json=payload(
-            [step(source_variables=sources, new_column_names=names)],
+            [step(variables=sources, new_column_names=names)],
             sources + names,
             datasets=datasets,
             source_variables=sources,
@@ -123,7 +129,7 @@ def test_standard_scaler_source_preserved_and_output_visible_downstream(
 
 
 @pytest.mark.parametrize("case", ["small_group", "empty_population"])
-def test_standard_scaler_existing_masking_and_next_request_succeeds(case):
+def test_standard_scaler_rejects_below_minimum_and_next_request_succeeds(case):
     # Select one observed fixture value using midpoint bounds, avoiding fragile
     # equality comparisons between CSV and SQL floating-point parsers.
     fixture = Path(__file__).parents[1] / "test_data" / "dementia_v_0_1" / "edsd0.csv"
@@ -152,20 +158,8 @@ def test_standard_scaler_existing_masking_and_next_request_succeeds(case):
         ],
     }
     response = requests.post(analysis_url, json=request, timeout=(5, 60))
-    if case == "empty_population":
-        assert response.status_code == 460, response.text
-        assert "no valid observations" in response.text, response.text
-    else:
-        # Describe retains its own masking; the scaler has no extra group floor.
-        assert response.status_code == 200, response.text
-        records = [
-            record
-            for record in response.json()["featurewise"]
-            if record["variable"] in {SOURCE, OUTPUT}
-        ]
-        assert {record["variable"] for record in records} == {SOURCE, OUTPUT}
-        assert all(record["data"] is None for record in records)
-    # A failed empty fit must also release peers waiting in aggregation.
+    assert response.status_code == 461, response.text
+
     following = requests.post(
         analysis_url,
         json=payload([step()], [SOURCE, OUTPUT], datasets=["edsd0"]),
@@ -218,7 +212,7 @@ def test_standard_scaler_multiple_source_output_count_mismatch(names):
     response = requests.post(
         analysis_url,
         json=payload(
-            [step(source_variables=sources, new_column_names=names)],
+            [step(variables=sources, new_column_names=names)],
             sources,
             source_variables=sources,
         ),

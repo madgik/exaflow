@@ -1,4 +1,5 @@
 import numbers
+from dataclasses import dataclass
 from typing import Any
 from typing import Dict
 from typing import List
@@ -14,7 +15,7 @@ from exaflow.algorithms.specifications import ParameterEnumSpecification
 from exaflow.algorithms.specifications import ParameterSpecification
 from exaflow.algorithms.specifications import PreprocessingStepSpecification
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
+from exaflow.algorithms.utils.output_specifications import validate_output_collisions
 from exaflow.algorithms.utils.output_specifications import validate_output_metadata
 from exaflow.controller.services.api.algorithm_spec_dtos import ParameterEnumType
 from exaflow.controller.services.api.algorithm_spec_dtos import ParameterType
@@ -34,12 +35,20 @@ class BadRequest(Exception):
         self.message = message
 
 
+@dataclass(frozen=True)
+class PreparedAnalysis:
+    source_inputdata: Inputdata
+    source_cdes: Dict[str, CommonDataElement]
+    transformed_inputdata: Inputdata
+    transformed_cdes: Dict[str, CommonDataElement]
+
+
 def validate_analysis_request(
     analysis_request_dto: AnalysisRequestDTO,
     algorithms_specs: Dict[str, AlgorithmSpecification],
     preprocessing_steps_specs: Dict[str, PreprocessingStepSpecification],
     worker_landscape_aggregator: WorkerLandscapeAggregator,
-):
+) -> PreparedAnalysis:
     algorithm_name = analysis_request_dto.algorithm.name
     algorithm_specs = _get_algorithm_specs(algorithm_name, algorithms_specs)
 
@@ -51,7 +60,7 @@ def validate_analysis_request(
     data_model_cdes = worker_landscape_aggregator.get_cdes(
         analysis_request_dto.inputdata.data_model
     )
-    _validate_analysis_request_body(
+    return _validate_analysis_request_body(
         analysis_request_dto=analysis_request_dto,
         algorithm_specs=algorithm_specs,
         preprocessing_steps_specs=preprocessing_steps_specs,
@@ -77,7 +86,7 @@ def _validate_analysis_request_body(
     training_datasets: List[str],
     validation_datasets: List[str],
     data_model_cdes: Dict[str, CommonDataElement],
-):
+) -> PreparedAnalysis:
     _validate_inputdata_base(
         inputdata=analysis_request_dto.inputdata,
         training_datasets=training_datasets,
@@ -91,29 +100,28 @@ def _validate_analysis_request_body(
         preprocessing=analysis_request_dto.preprocessing,
     )
 
-    transformed_inputdata, transformed_data_model_cdes = (
-        _validate_and_apply_preprocessing(
-            analysis_request_dto=analysis_request_dto,
-            preprocessing_steps_specs=preprocessing_steps_specs,
-            data_model_cdes=data_model_cdes,
-        )
+    prepared = _validate_and_apply_preprocessing(
+        analysis_request_dto=analysis_request_dto,
+        preprocessing_steps_specs=preprocessing_steps_specs,
+        data_model_cdes=data_model_cdes,
     )
 
     _validate_algorithm_inputdatas(
         x=analysis_request_dto.algorithm.x,
         y=analysis_request_dto.algorithm.y,
         algorithm_specs=algorithm_specs,
-        data_model_cdes=transformed_data_model_cdes,
+        data_model_cdes=prepared.transformed_cdes,
     )
 
     _validate_parameters(
         analysis_request_dto.algorithm.parameters,
         algorithm_specs.parameters,
-        transformed_inputdata,
-        data_model_cdes=transformed_data_model_cdes,
+        prepared.transformed_inputdata,
+        data_model_cdes=prepared.transformed_cdes,
         algorithm_x=analysis_request_dto.algorithm.x,
         algorithm_y=analysis_request_dto.algorithm.y,
     )
+    return prepared
 
 
 def _validate_required_preprocessing(
@@ -164,28 +172,74 @@ def _validate_and_apply_preprocessing(
     analysis_request_dto: AnalysisRequestDTO,
     preprocessing_steps_specs: Dict[str, PreprocessingStepSpecification],
     data_model_cdes: Dict[str, CommonDataElement],
-):
-    transformed_inputdata = _build_source_inputdata(analysis_request_dto)
-    transformed_data_model_cdes = _select_available_cdes(
+) -> PreparedAnalysis:
+    source_inputdata = _build_source_inputdata(analysis_request_dto)
+    source_cdes = _select_available_cdes(
         analysis_request_dto.inputdata.variables, data_model_cdes
     )
+    transformed_inputdata = source_inputdata
+    transformed_data_model_cdes = source_cdes
     transformed_metadata = _convert_data_model_cdes_to_metadata(
         transformed_data_model_cdes
     )
 
-    if not analysis_request_dto.preprocessing:
-        return transformed_inputdata, transformed_data_model_cdes
-
-    for step in analysis_request_dto.preprocessing:
+    completed_steps = set()
+    for step in analysis_request_dto.preprocessing or []:
         name = step.name
         params = step.parameters
         if name not in preprocessing_steps_specs.keys():
             raise BadUserInput(f"Transformer '{name}' does not exist.")
 
         preprocessing_step_spec = preprocessing_steps_specs[name]
+        variables_spec = preprocessing_step_spec.variables
+        variables = step.variables
+        selected_variables = set(variables)
+        if len(variables) != len(selected_variables):
+            raise BadUserInput(
+                f"Preprocessing step '{name}' should not contain duplicate variables."
+            )
+        unavailable = [
+            variable
+            for variable in variables
+            if variable not in transformed_data_model_cdes
+        ]
+        if unavailable:
+            raise BadUserInput(
+                f"Preprocessing step '{name}' selected unavailable variables: {unavailable}."
+            )
+        if variables_spec.requires_all:
+            missing = sorted(set(transformed_inputdata.variables) - selected_variables)
+            if missing:
+                raise BadUserInput(
+                    f"Preprocessing step '{name}' requires all workflow variables. "
+                    f"Missing: {missing}."
+                )
+        _validate_inputdata_values_quantity(
+            variables, variables_spec, input_kind="Preprocessing"
+        )
+        selected_cdes = _select_available_cdes(variables, transformed_data_model_cdes)
+        for variable in variables:
+            _validate_inputdata_value(
+                variable,
+                variables_spec,
+                selected_cdes,
+                input_kind="Preprocessing",
+            )
+        missing_prerequisites = [
+            prerequisite
+            for prerequisite in preprocessing_step_spec.required_preprocessing
+            if prerequisite not in completed_steps
+        ]
+        if missing_prerequisites:
+            raise BadUserInput(
+                f"Preprocessing step '{name}' requires these steps earlier in the "
+                f"request: {missing_prerequisites}."
+            )
         preprocessing_step_cls = exareme3_preprocessing_step_classes.get(name)
-        step_data_model_cdes = transformed_data_model_cdes
-        step_metadata = transformed_metadata
+        step_data_model_cdes = selected_cdes
+        step_metadata = {
+            variable: transformed_metadata[variable] for variable in variables
+        }
         if preprocessing_step_cls:
             required_data_model_cdes = {}
             required_metadata = {}
@@ -194,32 +248,39 @@ def _validate_and_apply_preprocessing(
                     required_data_model_cdes[variable] = data_model_cdes[variable]
                     required_metadata[variable] = data_model_cdes[variable].model_dump()
             step_data_model_cdes = {
-                **transformed_data_model_cdes,
+                **selected_cdes,
                 **required_data_model_cdes,
             }
             step_metadata = {
-                **transformed_metadata,
+                **step_metadata,
                 **required_metadata,
             }
 
         _validate_parameters(
             parameters=params,
             parameters_specs=preprocessing_step_spec.parameters,
-            inputdata=transformed_inputdata,
+            inputdata=transformed_inputdata.model_copy(update={"variables": variables}),
             data_model_cdes=step_data_model_cdes,
         )
-        declared_outputs = resolve_output_metadata(
-            preprocessing_step_spec,
-            params,
-            {**data_model_cdes, **transformed_data_model_cdes},
-        )
-
+        coverage_parameter = preprocessing_step_spec.variable_coverage_parameter
+        if coverage_parameter is not None:
+            missing = sorted(set(variables) - params[coverage_parameter].keys())
+            if missing:
+                raise BadUserInput(
+                    f"Preprocessing step '{name}' requires '{coverage_parameter}' "
+                    f"for all selected variables. Missing: {missing}."
+                )
         if not preprocessing_step_cls:
             raise BadUserInput(
                 f"Preprocessing step '{name}' is enabled but its implementation was not found."
             )
 
-        preprocessing_step = preprocessing_step_cls(params=params)
+        preprocessing_step = preprocessing_step_cls(variables=variables, params=params)
+        validate_output_collisions(
+            name,
+            preprocessing_step.output_metadata,
+            data_model_cdes.keys() | transformed_data_model_cdes.keys(),
+        )
         preprocessing_step.validate_params(
             inputdata=transformed_inputdata,
             metadata=step_metadata,
@@ -234,13 +295,21 @@ def _validate_and_apply_preprocessing(
             metadata=transformed_metadata,
         )
         validate_output_metadata(
-            declared_outputs, transformed_metadata, transformed_variables
+            preprocessing_step.output_metadata,
+            transformed_metadata,
+            transformed_variables,
         )
         transformed_data_model_cdes = _convert_metadata_to_data_model_cdes(
             transformed_metadata
         )
+        completed_steps.add(name)
 
-    return transformed_inputdata, transformed_data_model_cdes
+    return PreparedAnalysis(
+        source_inputdata=source_inputdata,
+        source_cdes=source_cdes,
+        transformed_inputdata=transformed_inputdata,
+        transformed_cdes=transformed_data_model_cdes,
+    )
 
 
 def _build_source_inputdata(
@@ -434,10 +503,15 @@ def _validate_algorithm_inputdata(
 
 
 def _validate_inputdata_values_quantity(
-    inputdata_value: Any, inputdata_spec: InputDataSpecification
+    inputdata_value: Any,
+    inputdata_spec: InputDataSpecification,
+    *,
+    input_kind="Algorithm",
 ):
     if not isinstance(inputdata_value, list):
-        raise BadRequest(f"Algorithm input '{inputdata_spec.label}' should be a list.")
+        raise BadRequest(
+            f"{input_kind} input '{inputdata_spec.label}' should be a list."
+        )
 
     size = len(inputdata_value)
     effective_min = (
@@ -447,12 +521,12 @@ def _validate_inputdata_values_quantity(
     )
     if size < effective_min:
         raise BadUserInput(
-            f"Algorithm input '{inputdata_spec.label}' should include at least {effective_min} values."
+            f"{input_kind} input '{inputdata_spec.label}' should include at least {effective_min} values."
         )
 
     if inputdata_spec.max_count is not None and size > inputdata_spec.max_count:
         raise BadUserInput(
-            f"Algorithm input '{inputdata_spec.label}' should include at most {inputdata_spec.max_count} values."
+            f"{input_kind} input '{inputdata_spec.label}' should include at most {inputdata_spec.max_count} values."
         )
 
 
@@ -460,13 +534,21 @@ def _validate_inputdata_value(
     inputdata_value: str,
     inputdata_specs: InputDataSpecification,
     data_model_cdes: Dict[str, CommonDataElement],
+    *,
+    input_kind="Algorithm",
 ):
     inputdata_value_metadata = _get_cde_metadata(inputdata_value, data_model_cdes)
     _validate_inputdata_types(
-        inputdata_value, inputdata_specs, inputdata_value_metadata
+        inputdata_value,
+        inputdata_specs,
+        inputdata_value_metadata,
+        input_kind=input_kind,
     )
     _validate_inputdata_stattypes(
-        inputdata_value, inputdata_specs, inputdata_value_metadata
+        inputdata_value,
+        inputdata_specs,
+        inputdata_value_metadata,
+        input_kind=input_kind,
     )
 
 
@@ -482,6 +564,8 @@ def _validate_inputdata_types(
     inputdata_value: str,
     inputdata_specs: InputDataSpecification,
     inputdata_value_metadata: CommonDataElement,
+    *,
+    input_kind="Algorithm",
 ):
     dtype = InputDataType(inputdata_value_metadata.sql_type)
     dtypes = inputdata_specs.types
@@ -493,7 +577,7 @@ def _validate_inputdata_types(
     ):
         return
     raise BadUserInput(
-        f"The variable '{inputdata_value}', of algorithm input '{inputdata_specs.label}', "
+        f"The variable '{inputdata_value}', of {input_kind.lower()} input '{inputdata_specs.label}', "
         f"doesn't have one of the allowed types "
         f"'{inputdata_specs.types}'."
     )
@@ -503,17 +587,19 @@ def _validate_inputdata_stattypes(
     inputdata_value: str,
     inputdata_specs: InputDataSpecification,
     inputdata_value_metadata: CommonDataElement,
+    *,
+    input_kind="Algorithm",
 ):
     can_be_numerical = InputDataStatType.NUMERICAL in inputdata_specs.stattypes
     can_be_nominal = InputDataStatType.NOMINAL in inputdata_specs.stattypes
     if not inputdata_value_metadata.is_categorical and not can_be_numerical:
         raise BadUserInput(
-            f"The variable '{inputdata_value}', of algorithm input '{inputdata_specs.label}', "
+            f"The variable '{inputdata_value}', of {input_kind.lower()} input '{inputdata_specs.label}', "
             f"should be categorical."
         )
     if inputdata_value_metadata.is_categorical and not can_be_nominal:
         raise BadUserInput(
-            f"The variable '{inputdata_value}', of algorithm input '{inputdata_specs.label}', "
+            f"The variable '{inputdata_value}', of {input_kind.lower()} input '{inputdata_specs.label}', "
             f"should NOT be categorical."
         )
 

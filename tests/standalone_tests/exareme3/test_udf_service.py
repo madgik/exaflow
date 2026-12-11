@@ -59,7 +59,19 @@ class _FailingUnregisterAggClient(_DummyAggClient):
 
 
 class _BaseStep:
-    def __init__(self, *, params):
+    check_min_rows = False
+    row_effect = udf_service.PreprocessingRowEffect.PRESERVE
+    updated_variables = []
+
+    @classmethod
+    def required_input_variables(cls):
+        return []
+
+    @property
+    def output_metadata(self):
+        return {}
+
+    def __init__(self, *, variables, params):
         self._params = params
 
     @classmethod
@@ -68,6 +80,8 @@ class _BaseStep:
 
 
 class _DropAllStep(_BaseStep):
+    row_effect = udf_service.PreprocessingRowEffect.FILTER
+
     def transform_data_and_metadata(self, *, data, metadata, agg_client=None):
         return data.iloc[0:0], metadata
 
@@ -76,6 +90,12 @@ class _FirstOrderedStep(_BaseStep):
     def transform_data_and_metadata(self, *, data, metadata, agg_client=None):
         self._params["calls"].append("first")
         return data, metadata
+
+
+class _CheckedStep(_FirstOrderedStep):
+    @property
+    def check_min_rows(self):
+        return True
 
 
 class _SecondOrderedStep(_BaseStep):
@@ -102,8 +122,8 @@ class _BadInputStep(_BaseStep):
 
 
 class _BaseTransformAggStep(PreprocessingStep):
-    def __init__(self, *, params):
-        super().__init__(params=params)
+    def __init__(self, *, variables, params):
+        super().__init__(variables=variables, params=params)
 
     @classmethod
     def get_specification(cls) -> specs.PreprocessingStepSpecification:
@@ -113,6 +133,13 @@ class _BaseTransformAggStep(PreprocessingStep):
             documentation="test",
             label="test",
             enabled=True,
+            variables=specs.PreprocessingVariableSpecification(
+                label="Variables",
+                desc="Variables to transform.",
+                types=[specs.InputDataType.INT],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+            ),
             components=[specs.ComponentType.AGGREGATION_SERVER],
         )
 
@@ -139,6 +166,13 @@ class _NoAggSpecStep(_BaseTransformAggStep):
             documentation="test",
             label="test",
             enabled=True,
+            variables=specs.PreprocessingVariableSpecification(
+                label="Variables",
+                desc="Variables to transform.",
+                types=[specs.InputDataType.INT],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+            ),
         )
 
 
@@ -153,37 +187,28 @@ def test_check_min_rows_uses_pandas_row_count(monkeypatch):
         )
 
 
-def test_apply_preprocessing_checks_min_rows_after_each_step(monkeypatch):
+def test_apply_preprocessing_checks_only_the_opted_in_step(monkeypatch):
     monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 1)
     monkeypatch.setattr(
         udf_service,
         "exareme3_preprocessing_step_classes",
-        {"drop_all": _DropAllStep},
+        {"drop_all": _DropAllStep, "checked": _CheckedStep},
     )
     data = pd.DataFrame({"x": [1, 2]})
+    calls = []
 
     with pytest.raises(InsufficientDataError, match="minimum required is 1"):
         udf_service._apply_preprocessing_steps_to_data_and_metadata(
             data=data,
             metadata={"x": {"is_categorical": False}},
-            preprocessing=[{"name": "drop_all", "parameters": {}}],
-            check_min_rows=True,
+            preprocessing=[
+                {"name": "drop_all", "variables": ["x"], "parameters": {}},
+                {"name": "checked", "variables": ["x"], "parameters": {"calls": calls}},
+            ],
             agg_client=None,
         )
 
-
-def test_apply_preprocessing_checks_min_rows_when_no_steps(monkeypatch):
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 3)
-    data = pd.DataFrame({"x": [1, 2]})
-
-    with pytest.raises(InsufficientDataError, match="minimum required is 3"):
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
-            data=data,
-            metadata={"x": {"is_categorical": False}},
-            preprocessing=[],
-            check_min_rows=True,
-            agg_client=None,
-        )
+    assert calls == []
 
 
 def test_apply_preprocessing_uses_request_order(monkeypatch):
@@ -198,10 +223,9 @@ def test_apply_preprocessing_uses_request_order(monkeypatch):
         data=pd.DataFrame({"x": [1, 2]}),
         metadata={"x": {"is_categorical": False}},
         preprocessing=[
-            {"name": "second", "parameters": {"calls": calls}},
-            {"name": "first", "parameters": {"calls": calls}},
+            {"name": "second", "variables": ["x"], "parameters": {"calls": calls}},
+            {"name": "first", "variables": ["x"], "parameters": {"calls": calls}},
         ],
-        check_min_rows=False,
         agg_client=None,
     )
 
@@ -231,10 +255,13 @@ def test_apply_preprocessing_passes_agg_client_only_to_steps_that_accept_it(
         data=pd.DataFrame({"x": [1, 2]}),
         metadata={"x": {"is_categorical": False}},
         preprocessing=[
-            {"name": "first", "parameters": {"calls": []}},
-            {"name": "agg_aware", "parameters": {"received_client": received_client}},
+            {"name": "first", "variables": ["x"], "parameters": {"calls": []}},
+            {
+                "name": "agg_aware",
+                "variables": ["x"],
+                "parameters": {"received_client": received_client},
+            },
         ],
-        check_min_rows=False,
         agg_client=agg_client,
     )
 
@@ -244,7 +271,9 @@ def test_apply_preprocessing_passes_agg_client_only_to_steps_that_accept_it(
 def test_base_transform_data_and_metadata_passes_agg_client_to_transform_data():
     received_client = []
     agg_client = _DummyAggClient()
-    step = _BaseTransformAggStep(params={"received_client": received_client})
+    step = _BaseTransformAggStep(
+        variables=["x"], params={"received_client": received_client}
+    )
 
     data, _ = step.transform_data_and_metadata(
         data=pd.DataFrame({"x": [1, 2]}),
@@ -287,7 +316,7 @@ def test_preprocessing_requirement_can_create_client_for_non_aggregation_udf(
         context_id="test-context",
         request_id="req",
         udf_registry_key="non_agg_udf",
-        preprocessing=[{"name": "agg_aware", "parameters": {}}],
+        preprocessing=[{"name": "agg_aware", "variables": ["x"], "parameters": {}}],
     )
 
     assert client is created_clients[0]
@@ -359,7 +388,7 @@ def test_run_udf_converts_preprocessing_bad_input_to_bad_user_input(monkeypatch)
     )
     system_args = SimpleNamespace(
         context_id="test-context",
-        preprocessing=[{"name": "bad_input", "parameters": {}}],
+        preprocessing=[{"name": "bad_input", "variables": ["x"], "parameters": {}}],
         metadata={"x": {"is_categorical": False}},
         inputdata=None,
         add_dataset_variable=False,
@@ -616,6 +645,7 @@ def test_run_udf_closes_agg_client_without_unregistering(monkeypatch, udf, expec
             [
                 {
                     "name": "missing_values_handler",
+                    "variables": ["x"],
                     "parameters": {"strategies": {"x": "mean"}},
                 }
             ],
@@ -623,7 +653,12 @@ def test_run_udf_closes_agg_client_without_unregistering(monkeypatch, udf, expec
             InsufficientDataError,
             "has only missing values",
         ),
-        ([{"name": "bad_input", "parameters": {}}], 1, BadUserInput, None),
+        (
+            [{"name": "bad_input", "variables": ["x"], "parameters": {}}],
+            1,
+            BadUserInput,
+            None,
+        ),
     ],
     ids=["minimum_rows", "imputation", "bad_input"],
 )

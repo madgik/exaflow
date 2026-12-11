@@ -66,12 +66,15 @@ def test_mixed_outputs_agree_across_controller_and_worker_protobuf(monkeypatch, 
     )
     names = ["before", *[f"pca_{index}" for index in range(1, count + 1)], "after"]
     parameters = {"new_column_names": names, "n_components": count}
-    step = AnalysisPreprocessingStepDTO(name="test_projection", parameters=parameters)
-    inputdata, cdes = analysis_request_validator._validate_and_apply_preprocessing(
+    step = AnalysisPreprocessingStepDTO(
+        name="test_projection", variables=["age"], parameters=parameters
+    )
+    prepared = analysis_request_validator._validate_and_apply_preprocessing(
         _request(preprocessing=[step]),
         {"test_projection": DynamicProjection.get_specification()},
         _cdes(),
     )
+    inputdata, cdes = prepared.transformed_inputdata, prepared.transformed_cdes
 
     request = worker_pb2.RunUdfRequest()
     ParseDict({"preprocessing": [step.model_dump(mode="json")]}, request.system_args)
@@ -81,7 +84,6 @@ def test_mixed_outputs_agree_across_controller_and_worker_protobuf(monkeypatch, 
         data=pd.DataFrame({"age": [20, 40]}),
         metadata={"age": _cdes()["age"].model_dump()},
         preprocessing=transported["preprocessing"],
-        check_min_rows=False,
         agg_client=None,
     )
     assert inputdata.variables[-len(names) :] == list(data.columns[1:]) == names
@@ -158,8 +160,13 @@ def test_count_parameter_min_is_optional_and_dto_preserves_dynamic_reference(min
     dto = _convert_transformer_specification_to_dto(specification)
     columns = dto.model_dump(mode="json")["outputs"]["columns"]
     assert columns == [
-        {**NUMERICAL, "column_count_param": None, "enumerations": None},
-        {**DYNAMIC, "enumerations": None},
+        {
+            **NUMERICAL,
+            "column_count_param": None,
+            "column_count_from_variables": False,
+            "enumerations": None,
+        },
+        {**DYNAMIC, "column_count_from_variables": False, "enumerations": None},
     ]
     assert dto.parameters["n_components"].min == minimum
 
@@ -290,6 +297,7 @@ def test_public_api_keeps_integer_type_validation(monkeypatch):
                 preprocessing=[
                     AnalysisPreprocessingStepDTO(
                         name="test_projection",
+                        variables=["age"],
                         parameters={
                             "n_components": 2.0,
                             "new_column_names": ["before", "pca_1", "pca_2", "after"],
@@ -402,16 +410,18 @@ def test_list_count_agrees_across_controller_and_worker_protobuf(monkeypatch, co
     names = [f"derived_{i}" for i in range(count)]
     step = AnalysisPreprocessingStepDTO(
         name="test_projection",
+        variables=["age"],
         parameters={
             "selected_items": [f"item_{i}" for i in range(count)],
             "new_column_names": names,
         },
     )
-    inputdata, cdes = analysis_request_validator._validate_and_apply_preprocessing(
+    prepared = analysis_request_validator._validate_and_apply_preprocessing(
         _request(preprocessing=[step]),
         {"test_projection": ListCountProjection.get_specification()},
         _cdes(),
     )
+    inputdata, cdes = prepared.transformed_inputdata, prepared.transformed_cdes
     request = worker_pb2.RunUdfRequest()
     ParseDict({"preprocessing": [step.model_dump(mode="json")]}, request.system_args)
     transported = MessageToDict(request.system_args, preserving_proto_field_name=True)
@@ -419,7 +429,6 @@ def test_list_count_agrees_across_controller_and_worker_protobuf(monkeypatch, co
         data=pd.DataFrame({"age": [20, 40]}),
         metadata={"age": _cdes()["age"].model_dump()},
         preprocessing=transported["preprocessing"],
-        check_min_rows=False,
         agg_client=None,
     )
     assert inputdata.variables[-count:] == list(data.columns[1:]) == names

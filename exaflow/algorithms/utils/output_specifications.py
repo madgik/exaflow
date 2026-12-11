@@ -6,7 +6,9 @@ from exaflow.algorithms.specifications import InputDataStatType
 from exaflow.algorithms.specifications import PreprocessingOutputEnumerationSource
 
 
-def resolve_output_metadata(specification, parameters, existing_metadata):
+def resolve_output_metadata(
+    specification, parameters, existing_metadata, *, variables=()
+):
     # worker_communication imports exaflow, which imports the preprocessing base.
     from exaflow.worker_communication import BadUserInput
 
@@ -23,6 +25,8 @@ def resolve_output_metadata(specification, parameters, existing_metadata):
         return source
 
     def output_width(column):
+        if column.column_count_from_variables:
+            return positive_count(len(variables), "variables")
         parameter_name = column.column_count_param
         if parameter_name is None:
             return 1
@@ -47,12 +51,7 @@ def resolve_output_metadata(specification, parameters, existing_metadata):
         )
     if len(set(names)) != len(names):
         raise BadUserInput("New column names must be unique.")
-    for name in names:
-        if name in existing_metadata:
-            raise BadUserInput(
-                f"Preprocessing step '{specification.name}' cannot create CDE "
-                f"'{name}' because it already exists."
-            )
+    validate_output_collisions(specification.name, names, existing_metadata)
 
     def value(parameter_name):
         return parameters.get(
@@ -98,6 +97,17 @@ def resolve_output_metadata(specification, parameters, existing_metadata):
             metadata["enumerations"] = {category: category for category in categories}
         resolved[name] = metadata
     return resolved
+
+
+def validate_output_collisions(step_name, output_names, existing_columns):
+    from exaflow.worker_communication import BadUserInput
+
+    for name in output_names:
+        if name in existing_columns:
+            raise BadUserInput(
+                f"Preprocessing step '{step_name}' cannot create CDE "
+                f"'{name}' because it already exists."
+            )
 
 
 def validate_output_metadata(expected, metadata, variables):

@@ -92,9 +92,10 @@ def test_reusable_contract_builds_full_creator_parameters():
 
 def test_reusable_parameters_replay_same_assignments():
     creator = KMeansClusterCreator(
+        variables=["x", "y"],
         params=build_kmeans_preprocessing_parameters(
             _reusable(), new_column_names=["cluster"]
-        )
+        ),
     )
     creator.validate_params(inputdata=_inputdata(), metadata={})
     transformed = creator.transform_data(
@@ -113,7 +114,11 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch
     ParseDict(
         {
             "preprocessing": [
-                {"name": "kmeans_cluster_creator", "parameters": parameters}
+                {
+                    "name": "kmeans_cluster_creator",
+                    "variables": ["x", "y"],
+                    "parameters": parameters,
+                }
             ]
         },
         request.system_args,
@@ -122,7 +127,9 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch
     transported_parameters = system_args["preprocessing"][0]["parameters"]
     assert type(transported_parameters["k"]) is float
 
-    KMeansClusterCreator(params=transported_parameters).validate_params(
+    KMeansClusterCreator(
+        variables=["x", "y"], params=transported_parameters
+    ).validate_params(
         inputdata=Inputdata(
             data_model="dm:0.1", datasets=["dataset"], variables=["x", "y", "outcome"]
         ),
@@ -141,7 +148,6 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch
         ),
         metadata={},
         preprocessing=system_args["preprocessing"],
-        check_min_rows=True,
         agg_client=DummyAggClient(),
     )
     assert data["cluster"].tolist() == ["cluster_1"] * 12 + ["cluster_2"] * 12
@@ -189,7 +195,7 @@ def test_reusable_signature_rejects_tampering_with_recomputed_fingerprint(change
         KMeansReusablePreprocessing.model_validate(payload), new_column_names=["group"]
     )
     with pytest.raises(BadUserInput, match="signature"):
-        KMeansClusterCreator(params=parameters).validate_params(
+        KMeansClusterCreator(variables=["x", "y"], params=parameters).validate_params(
             inputdata=current, metadata={}
         )
 
@@ -205,7 +211,7 @@ def test_reusable_rejects_missing_or_forged_signature(signature):
     else:
         payload["signature"] = signature
     with pytest.raises(BadUserInput, match="signature|replay payload"):
-        KMeansClusterCreator(params=parameters).validate_params(
+        KMeansClusterCreator(variables=["x", "y"], params=parameters).validate_params(
             inputdata=_inputdata(), metadata={}
         )
 
@@ -222,6 +228,6 @@ def test_reusable_signature_survives_json_order_and_zero_representation():
         KMeansReusablePreprocessing.model_validate(payload),
         new_column_names=["renamed"],
     )
-    KMeansClusterCreator(params=parameters).validate_params(
+    KMeansClusterCreator(variables=["x", "y"], params=parameters).validate_params(
         inputdata=_inputdata(), metadata={}
     )

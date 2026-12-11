@@ -203,7 +203,7 @@ Spec-load validation:
 Enum types:
 
 - `list`: `source` is the literal list of allowed values.
-- `input_var_names`: `source` contains `x`, `y`, or both; allowed values are selected variable names from `algorithm.x` and `algorithm.y`.
+- `input_var_names`: Algorithm specifications name `x`, `y`, or both. Preprocessing specifications name `variables`, which refers to the current step's selected columns.
 - `input_var_CDE_enums`: `source` contains one value, `x` or `y`; allowed values come from the CDE enumerations of the single selected variable in that slot.
 - `fixed_var_CDE_enums`: `source` contains one fixed CDE name; allowed values come from that CDE's enumerations.
 
@@ -215,8 +215,16 @@ Enum types:
 | `desc` | `string` | Short preprocessing description. | Use in compact UI. |
 | `documentation` | `string` | Longer preprocessing explanation. | Use in details/help views. |
 | `label` | `string` | Human-readable preprocessing name. | Use as display label. |
+| `variables` | `PreprocessingVariableSpecificationDTO` | Column selection for this step. | Use the types, statistical types, count bounds, and `requires_all` to validate the list. |
 | `parameters` | `object \| null` | Map of step parameter name to `ParameterSpecificationDTO`. | Validate like algorithm parameters. |
 | `outputs` | `PreprocessingOutputsSpecificationDTO \| null` | Ordered definitions of new columns. | Names come from the parameter referenced by `new_column_names_param`. |
+| `required_preprocessing` | `string[]` | IDs of preprocessing steps that must run earlier. | An empty list means the step has no prerequisites. |
+
+The preprocessing variable specification extends `InputDataSpecificationDTO`
+with `requires_all`. When true, select every workflow column available to the
+step, including outputs of earlier steps. Missing Values Handler and
+Longitudinal Transformer set this flag. For the other steps it defaults to
+false.
 
 ### `PreprocessingOutputsSpecificationDTO`
 
@@ -228,8 +236,8 @@ Enum types:
 Each column declares `type` (`text`, `int`, or `real`) and `stattype`
 (`nominal` or `numerical`). Nominal outputs support text/integer types and require
 `enumerations`; numerical outputs support integer/real types and serialize
-`enumerations: null`. A missing or null `column_count_param` describes one output
-column. When non-null, `column_count_param` references a required request
+`enumerations: null`. A definition without a count source describes one
+output column. When non-null, `column_count_param` references a required request
 parameter. For a single-valued integer parameter, the definition repeats by its
 supplied positive value. For a parameter declared with `multiple: true`, it
 repeats by the length of the supplied nonempty list. The declared parameter
@@ -237,12 +245,10 @@ specification determines which rule applies; scalar integers and lists are not
 interchangeable. The integer parameter may declare `min` to guide clients, but
 `min` is not required by this contract. Missing values never fall back to defaults.
 
-For example, `column_count_param: "source_variables"` with
-`source_variables: ["crp", "subjectage"]` requires two output names. No separate
-numeric count is required from the caller. This extends the meaning of the
-existing field without adding DTO fields; clients resolving output counts must
-also handle references to list parameters. Existing integer references retain
-their behavior.
+`column_count_from_variables: true` repeats the definition for each entry in
+the step's `variables` list. For example, Standard Scaler with
+`variables: ["crp", "subjectage"]` requires two output names in that order.
+The two column-count sources are mutually exclusive.
 
 Fixed and dynamic definitions can appear together, including multiple dynamic
 blocks. Expand definitions in declaration order, then consume names from the
@@ -252,7 +258,7 @@ collide with existing or earlier generated columns. There is no literal
 `column_count` field and no automatic backend naming. Unset optional output and
 enumeration-source fields are serialized as `null`, consistent with other
 optional specification fields. For example, a fixed numerical column is returned
-as `{"type": "real", "stattype": "numerical", "column_count_param": null, "enumerations": null}`. Examples below may omit unused optional fields for
+as `{"type": "real", "stattype": "numerical", "column_count_param": null, "column_count_from_variables": false, "enumerations": null}`. Examples below may omit unused optional fields for
 brevity; clients must accept their null representation. Removing null filtering
 changes the JSON shape but does not change validation or output resolution.
 
@@ -318,9 +324,9 @@ For request values `n_components: 2` and
 `score`; the second describes both component columns. Two fixed numerical
 outputs remain two separate definitions without `column_count_param`.
 
-This illustrates the output contract; it does not add a PCA preprocessing step.
-An actual PCA step must also validate its available-component limit. Clients may
-suggest `pca_1` through `pca_k`, but the request must supply names explicitly.
+PCA Column Creator uses `column_count_param: "selected_components"` and
+requires one output name per selected component. For PCA Column Creator
+requests, remove the former `n_components` parameter.
 Public request validation requires integer counts. Worker protobuf transport
 represents numbers as doubles, so resolution also accepts exact integer-valued
 floats there. Fractional, nonfinite, boolean, missing, and nonpositive counts
@@ -352,8 +358,11 @@ service and consumer changes together if reverting this contract.
 Preprocessing behavior:
 
 - Request step names must exist in the enabled preprocessing specifications.
-- Step names listed in `required_preprocessing` must be present in request
-  `preprocessing`; the server does not inject required steps automatically.
+- Include each step's `required_preprocessing` entries earlier in the request list.
+  Include algorithm prerequisites anywhere in that list. A missing or late step
+  prerequisite returns HTTP 460.
+- Put `missing_values_handler` before any other built-in preprocessing step.
+  Supply a strategy for every column in the step's `variables` list.
 - Step parameters are validated with the same rules as algorithm parameters.
 - Each step then runs implementation-specific `validate_params`.
 - Steps may transform selected `x`/`y` variable names and metadata before final algorithm validation.
@@ -395,20 +404,27 @@ Example:
   "inputdata": {
     "data_model": "dementia:0.1",
     "datasets": ["dataset_a"],
-    "validation_datasets": ["dataset_validation"],
-    "filters": {},
+    "filters": null,
     "variables": ["age", "sex", "outcome"]
   },
   "preprocessing": [
     {
+      "name": "missing_values_handler",
+      "variables": ["age", "sex", "outcome"],
+      "parameters": {
+        "strategies": {"age": "median", "sex": "drop", "outcome": "drop"}
+      }
+    },
+    {
       "name": "categorical_column_creator",
+      "variables": ["age"],
       "parameters": {
         "new_column_names": ["risk_group"],
-        "strategy": "filter_rules",
         "rules": {
           "high": {
-            "condition": "AND",
-            "rules": []
+            "id": "age",
+            "operator": "greater_or_equal",
+            "value": 65
           }
         },
         "default_enumeration": "low"
@@ -419,9 +435,7 @@ Example:
     "name": "linear_regression",
     "x": ["risk_group", "sex"],
     "y": ["outcome"],
-    "parameters": {
-      "parameter_name": "value"
-    }
+    "parameters": {}
   }
 }
 ```
@@ -432,7 +446,7 @@ Example:
 | --- | --- | --- | --- |
 | `request_id` | `string \| null` | Optional client request id. | Supplied strings must match `^[A-Za-z0-9_-]{1,128}$`. If omitted or null, the server generates one. |
 | `inputdata` | `AnalysisInputDataDTO` | Data model, datasets, filter, and source variables loaded before preprocessing. | Required. |
-| `preprocessing` | `AnalysisPreprocessingStepDTO[] \| null` | Ordered preprocessing step configuration. | Step names must exist in enabled preprocessing specs, and required preprocessing steps must be included. |
+| `preprocessing` | `AnalysisPreprocessingStepDTO[] \| null` | Ordered preprocessing step configuration. | Use enabled steps and list each prerequisite before the step that requires it. |
 | `algorithm` | `AnalysisAlgorithmDTO` | Selected algorithm name, final algorithm `x`, `y`, and parameter values. | Required. |
 
 **Request ID compatibility:** caller-provided IDs are restricted to 1–128 ASCII
@@ -449,14 +463,25 @@ rewritten. Clients previously using IDs outside this format must update them.
 | `datasets` | `string[]` | Training dataset names. | Required; every value must exist for `data_model`. |
 | `validation_datasets` | `string[] \| null` | Validation dataset names. | Required only when the algorithm spec has `requires_validation_datasets=true`; forbidden otherwise. |
 | `filters` | `object \| null` | Query-builder filter JSON. | Optional; must use valid CDE ids, operators, conditions, and value types. |
-| `variables` | `string[]` | Source variables available before preprocessing. | Include all raw variables used by filters, preprocessing parameters, and algorithm inputs that are not created by preprocessing. |
+| `variables` | `string[]` | Source variables available before preprocessing. | Include the raw columns required by preprocessing and the algorithm. |
 
 ### `AnalysisPreprocessingStepDTO`
 
 | Field | Type | Meaning | Validation / UI Notes |
 | --- | --- | --- | --- |
 | `name` | `string` | Preprocessing step id. | Must exist in enabled preprocessing specs. |
+| `variables` | `string[]` | Ordered columns selected for this step. | Required and nonempty. Use distinct raw or earlier output columns that satisfy the step's input specification. |
 | `parameters` | `object` | Step parameter values. | Validated against the selected step's parameter specs. |
+
+**Preprocessing request compatibility:** Add `variables` to each step.
+For Standard Scaler, move the former `parameters.source_variables` list.
+For PCA and K-means Column Creator, move the former `parameters.variables`
+list and supply the recipe's feature list for replay. Categorical Column
+Creator evaluates `rules` directly, so remove its former `strategy` field.
+For Missing Values Handler, include every workflow column available to that
+step and supply a strategy for each. Combine partial handlers into a single
+full-selection step.
+Update the controller, workers, and request producers together.
 
 ### `AnalysisAlgorithmDTO`
 
@@ -507,11 +532,13 @@ Parameter checks:
 
 Preprocessing checks:
 
-- Only allow step names from `AlgorithmSpecificationDTO.preprocessing`.
+- Use step names from `GET /specifications/preprocessing`.
+- Select columns for each step using its `variables` specification. Variables
+  become available as earlier steps declare them.
 - Validate each step's parameters using `ParameterSpecificationDTO`.
-- Submit steps in the order they should run. The server does not reorder
-  preprocessing steps.
-- Expect preprocessing to possibly transform effective `x`, `y`, and metadata before algorithm validation.
+- Submit steps in execution order, with all prerequisites listed before their
+  dependent steps.
+- Use the post-preprocessing columns and metadata to validate `algorithm.x` and `algorithm.y`.
 
 ### Filter Contract
 

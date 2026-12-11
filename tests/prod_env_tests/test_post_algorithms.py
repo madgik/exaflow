@@ -34,6 +34,7 @@ def get_parametrization_list_exception_cases():
         "preprocessing": [
             {
                 "name": "missing_values_handler",
+                "variables": ["test_cde1", "test_cde2", "test_cde3"],
                 "parameters": {
                     "strategies": {
                         "test_cde1": "drop",
@@ -84,6 +85,7 @@ def get_parametrization_list_exception_cases():
         "preprocessing": [
             {
                 "name": "missing_values_handler",
+                "variables": ["lefthippocampus", "alzheimerbroadcategory"],
                 "parameters": {
                     "strategies": {
                         "lefthippocampus": "drop",
@@ -144,6 +146,7 @@ def test_post_algorithm_with_request_id():
         "preprocessing": [
             {
                 "name": "missing_values_handler",
+                "variables": ["lefthippocampus"],
                 "parameters": {"strategies": {"lefthippocampus": "drop"}},
             }
         ],
