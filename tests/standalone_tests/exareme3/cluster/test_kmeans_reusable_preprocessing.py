@@ -141,7 +141,6 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch
         ),
         metadata={},
         preprocessing=system_args["preprocessing"],
-        check_min_rows=True,
         agg_client=DummyAggClient(),
     )
     assert data["cluster"].tolist() == ["cluster_1"] * 12 + ["cluster_2"] * 12

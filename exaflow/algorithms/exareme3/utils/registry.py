@@ -101,8 +101,8 @@ def exareme3_udf(
     - with_aggregation_server: whether the UDF expects an agg_client.
     - enable_lazy_aggregation: override to force on/off lazy batching. Defaults to
       matching with_aggregation_server.
-    - check_min_rows: whether the worker enforces the minimum row count before
-      running the UDF. Set False only for UDFs that mask small groups themselves.
+    - check_min_rows: whether to check the UDF's input after preprocessing.
+      Set False only for UDFs that mask small groups themselves.
     """
 
     def decorator(func: Callable) -> Callable:

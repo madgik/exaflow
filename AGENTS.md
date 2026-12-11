@@ -223,6 +223,19 @@ ownership. Non-negotiable boundaries:
 - Treat `.deployment.toml`, config files under `configs/`, and CI secret usage
   as environment-specific. Do not broaden what is logged or committed.
 
+### Preprocessing minimum-row checks
+
+- Set `check_min_rows=True` when a step fits shared parameters from the current
+  rows, such as a pooled scale or PCA components. The worker checks the rows
+  entering that step, after any earlier drops and before aggregation.
+- Leave `check_min_rows=False` for local work such as dropping rows, imputing
+  values locally, or clipping outliers, and for applying fixed rules or saved
+  parameters. Enable it for a local step only when an explicit privacy policy
+  requires a worker minimum for that step.
+- Override `PreprocessingStep.check_min_rows` to enable the check. Each UDF's
+  registry flag applies at UDF execution. A worker-level check counts all rows
+  on that worker. Apply a separate policy when eligibility is defined per dataset.
+
 ## PR Expectations
 
 Every agent change should report:

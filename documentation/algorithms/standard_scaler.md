@@ -56,11 +56,10 @@ names use shared validation. The step additionally validates numerical source
 metadata and distinct source selections. Fitted state is internal to execution;
 it is not retained between analysis requests.
 
-The existing worker row checks and downstream summary masking remain in effect.
-The step adds no per-dataset or per-feature non-missing threshold and does not
-exclude small groups from fitting. Masked groups can still influence fitted
-statistics; paired source/derived summaries can reveal those statistics. This
-is not a differential-privacy guarantee.
+Before fitting, the runtime applies the configured minimum row count to each
+worker's input. It uses the total number of rows after earlier preprocessing.
+Within an eligible worker, a dataset with fewer rows can still influence the fit.
+Paired summaries of source and scaled columns can reveal fitted parameters.
 
 Infinite inputs and globally unobserved sources use `BadUserInput` (HTTP 460).
 Nonfinite computed statistics use `AnalysisExecutionError` (HTTP 462). Invalid

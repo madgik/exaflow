@@ -82,10 +82,10 @@ def test_algorithm_spec_required_preprocessing_defaults_to_empty_list():
 )
 def test_builtin_preprocessing_spec_dto_exposes_prerequisites(name):
     spec = exareme3_preprocessing_step_classes[name].get_specification()
-    dto = _convert_transformer_specification_to_dto(spec)
+    dto = _convert_transformer_specification_to_dto(spec).model_dump(mode="json")
     expected = [] if name == "missing_values_handler" else ["missing_values_handler"]
 
-    assert dto.model_dump(mode="json")["required_preprocessing"] == expected
+    assert dto["required_preprocessing"] == expected
 
 
 def test_algorithm_spec_dto_exposes_flat_xy_without_inputdata_or_preprocessing():

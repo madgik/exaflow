@@ -135,7 +135,7 @@ def test_standard_scaler_source_preserved_and_output_visible_downstream(
 
 
 @pytest.mark.parametrize("case", ["small_group", "empty_population"])
-def test_standard_scaler_existing_masking_and_next_request_succeeds(case):
+def test_standard_scaler_rejects_below_minimum_and_next_request_succeeds(case):
     # Select one observed fixture value using midpoint bounds, avoiding fragile
     # equality comparisons between CSV and SQL floating-point parsers.
     fixture = Path(__file__).parents[1] / "test_data" / "dementia_v_0_1" / "edsd0.csv"
@@ -164,20 +164,8 @@ def test_standard_scaler_existing_masking_and_next_request_succeeds(case):
         ],
     }
     response = requests.post(analysis_url, json=request, timeout=(5, 60))
-    if case == "empty_population":
-        assert response.status_code == 460, response.text
-        assert "no valid observations" in response.text, response.text
-    else:
-        # Describe retains its own masking; the scaler has no extra group floor.
-        assert response.status_code == 200, response.text
-        records = [
-            record
-            for record in response.json()["featurewise"]
-            if record["variable"] in {SOURCE, OUTPUT}
-        ]
-        assert {record["variable"] for record in records} == {SOURCE, OUTPUT}
-        assert all(record["data"] is None for record in records)
-    # A failed empty fit must also release peers waiting in aggregation.
+    assert response.status_code == 461, response.text
+
     following = requests.post(
         analysis_url,
         json=payload([step()], [SOURCE, OUTPUT], datasets=["edsd0"]),

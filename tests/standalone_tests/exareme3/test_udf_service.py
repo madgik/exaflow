@@ -59,6 +59,8 @@ class _FailingUnregisterAggClient(_DummyAggClient):
 
 
 class _BaseStep:
+    check_min_rows = False
+
     def __init__(self, *, params):
         self._params = params
 
@@ -76,6 +78,12 @@ class _FirstOrderedStep(_BaseStep):
     def transform_data_and_metadata(self, *, data, metadata, agg_client=None):
         self._params["calls"].append("first")
         return data, metadata
+
+
+class _CheckedStep(_FirstOrderedStep):
+    @property
+    def check_min_rows(self):
+        return True
 
 
 class _SecondOrderedStep(_BaseStep):
@@ -153,37 +161,28 @@ def test_check_min_rows_uses_pandas_row_count(monkeypatch):
         )
 
 
-def test_apply_preprocessing_checks_min_rows_after_each_step(monkeypatch):
+def test_apply_preprocessing_checks_only_the_opted_in_step(monkeypatch):
     monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 1)
     monkeypatch.setattr(
         udf_service,
         "exareme3_preprocessing_step_classes",
-        {"drop_all": _DropAllStep},
+        {"drop_all": _DropAllStep, "checked": _CheckedStep},
     )
     data = pd.DataFrame({"x": [1, 2]})
+    calls = []
 
     with pytest.raises(InsufficientDataError, match="minimum required is 1"):
         udf_service._apply_preprocessing_steps_to_data_and_metadata(
             data=data,
             metadata={"x": {"is_categorical": False}},
-            preprocessing=[{"name": "drop_all", "parameters": {}}],
-            check_min_rows=True,
+            preprocessing=[
+                {"name": "drop_all", "parameters": {}},
+                {"name": "checked", "parameters": {"calls": calls}},
+            ],
             agg_client=None,
         )
 
-
-def test_apply_preprocessing_checks_min_rows_when_no_steps(monkeypatch):
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 3)
-    data = pd.DataFrame({"x": [1, 2]})
-
-    with pytest.raises(InsufficientDataError, match="minimum required is 3"):
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
-            data=data,
-            metadata={"x": {"is_categorical": False}},
-            preprocessing=[],
-            check_min_rows=True,
-            agg_client=None,
-        )
+    assert calls == []
 
 
 def test_apply_preprocessing_uses_request_order(monkeypatch):
@@ -201,7 +200,6 @@ def test_apply_preprocessing_uses_request_order(monkeypatch):
             {"name": "second", "parameters": {"calls": calls}},
             {"name": "first", "parameters": {"calls": calls}},
         ],
-        check_min_rows=False,
         agg_client=None,
     )
 
@@ -234,7 +232,6 @@ def test_apply_preprocessing_passes_agg_client_only_to_steps_that_accept_it(
             {"name": "first", "parameters": {"calls": []}},
             {"name": "agg_aware", "parameters": {"received_client": received_client}},
         ],
-        check_min_rows=False,
         agg_client=agg_client,
     )
 

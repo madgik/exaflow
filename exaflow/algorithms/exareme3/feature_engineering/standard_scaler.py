@@ -10,6 +10,10 @@ from exaflow.worker_communication import BadUserInput
 
 
 class StandardScalerStep(PreprocessingStep):
+    @property
+    def check_min_rows(self) -> bool:
+        return True
+
     @classmethod
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(

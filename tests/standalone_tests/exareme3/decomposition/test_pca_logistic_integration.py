@@ -175,7 +175,6 @@ def _apply_pca_creator(*, selected_components):
                     },
                 }
             ],
-            check_min_rows=False,
             agg_client=_agg_client(),
         )
     )

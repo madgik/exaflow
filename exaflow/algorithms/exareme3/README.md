@@ -53,8 +53,8 @@ are resolved recursively; duplicate filenames are rejected.
   - Override `add_dataset_variable` (default `False`) to include the dataset
     column.
   - A UDF that masks small groups itself opts out of the minimum-row check where
-    it is registered: `@exareme3_udf(check_min_rows=False)`. The worker enforces
-    the check for every other UDF.
+    it is registered: `@exareme3_udf(check_min_rows=False)`. The worker checks
+    the rows immediately before calling a UDF that enables the check.
   - Missing-value handling is modeled as preprocessing (`missing_values_handler`)
     with a per-variable `strategies` map
     (`drop`, `mean`, `median`, `most_frequent`, `constant`), instead of a
@@ -167,5 +167,5 @@ are resolved recursively; duplicate filenames are rejected.
 - Prefer `self.run_local_udf(...)` for worker dispatch instead of direct engine access.
 - When using aggregation, aggregate numpy arrays and convert to lists before
   returning to stay JSON-serializable.
-- Preserve privacy checks (minimum row count) unless the UDF is registered with
-  `@exareme3_udf(check_min_rows=False)`.
+- Follow the [minimum-row rules](../../../AGENTS.md#preprocessing-minimum-row-checks)
+  when overriding `check_min_rows` on a preprocessing step class.

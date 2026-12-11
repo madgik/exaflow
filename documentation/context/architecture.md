@@ -48,7 +48,9 @@ flowchart TD
 1. Algorithm wrappers under `exaflow/algorithms/exareme3` dispatch registered
    UDF calls to workers.
 1. Workers load Arrow/Pandas data from DuckDB, apply worker-side preprocessing,
-   enforce minimum-row privacy checks, and execute registered UDFs.
+   and execute registered UDFs. The worker checks the step instance's
+   `check_min_rows` property before its transformation and the UDF registry flag
+   before UDF execution.
 1. Optional aggregation-server-aware UDFs push partial values to the gRPC
    aggregation server and read combined results.
 1. The algorithm returns a Pydantic model, serialized by the strategy as JSON.

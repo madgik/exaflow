@@ -255,7 +255,6 @@ def test_scaler_does_not_add_a_nonmissing_floor_to_worker_row_policy(count):
         data=frame,
         metadata=metadata(),
         preprocessing=[{"name": "standard_scaler", "parameters": parameters()}],
-        check_min_rows=True,
         agg_client=client,
     )
     assert client.calls == 3
@@ -268,16 +267,25 @@ def test_scaler_does_not_add_a_nonmissing_floor_to_worker_row_policy(count):
     )
 
 
-def test_existing_worker_minimum_still_rejects_a_small_participant(monkeypatch):
+def test_scaler_rejects_a_small_participant_even_when_udf_opts_out(monkeypatch):
     frame = pd.DataFrame({"crp": np.arange(9.0)})
     original = frame.copy(deep=True)
     client = CountingClient()
     with pytest.raises(InsufficientDataError, match="minimum required is 10"):
-        run_scaler_request(monkeypatch, frame, client)
+        run_scaler_request(monkeypatch, frame, client, check_min_rows=False)
     assert client.calls == 0
     assert client.unregistered
     assert client.closed
     pd.testing.assert_frame_equal(frame, original)
+
+    eligible = CountingClient()
+    assert run_scaler_request(
+        monkeypatch,
+        pd.DataFrame({"crp": np.arange(10.0)}),
+        eligible,
+        check_min_rows=False,
+    ) == {"rows": 10}
+    assert eligible.calls == 3
 
 
 @pytest.mark.parametrize(
@@ -334,7 +342,6 @@ def test_scaler_uses_worker_policy_without_silently_excluding_small_datasets(
         data=frame,
         metadata=metadata(),
         preprocessing=[{"name": "standard_scaler", "parameters": parameters()}],
-        check_min_rows=True,
         agg_client=client,
     )
     assert client.calls == 3
@@ -460,7 +467,6 @@ def test_real_worker_preprocessing_loop_forwards_derived_column():
                     ),
                 },
             ],
-            check_min_rows=True,
             agg_client=DummyAggClient(),
         )
     )
@@ -471,10 +477,8 @@ def test_real_worker_preprocessing_loop_forwards_derived_column():
 
 
 @pytest.mark.parametrize("count", [1, 2, 3])
-@pytest.mark.parametrize("partition_at", [0, 13, 40])
-def test_multiple_sources_preserve_order_values_and_empty_participants(
-    count, partition_at
-):
+@pytest.mark.parametrize("partition_at", [10, 13, 30])
+def test_multiple_sources_preserve_order_and_values_across_workers(count, partition_at):
     frame = pd.DataFrame(
         {
             "crp": np.linspace(2, 20, 40),
@@ -514,7 +518,6 @@ def test_multiple_sources_preserve_order_values_and_empty_participants(
                 data=part.copy(),
                 metadata=deepcopy({**source_metadata, **HANDLER_METADATA}),
                 preprocessing=transported["preprocessing"],
-                check_min_rows=False,
                 agg_client=SimulatedAggClient(
                     worker_id=worker_id, coordinator=coordinator
                 ),
@@ -570,10 +573,11 @@ def test_controller_rejects_duplicate_sources_with_matching_output_count():
 
 def test_describe_retains_its_own_small_group_masking_after_scaling():
     data, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
-        data=pd.DataFrame({"crp": [42.0], "dataset": ["test"]}),
+        data=pd.DataFrame(
+            {"crp": [42.0, *np.arange(10.0)], "dataset": ["small", *(["large"] * 10)]}
+        ),
         metadata=metadata(),
         preprocessing=[{"name": "standard_scaler", "parameters": parameters()}],
-        check_min_rows=False,
         agg_client=DummyAggClient(),
     )
     report = Describe(DummyAggClient()).describe(
@@ -584,6 +588,7 @@ def test_describe_retains_its_own_small_group_masking_after_scaling():
         nominal_levels={},
         group_column="dataset",
     )
-    records = report.recs + report.global_recs
-    assert {record["variable"] for record in records} == {"crp", "crp__scaled"}
-    assert all(record["data"] is None for record in records)
+    records = {(rec["group"], rec["variable"]): rec["data"] for rec in report.recs}
+    for variable in ("crp", "crp__scaled"):
+        assert records["small", variable] is None
+        assert records["large", variable]["num_dtps"] == 10
