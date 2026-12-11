@@ -81,7 +81,6 @@ def test_mixed_outputs_agree_across_controller_and_worker_protobuf(monkeypatch, 
         data=pd.DataFrame({"age": [20, 40]}),
         metadata={"age": _cdes()["age"].model_dump()},
         preprocessing=transported["preprocessing"],
-        check_min_rows=False,
         agg_client=None,
     )
     assert inputdata.variables[-len(names) :] == list(data.columns[1:]) == names
@@ -419,7 +418,6 @@ def test_list_count_agrees_across_controller_and_worker_protobuf(monkeypatch, co
         data=pd.DataFrame({"age": [20, 40]}),
         metadata={"age": _cdes()["age"].model_dump()},
         preprocessing=transported["preprocessing"],
-        check_min_rows=False,
         agg_client=None,
     )
     assert inputdata.variables[-count:] == list(data.columns[1:]) == names

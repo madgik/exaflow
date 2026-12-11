@@ -16,7 +16,6 @@ from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierTail
 from exaflow.algorithms.fedloom.outliers.outlier_report import WinsorizationHelper
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.worker_communication import BadUserInput
-from exaflow.worker_communication import InsufficientDataError
 
 
 class OutlierWinsorizer(PreprocessingStep):
@@ -191,20 +190,10 @@ class OutlierWinsorizer(PreprocessingStep):
         *,
         data: pd.DataFrame,
     ) -> pd.DataFrame:
-        from exaflow.worker import config as worker_config
-
         rules = self._make_rules()
-        if not rules:
+        if not rules or len(data) == 0:
+            self._metadata_bounds = {}
             return data
-
-        # Downstream UDFs such as describe can opt out of the service's check.
-        num_rows = len(data)
-        minimum = worker_config.privacy.minimum_row_count
-        if num_rows < minimum:
-            raise InsufficientDataError(
-                f"Insufficient data returned {num_rows} rows; minimum required is "
-                f"{minimum}."
-            )
 
         missing_columns = sorted(set(rules) - set(data.columns))
         if missing_columns:

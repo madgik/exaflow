@@ -10,6 +10,10 @@ from exaflow.worker_communication import BadUserInput
 
 
 class StandardScalerStep(PreprocessingStep):
+    @property
+    def check_min_rows(self) -> bool:
+        return True
+
     @classmethod
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(
@@ -26,7 +30,8 @@ class StandardScalerStep(PreprocessingStep):
                 "numerically indistinguishable scales use one. Missing values "
                 "are ignored during fitting and remain missing in the output; "
                 "a source with no observed values is rejected. Infinite values "
-                "are rejected. Empty participants contribute neutral statistics. "
+                "are rejected. Fitting uses data from sites that meet the "
+                "configured minimum row count after earlier preprocessing. "
                 "The original columns are retained within the request. "
                 "The fitted object is internal to the execution; no recipe or "
                 "cross-request replay parameter is provided. Methodology is "

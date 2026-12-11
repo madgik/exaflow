@@ -36,8 +36,10 @@ for mathematics, aggregation flow, numerical decisions, and reference comparison
 
 The wrapper fits all selected sources independently, appends the derived values,
 and declares real numerical metadata through the common outputs framework.
-Existing worker row checks and downstream suppression remain unchanged. No
-per-dataset/non-missing threshold or silent group exclusion is added.
+
+Before fitting, the runtime applies the configured minimum row count to each
+worker's input after earlier preprocessing. The check counts all rows on that
+worker, so datasets with fewer rows can still contribute on an eligible worker.
 
 ## Outputs and limitations
 

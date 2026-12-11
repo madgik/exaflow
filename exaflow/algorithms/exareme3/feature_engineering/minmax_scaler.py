@@ -16,6 +16,10 @@ class MinMaxScalerStep(PreprocessingStep):
         bounds = self._params.get("feature_range")
         self._feature_range = (0.0, 1.0) if bounds is None else bounds
 
+    @property
+    def check_min_rows(self) -> bool:
+        return True
+
     @classmethod
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(

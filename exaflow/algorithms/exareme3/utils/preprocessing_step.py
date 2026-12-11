@@ -22,6 +22,11 @@ class PreprocessingStep(ABC):
     ) -> None:
         self._params = params
 
+    @property
+    def check_min_rows(self) -> bool:
+        """Whether the worker should check its row count before running this step."""
+        return False
+
     @classmethod
     @abstractmethod
     def get_specification(cls) -> PreprocessingStepSpecification:

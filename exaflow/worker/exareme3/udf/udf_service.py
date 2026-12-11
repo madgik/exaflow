@@ -56,8 +56,11 @@ def run_udf(
             data=data,
             metadata=metadata,
             preprocessing=preprocessing,
-            check_min_rows=exareme3_registry.min_rows_check_required(udf_registry_key),
             agg_client=agg_client,
+        )
+        _check_min_rows_or_raise(
+            data=data,
+            check_min_rows=exareme3_registry.min_rows_check_required(udf_registry_key),
         )
         return _execute_udf(
             udf=udf,
@@ -212,33 +215,25 @@ def _apply_preprocessing_steps_to_data_and_metadata(
     data,
     metadata: dict,
     preprocessing: Optional[List[Dict[str, Any]]],
-    check_min_rows: bool,
     agg_client: Optional[AggregationClient],
 ):
     data = convert_to_pandas_dataframe(data)
-    _check_min_rows_or_raise(
-        data=data,
-        check_min_rows=check_min_rows,
-    )
 
-    for preprocessing_step in preprocessing or []:
-        preprocessing_step_name = preprocessing_step["name"]
-        preprocessing_step_params = preprocessing_step.get("parameters", {})
+    for step_config in preprocessing or []:
         preprocessing_step_cls = exareme3_preprocessing_step_classes[
-            preprocessing_step_name
+            step_config["name"]
         ]
-        step_metadata = metadata
         preprocessing_step = preprocessing_step_cls(
-            params=preprocessing_step_params,
-        )
-        data, metadata = preprocessing_step.transform_data_and_metadata(
-            data=data,
-            metadata=step_metadata,
-            agg_client=agg_client,
+            params=step_config.get("parameters", {}),
         )
         _check_min_rows_or_raise(
             data=data,
-            check_min_rows=check_min_rows,
+            check_min_rows=preprocessing_step.check_min_rows,
+        )
+        data, metadata = preprocessing_step.transform_data_and_metadata(
+            data=data,
+            metadata=metadata,
+            agg_client=agg_client,
         )
     return data, metadata
 

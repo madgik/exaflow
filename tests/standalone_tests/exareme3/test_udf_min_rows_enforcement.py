@@ -9,6 +9,9 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from exaflow.algorithms.exareme3.missing_values.missing_values_handler import (
+    MissingValuesHandler,
+)
 from exaflow.worker.exareme3.udf import udf_service
 from exaflow.worker_communication import InsufficientDataError
 from exaflow.worker_communication import RunUdfSystemArgs
@@ -40,10 +43,10 @@ def two_row_worker(monkeypatch):
     )
 
 
-def _system_args(**extra):
+def _system_args(*, preprocessing=None, **extra):
     return SimpleNamespace(
         context_id="ctx-min-rows",
-        preprocessing=[],
+        preprocessing=preprocessing or [],
         metadata={"x": {"is_categorical": False}},
         inputdata=None,
         add_dataset_variable=False,
@@ -75,6 +78,87 @@ def test_registered_exemption_skips_the_minimum_row_check(monkeypatch, two_row_w
     )
 
     assert _run(_system_args()) == {"rows": 2}
+
+
+def test_final_udf_checks_its_input_after_preprocessing(monkeypatch, two_row_worker):
+    seen = []
+
+    def transform_step(self, *, data, metadata, agg_client=None):
+        seen.append(len(data))
+        return data.iloc[:1], metadata
+
+    monkeypatch.setattr(
+        MissingValuesHandler, "transform_data_and_metadata", transform_step
+    )
+    monkeypatch.setattr(
+        udf_service.exareme3_registry, "min_rows_check_required", lambda key: True
+    )
+    args = _system_args(
+        preprocessing=[{"name": "missing_values_handler", "parameters": {}}]
+    )
+
+    with pytest.raises(InsufficientDataError, match="returned 1 rows"):
+        _run(args)
+
+    assert seen == [2]
+
+
+@pytest.mark.parametrize(
+    "step, parameters",
+    [
+        (
+            "standard_scaler",
+            {"source_variables": ["x"], "new_column_names": ["scaled"]},
+        ),
+        (
+            "pca_column_creator",
+            {
+                "variables": ["x"],
+                "selected_components": ["PC1"],
+                "new_column_names": ["pc1"],
+                "n_components": 1,
+            },
+        ),
+    ],
+)
+def test_fitted_step_checks_after_drops_even_when_udf_opts_out(
+    monkeypatch, two_row_worker, step, parameters
+):
+    cleanup = []
+
+    def unexpected_sum(*args):
+        pytest.fail("A below-minimum worker contributed to the fit")
+
+    client = SimpleNamespace(
+        sum=unexpected_sum,
+        unregister=lambda: cleanup.append("unregister"),
+        close=lambda: cleanup.append("close"),
+    )
+    monkeypatch.setattr(
+        udf_service,
+        "_load_worker_data_for_udf",
+        lambda **_: pd.DataFrame({"x": [1, 2, None]}),
+    )
+    monkeypatch.setattr(
+        udf_service, "_create_aggregation_client_if_required", lambda **_: client
+    )
+    monkeypatch.setattr(
+        udf_service.exareme3_registry, "min_rows_check_required", lambda key: False
+    )
+    args = _system_args(
+        preprocessing=[
+            {
+                "name": "missing_values_handler",
+                "parameters": {"strategies": {"x": "drop"}},
+            },
+            {"name": step, "parameters": parameters},
+        ]
+    )
+
+    with pytest.raises(InsufficientDataError, match="2 rows; minimum required is 3"):
+        _run(args)
+
+    assert cleanup == ["unregister", "close"]
 
 
 def test_minimum_row_decision_is_looked_up_by_udf_registry_key(

@@ -105,7 +105,7 @@ def test_registration_specification_and_dto():
 
 
 def test_worker_preserves_endpoints_with_asymmetric_output_bounds():
-    frame = pd.DataFrame({"x": [0.0, 1.0]})
+    frame = pd.DataFrame({"x": [0.0, 1.0] * 20})
     original = frame.copy(deep=True)
     source_metadata = {"x": metadata()["x"]}
     entry = step(feature_range=[-1e20, -1.0])
@@ -118,19 +118,18 @@ def test_worker_preserves_endpoints_with_asymmetric_output_bounds():
             data=frame,
             metadata=deepcopy(source_metadata),
             preprocessing=transported["preprocessing"],
-            check_min_rows=False,
             agg_client=DummyAggClient(),
         )
     )
-    np.testing.assert_array_equal(result["scaled"], [-1e20, -1.0])
+    np.testing.assert_array_equal(result["scaled"], [-1e20, -1.0] * 20)
     pd.testing.assert_frame_equal(result[["x"]], original)
     assert result_metadata["scaled"]["sql_type"] == "real"
 
 
 @pytest.mark.parametrize("count", [1, 2, 3])
-@pytest.mark.parametrize("split", [0, 13, 40])
+@pytest.mark.parametrize("split", [13, 27])
 @pytest.mark.parametrize("bounds", [None, [-2.0, 3.0]])
-def test_real_worker_transport_preserves_order_sources_metadata_and_empty_sites(
+def test_real_worker_transport_preserves_order_sources_and_metadata(
     count, split, bounds
 ):
     frame = pd.DataFrame(
@@ -162,7 +161,6 @@ def test_real_worker_transport_preserves_order_sources_metadata_and_empty_sites(
                 data=part.copy(),
                 metadata=deepcopy(original_metadata),
                 preprocessing=transported["preprocessing"],
-                check_min_rows=False,
                 agg_client=SimulatedAggClient(worker_id=index, coordinator=coordinator),
             )
         except Exception as exc:
