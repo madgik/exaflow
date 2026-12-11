@@ -111,8 +111,10 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(count, split
     sources = list(reversed(list(frame)[:count]))
     names = [f"derived_{index}" for index in range(count)]
     entry = step(variables=sources, new_column_names=names)
-    inputdata, cdes = validate(entry)
-    assert inputdata.variables == list(frame) + names
+    prepared = validate(entry)
+    assert prepared.source_inputdata.variables == list(frame)
+    assert list(prepared.source_cdes) == list(frame)
+    assert prepared.transformed_inputdata.variables == list(frame) + names
     coordinator = AggregationCoordinator(2)
 
     def run(index, part):
@@ -158,7 +160,7 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(count, split
                 "sql_type": "real",
                 "is_categorical": False,
             }
-            assert cdes[name].sql_type == "real"
+            assert prepared.transformed_cdes[name].sql_type == "real"
 
 
 @pytest.mark.parametrize(

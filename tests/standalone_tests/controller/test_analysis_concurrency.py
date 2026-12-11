@@ -57,7 +57,7 @@ def test_excess_concurrent_analyses_are_rejected(monkeypatch):
             await asyncio.to_thread(work)
             return "{}"
 
-    _patch_entrypoint(monkeypatch, lambda dto: HoldingStrategy())
+    _patch_entrypoint(monkeypatch, lambda dto, *, prepared: HoldingStrategy())
 
     async def scenario():
         async with controller_client(app) as client:
@@ -159,7 +159,7 @@ def test_livez_while_algorithm_run_is_blocked(monkeypatch):
 
     patch_algorithm(monkeypatch, strategies, BlockingAlgorithm)
     strategy = build_strategy(Exareme3Strategy)
-    _patch_entrypoint(monkeypatch, lambda dto: strategy)
+    _patch_entrypoint(monkeypatch, lambda dto, *, prepared: strategy)
 
     try:
         assert_livez_while_blocked(
@@ -238,7 +238,7 @@ def test_queued_analysis_waits_for_http_capacity_without_blocking_health(monkeyp
                 await release.wait()
                 return "{}"
 
-        _patch_entrypoint(monkeypatch, lambda dto: Strategy())
+        _patch_entrypoint(monkeypatch, lambda dto, *, prepared: Strategy())
         from tests.standalone_tests.controller.analysis_support import analysis_request
 
         async with controller_client(app) as client:

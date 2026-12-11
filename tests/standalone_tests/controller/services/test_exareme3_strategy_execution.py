@@ -11,9 +11,12 @@ from exaflow.algorithms.fedloom.exceptions import FedObservationError
 from exaflow.algorithms.fedloom.exceptions import FedStateError
 from exaflow.algorithms.fedloom.exceptions import FedTypeError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
+from exaflow.algorithms.utils.inputdata_utils import Inputdata
+from exaflow.controller.services import analysis_service
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisAlgorithmDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisInputDataDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
+from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
 from exaflow.controller.services.exareme3 import strategies
 from exaflow.controller.services.exareme3.strategies import Exareme3Strategy
 from exaflow.worker_communication import AnalysisExecutionError
@@ -47,6 +50,17 @@ def strategy(monkeypatch):
         ),
         algorithm=AnalysisAlgorithmDTO(name="sample_algo", y=["x"]),
     )
+    source = PreparedAnalysis(
+        source_inputdata=Inputdata(
+            **strategy._analysis_request_dto.inputdata.model_dump()
+        ),
+        source_cdes={},
+        transformed_inputdata=Inputdata(
+            **strategy._analysis_request_dto.inputdata.model_dump()
+        ),
+        transformed_cdes={},
+    )
+    strategy._prepared = source
     strategy._algorithm_name = "sample_algo"
     strategy._request_id = "req"
     strategy._context_id = "ctx"
@@ -106,10 +120,14 @@ def test_controller_translates_federated_errors(
         strategies, "exareme3_algorithm_classes", {"sample_algo": FailingAlgorithm}
     )
     if phase == "preprocessing":
-        monkeypatch.setattr(strategy, "_run_preprocessing_steps", preprocess)
+        monkeypatch.setattr(analysis_service, "validate_analysis_request", preprocess)
+        monkeypatch.setattr(analysis_service, "get_worker_landscape_aggregator", object)
 
     with pytest.raises(target_type) as exc_info:
-        asyncio.run(strategy.execute())
+        if phase == "preprocessing":
+            analysis_service._validate(strategy._analysis_request_dto)
+        else:
+            asyncio.run(strategy.execute())
 
     expected_messages = {
         FedErrorReason.LOGISTIC_CONVERGENCE_FAILED: (

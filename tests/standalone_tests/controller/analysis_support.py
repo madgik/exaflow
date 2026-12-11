@@ -9,10 +9,12 @@ import types
 
 from pydantic import BaseModel
 
+from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.controller.http.app import app
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisAlgorithmDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisInputDataDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
+from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
 from tests.standalone_tests.controller.asgi_client import controller_client
 
 ANALYSIS_BODY = {
@@ -70,6 +72,8 @@ def analysis_request() -> AnalysisRequestDTO:
 def build_strategy(strategy_cls, algorithm_name="sample_algo"):
     strategy = object.__new__(strategy_cls)
     strategy._analysis_request_dto = analysis_request()
+    source = Inputdata(**strategy._analysis_request_dto.inputdata.model_dump())
+    strategy._prepared = PreparedAnalysis(source, {}, source, {})
     strategy._algorithm_name = algorithm_name
     strategy._request_id = "req"
     strategy._context_id = "ctx"
