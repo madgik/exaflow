@@ -126,7 +126,7 @@ class Exareme3Strategy(AlgorithmExecutionStrategyI):
             self._request_id,
             self._context_id,
             self._algorithm_name,
-            transformed_inputdata.datasets,
+            request_inputdata.datasets,
             self._analysis_request_dto.algorithm.parameters,
             [h.worker_id for h in self._worker_tasks_handlers],
         )
