@@ -63,7 +63,6 @@ def test_pca_reporter_recipe_creator_feeds_logistic_regression():
                 "reusable_preprocessing": recipe,
                 "selected_components": ["PC1"],
                 "new_column_names": ["pca_PC1"],
-                "n_components": 1,
             },
         },
     ]
