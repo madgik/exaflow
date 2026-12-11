@@ -18,7 +18,7 @@ all of them through `exaflow.exareme3_preprocessing_step_classes` and
 | PCA column creator | [decomposition/pca_column_creator.py](decomposition/pca_column_creator.py) |
 | Standard scaler | [feature_engineering/standard_scaler.py](feature_engineering/standard_scaler.py) |
 
-Outlier reporting reuses `OutlierWinsorizer.validate_outlier_configuration()`
+Outlier reporting reuses `OutlierWinsorizer.validate_outlier_folds()`
 from `outliers/outlier_winsorizer.py`. K-means owns its replay models and
 fingerprint helpers in `cluster/kmeans.py`; the cluster column creator imports
 them there. PCA owns its response and recipe models and result helpers in

@@ -165,43 +165,11 @@ class LongitudinalTransformer(PreprocessingStep):
         inputdata: Inputdata,
         metadata: Dict[str, dict],
     ) -> None:
-        if not self._visit1 or not self._visit2:
-            raise BadUserInput("Both 'visit1' and 'visit2' parameters are required.")
         if self._visit1 == self._visit2:
             raise BadUserInput("'visit1' and 'visit2' must be different.")
-        if not isinstance(self._params.get("strategies", {}), dict):
-            raise BadUserInput("'strategies' must be a dictionary.")
-
-        requested_vars = set(inputdata.variables)
-        if requested_vars != set(self._variables):
+        if set(inputdata.variables) != set(self._variables):
             raise BadUserInput(
                 "Longitudinal variables must cover all current workflow variables."
-            )
-        provided_vars = set(self._strategies.keys())
-
-        missing = sorted(requested_vars - provided_vars)
-        extra = sorted(provided_vars - requested_vars)
-        if missing or extra:
-            details = []
-            if missing:
-                details.append(f"missing: {missing}")
-            if extra:
-                details.append(f"extra: {extra}")
-            raise BadUserInput(
-                "A strategy must be provided exactly for the inputdata variables "
-                f"({' ; '.join(details)})."
-            )
-
-        valid_strategies = [strategy.value for strategy in LongitudinalStrategy]
-        invalid_values = {
-            name: value
-            for name, value in self._strategies.items()
-            if value not in valid_strategies
-        }
-        if invalid_values:
-            raise BadUserInput(
-                "Invalid strategy values provided: "
-                f"{invalid_values}. Allowed values are: {sorted(valid_strategies)}."
             )
 
         self._validate_diff_not_nominal(

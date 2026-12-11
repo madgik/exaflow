@@ -126,11 +126,12 @@ def test_two_numerical_outputs_controller_and_worker_contract(monkeypatch):
             )
         ]
     )
-    inputdata, cdes = analysis_request_validator._validate_and_apply_preprocessing(
+    prepared = analysis_request_validator._validate_and_apply_preprocessing(
         request,
         {"test_projection": _spec()},
         _cdes(),
     )
+    inputdata, cdes = prepared.transformed_inputdata, prepared.transformed_cdes
     transformed, metadata = TwoColumnProjection(
         variables=["age"], params=params
     ).transform_data_and_metadata(

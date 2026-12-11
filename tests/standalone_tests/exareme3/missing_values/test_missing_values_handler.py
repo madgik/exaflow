@@ -69,24 +69,6 @@ def test_validate_params_accepts_per_variable_strategies():
     _validate(handler)
 
 
-def test_validate_params_rejects_unknown_strategy():
-    handler = _make_handler(params={"strategies": {"x1": "unknown"}})
-
-    with pytest.raises(BadUserInput, match="Invalid per-variable strategy"):
-        _validate(handler)
-
-
-def test_validate_params_rejects_unknown_variable_in_strategies():
-    handler = _make_handler(
-        params={"strategies": {"unknown_var": MissingValueStrategy.MEAN.value}}
-    )
-
-    with pytest.raises(
-        BadUserInput, match="variables not present in inputdata.variables"
-    ):
-        _validate(handler)
-
-
 def test_validate_params_rejects_mean_for_categorical_variable():
     handler = _make_handler(
         params={

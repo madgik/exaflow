@@ -39,16 +39,17 @@ flowchart TD
 1. FastAPI validates the body against `AnalysisRequestDTO` in
    `exaflow/controller/http/endpoints.py`. A body that does not match is
    answered with `422`. `analysis_service.run_analysis` then delegates to
-   `validate_analysis_request`, which checks preprocessing prerequisites
-   against the preceding steps in the request list.
+   `validate_analysis_request`, which checks prerequisites and step variable
+   selections in request order and prepares the source and transformed schema.
 1. `get_algorithm_execution_strategy` selects a native Exareme3 strategy.
-1. Exareme3 strategy gets worker metadata, applies preprocessing metadata
-   transforms, constructs `Exareme3AlgorithmFlowEngineInterface`, and runs the
-   algorithm wrapper.
+1. The Exareme3 strategy uses the prepared source schema to construct the
+   `Exareme3AlgorithmFlowEngineInterface` and passes the transformed schema to
+   the algorithm wrapper.
 1. Algorithm wrappers under `exaflow/algorithms/exareme3` dispatch registered
    UDF calls to workers.
-1. Workers load Arrow/Pandas data from DuckDB, apply worker-side preprocessing,
-   and execute registered UDFs. The worker checks the step instance's
+1. Workers load Arrow/Pandas data from DuckDB, project each step's selected
+   columns, and merge its updates into the working table before executing
+   registered UDFs. The worker checks the step instance's
    `check_min_rows` property before its transformation and the UDF registry flag
    before UDF execution.
 1. Optional aggregation-server-aware UDFs push partial values to the gRPC

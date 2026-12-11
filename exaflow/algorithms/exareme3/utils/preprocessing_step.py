@@ -59,14 +59,13 @@ class PreprocessingStep(ABC):
     def aggregation_server_required(cls) -> bool:
         return ComponentType.AGGREGATION_SERVER in cls.get_specification().components
 
-    @abstractmethod
     def validate_params(
         self,
         *,
         inputdata: Inputdata,
         metadata: Dict[str, dict],
     ) -> None:
-        """Parse and validate configured preprocessing state."""
+        """Validate constraints specific to the configured step."""
 
     @abstractmethod
     def transform_variables(

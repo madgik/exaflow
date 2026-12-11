@@ -1,19 +1,18 @@
-from typing import Any
 from typing import List
 
 import grpc
 
 from exaflow import exareme3_algorithm_classes
-from exaflow import exareme3_preprocessing_step_classes
 from exaflow.aggregation_clients.controller_aggregation_client import (
     ControllerAggregationClient,
 )
 from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
 from exaflow.algorithms.fedloom.exceptions import FedError
-from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.controller import config as controller_config
 from exaflow.controller.federation_info_logs import log_experiment_execution
 from exaflow.controller.services.analysis_execution import run_blocking
+from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
+from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
 from exaflow.controller.services.controller_shutdown import SHUTDOWN_CLEANUP_TIMEOUT
 from exaflow.controller.services.controller_shutdown import controller_is_shutting_down
 from exaflow.controller.services.errors import ControllerShuttingDownError
@@ -30,40 +29,15 @@ class Exareme3Strategy(AlgorithmExecutionStrategyI):
     _controller: Exareme3Controller
     _worker_tasks_handlers: List[Exareme3TasksHandler]
 
-    @staticmethod
-    def _run_preprocessing_steps(
-        inputdata: Inputdata,
-        metadata: dict,
-        preprocessing: Any,
-    ) -> tuple[Inputdata, dict]:
-        transformed_inputdata = inputdata
-        transformed_metadata = metadata
-        for step in preprocessing or []:
-            preprocessing_step_name = step.name
-            preprocessing_step_params = step.parameters
-            preprocessing_step_cls = exareme3_preprocessing_step_classes[
-                preprocessing_step_name
-            ]
-            step_inputdata = transformed_inputdata
-            step_metadata = transformed_metadata
-            preprocessing_step = preprocessing_step_cls(
-                variables=step.variables,
-                params=preprocessing_step_params,
-            )
-            preprocessing_step.validate_params(
-                inputdata=step_inputdata,
-                metadata=step_metadata,
-            )
-            transformed_variables = preprocessing_step.transform_variables(
-                variables=list(step_inputdata.variables),
-            )
-            transformed_inputdata = step_inputdata.model_copy(
-                update={"variables": transformed_variables}
-            )
-            transformed_metadata = preprocessing_step.transform_metadata(
-                metadata=step_metadata,
-            )
-        return transformed_inputdata, transformed_metadata
+    def __init__(
+        self,
+        controller: Exareme3Controller,
+        analysis_request_dto: AnalysisRequestDTO,
+        *,
+        prepared: PreparedAnalysis,
+    ):
+        super().__init__(controller, analysis_request_dto)
+        self._prepared = prepared
 
     async def execute(self) -> str:
         try:
@@ -72,43 +46,33 @@ class Exareme3Strategy(AlgorithmExecutionStrategyI):
             raise translate_fedloom_error(exc) from exc
 
     async def _execute(self) -> str:
-        source_inputdata = Inputdata(
-            data_model=self._analysis_request_dto.inputdata.data_model,
-            datasets=self._analysis_request_dto.inputdata.datasets,
-            validation_datasets=self._analysis_request_dto.inputdata.validation_datasets,
-            filters=self._analysis_request_dto.inputdata.filters,
-            variables=self._analysis_request_dto.inputdata.variables,
-        )
-        variable_names = self._analysis_request_dto.inputdata.variables
-        metadata = self._controller.worker_landscape_aggregator.get_metadata(
-            data_model=source_inputdata.data_model,
-            variable_names=variable_names,
-        )
-
-        preprocessing_steps = self._analysis_request_dto.preprocessing or []
-        transformed_inputdata, transformed_metadata = self._run_preprocessing_steps(
-            inputdata=source_inputdata,
-            metadata=metadata,
-            preprocessing=preprocessing_steps,
-        )
-        preprocessing_payload = [step.model_dump() for step in preprocessing_steps]
+        prepared = self._prepared
+        preprocessing_payload = [
+            step.model_dump()
+            for step in (self._analysis_request_dto.preprocessing or [])
+        ]
 
         engine = Exareme3AlgorithmFlowEngineInterface(
             request_id=self._request_id,
             context_id=self._context_id,
             tasks_handlers=self._worker_tasks_handlers,
-            inputdata=source_inputdata,
-            metadata=metadata,
+            inputdata=prepared.source_inputdata,
+            metadata={
+                name: cde.model_dump() for name, cde in prepared.source_cdes.items()
+            },
             preprocessing=preprocessing_payload,
         )
         algorithm_cls = exareme3_algorithm_classes[self._algorithm_name]
         algorithm = algorithm_cls(
             engine=engine,
             logger=self._logger,
-            inputdata=transformed_inputdata,
+            inputdata=prepared.transformed_inputdata,
             x=self._analysis_request_dto.algorithm.x,
             y=self._analysis_request_dto.algorithm.y,
-            metadata=transformed_metadata,
+            metadata={
+                name: cde.model_dump()
+                for name, cde in prepared.transformed_cdes.items()
+            },
             parameters=self._analysis_request_dto.algorithm.parameters,
         )
         log_experiment_execution(
@@ -116,7 +80,7 @@ class Exareme3Strategy(AlgorithmExecutionStrategyI):
             self._request_id,
             self._context_id,
             self._algorithm_name,
-            transformed_inputdata.datasets,
+            prepared.transformed_inputdata.datasets,
             self._analysis_request_dto.algorithm.parameters,
             [h.worker_id for h in self._worker_tasks_handlers],
         )

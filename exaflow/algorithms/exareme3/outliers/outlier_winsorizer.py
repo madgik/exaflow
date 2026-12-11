@@ -137,29 +137,21 @@ class OutlierWinsorizer(PreprocessingStep):
         inputdata: Inputdata,
         metadata: Dict[str, dict],
     ) -> None:
-        self.validate_outlier_configuration(
+        self.validate_outlier_folds(
             strategies=self._strategies,
             folds=self._folds,
-            metadata=metadata,
             parameter_label="Outlier winsorizer strategy",
         )
 
     @staticmethod
-    def validate_outlier_configuration(
+    def validate_outlier_folds(
         *,
         strategies: Dict[str, object],
         folds: Dict[str, object],
-        metadata: Dict[str, dict],
         parameter_label: str,
     ) -> None:
         for variable, strategy_value in strategies.items():
             strategy = str(strategy_value)
-            if metadata.get(variable, {}).get("is_categorical"):
-                raise BadUserInput(
-                    f"{parameter_label} '{strategy}' can only be used for "
-                    f"numerical variables. Variable '{variable}' is categorical."
-                )
-
             if variable not in folds:
                 continue
             fold_value = folds[variable]

@@ -67,17 +67,6 @@ class StandardScalerStep(PreprocessingStep):
             components=[specs.ComponentType.AGGREGATION_SERVER],
         )
 
-    def validate_params(self, *, inputdata, metadata):
-        sources = self._variables
-        if len(set(sources)) != len(sources):
-            raise BadUserInput("Select distinct source variables.")
-        for source in sources:
-            source_metadata = metadata[source]
-            if source_metadata.get("is_categorical") or source_metadata.get(
-                "sql_type"
-            ) not in {"int", "real"}:
-                raise BadUserInput("Select numerical source variables.")
-
     def transform_variables(self, *, variables):
         return [*variables, *self._params["new_column_names"]]
 

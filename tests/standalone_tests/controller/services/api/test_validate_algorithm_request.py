@@ -339,15 +339,15 @@ def test_derived_categorical_cde_is_available_to_algorithm_x():
 
 
 def test_derived_categorical_cde_contains_rule_and_default_enumerations():
-    transformed_inputdata, transformed_cdes = (
-        analysis_request_validator._validate_and_apply_preprocessing(
-            analysis_request_dto=_request(
-                preprocessing=[_missing_values_step(), _risk_group_step()]
-            ),
-            preprocessing_steps_specs=_default_preprocessing_specs(),
-            data_model_cdes=_cdes(),
-        )
+    prepared = analysis_request_validator._validate_and_apply_preprocessing(
+        analysis_request_dto=_request(
+            preprocessing=[_missing_values_step(), _risk_group_step()]
+        ),
+        preprocessing_steps_specs=_default_preprocessing_specs(),
+        data_model_cdes=_cdes(),
     )
+    transformed_inputdata = prepared.transformed_inputdata
+    transformed_cdes = prepared.transformed_cdes
 
     assert "risk_group" in transformed_inputdata.variables
     assert transformed_cdes["risk_group"].model_dump() == {
@@ -429,6 +429,7 @@ def test_rejects_preprocessing_filter_referencing_unavailable_variable():
     "strategies, message",
     [
         ({"age": "drop"}, "Missing: .*outcome"),
+        ({"age": "unknown", "outcome": "drop"}, "unknown"),
         ({"age": "drop", "outcome": "drop", "gender": "drop"}, "age.*outcome"),
     ],
 )

@@ -278,7 +278,7 @@ def _stub_analysis(monkeypatch):
     monkeypatch.setattr(
         analysis_service,
         "get_algorithm_execution_strategy",
-        lambda dto: _FakeStrategy(),
+        lambda dto, *, prepared: _FakeStrategy(),
     )
 
 
@@ -305,7 +305,7 @@ def test_internal_federated_failure_returns_generic_500(monkeypatch):
     monkeypatch.setattr(
         analysis_service,
         "get_algorithm_execution_strategy",
-        lambda dto: FailingStrategy(),
+        lambda dto, *, prepared: FailingStrategy(),
     )
 
     async def request():

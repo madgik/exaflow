@@ -76,7 +76,6 @@ def test_validate_params_accepts_per_variable_configuration():
 @pytest.mark.parametrize(
     "params, message",
     [
-        ({"strategies": {"x_cat": "iqr"}}, "can only be used for numerical"),
         (
             {"strategies": {"x1": "iqr"}, "folds": {"x1": 0}},
             "Invalid outlier fold",

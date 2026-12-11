@@ -120,30 +120,6 @@ class CategoricalColumnCreator(PreprocessingStep):
             components=[],
         )
 
-    def validate_params(
-        self,
-        *,
-        inputdata: Inputdata,
-        metadata: Dict[str, dict],
-    ) -> None:
-        if self._code in metadata:
-            raise BadUserInput(
-                f"Preprocessing step 'categorical_column_creator' cannot create CDE '{self._code}' because it already exists."
-            )
-        if self._strategy != FILTER_RULES_STRATEGY:
-            raise BadUserInput(
-                f"'strategy' should be '{FILTER_RULES_STRATEGY}'. Value provided: '{self._strategy}'."
-            )
-        if not self._rules:
-            raise BadUserInput("'rules' parameter should not be blank.")
-        invalid_enumerations = [
-            key for key in self._rules.keys() if not isinstance(key, str) or not key
-        ]
-        if invalid_enumerations:
-            raise BadUserInput(
-                f"Rule enumeration values should be non-empty strings: {invalid_enumerations}."
-            )
-
     def transform_variables(
         self,
         *,

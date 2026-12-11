@@ -113,7 +113,7 @@ def validate_request(
         preprocessing=scaler_steps(params, step_variables=step_variables),
         algorithm={"name": "describe", "x": [], "y": variables, "parameters": {}},
     )
-    return _validate_and_apply_preprocessing(
+    prepared = _validate_and_apply_preprocessing(
         request,
         {
             "missing_values_handler": MissingValuesHandler.get_specification(),
@@ -124,6 +124,7 @@ def validate_request(
             for name, value in available_metadata.items()
         },
     )
+    return prepared.transformed_inputdata, prepared.transformed_cdes
 
 
 @pytest.fixture(autouse=True)
@@ -421,10 +422,8 @@ def test_invalid_source_rejected(source, error):
 def test_nonnumerical_source_rejected(updates):
     changed = deepcopy(metadata())
     changed["crp"].update(updates)
-    with pytest.raises(BadUserInput, match="numerical"):
-        StandardScalerStep(variables=["crp"], params=parameters()).validate_params(
-            inputdata=inputdata(), metadata=changed
-        )
+    with pytest.raises(BadUserInput, match="of preprocessing input"):
+        validate_request(parameters(), source_metadata=changed)
 
 
 def test_integer_constant_source_creates_real_output_without_changing_source():

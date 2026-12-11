@@ -210,7 +210,7 @@ def test_creator_rejects_invalid_replay_fingerprint():
 
 
 def test_creator_rejects_replay_when_clustering_features_are_not_requested():
-    creator = KMeansClusterCreator(variables=["x", "y"], params=_params())
+    creator = KMeansClusterCreator(variables=["x"], params=_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
         datasets=["dataset"],
@@ -218,7 +218,7 @@ def test_creator_rejects_replay_when_clustering_features_are_not_requested():
         variables=["outcome"],
     )
 
-    with pytest.raises(BadUserInput, match="missing from the current input"):
+    with pytest.raises(BadUserInput, match="match the K-means replay features"):
         creator.validate_params(inputdata=inputdata, metadata={})
 
 

@@ -128,36 +128,7 @@ class MissingValuesHandler(PreprocessingStep):
         inputdata: Inputdata,
         metadata: Dict[str, dict],
     ) -> None:
-        allowed_values = {strategy.value for strategy in MissingValueStrategy}
-        invalid_values = {
-            var: strategy
-            for var, strategy in self._strategies.items()
-            if strategy not in allowed_values
-        }
-        if invalid_values:
-            raise BadUserInput(
-                "Invalid per-variable strategy values provided: "
-                f"{invalid_values}. Allowed values are: {sorted(allowed_values)}."
-            )
-
-        requested_vars = set(inputdata.variables)
-        unknown_vars = sorted(set(self._strategies) - requested_vars)
-        if unknown_vars:
-            raise BadUserInput(
-                "Per-variable strategies include variables not present in inputdata.variables: "
-                f"{unknown_vars}."
-            )
-
-        unknown_fill_value_vars = sorted(set(self._fill_values) - set(self._strategies))
-        if unknown_fill_value_vars:
-            raise BadUserInput(
-                "'fill_values' can only be provided for variables declared in "
-                f"'strategies'. Unknown variables: {unknown_fill_value_vars}."
-            )
-
         for var, strategy in self._strategies.items():
-            if var not in metadata:
-                raise BadUserInput(f"Variable '{var}' is missing from metadata.")
             if strategy in (
                 MissingValueStrategy.MEAN.value,
                 MissingValueStrategy.MEDIAN.value,

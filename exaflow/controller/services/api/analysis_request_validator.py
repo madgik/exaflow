@@ -1,4 +1,5 @@
 import numbers
+from dataclasses import dataclass
 from typing import Any
 from typing import Dict
 from typing import List
@@ -34,12 +35,20 @@ class BadRequest(Exception):
         self.message = message
 
 
+@dataclass(frozen=True)
+class PreparedAnalysis:
+    source_inputdata: Inputdata
+    source_cdes: Dict[str, CommonDataElement]
+    transformed_inputdata: Inputdata
+    transformed_cdes: Dict[str, CommonDataElement]
+
+
 def validate_analysis_request(
     analysis_request_dto: AnalysisRequestDTO,
     algorithms_specs: Dict[str, AlgorithmSpecification],
     preprocessing_steps_specs: Dict[str, PreprocessingStepSpecification],
     worker_landscape_aggregator: WorkerLandscapeAggregator,
-):
+) -> PreparedAnalysis:
     algorithm_name = analysis_request_dto.algorithm.name
     algorithm_specs = _get_algorithm_specs(algorithm_name, algorithms_specs)
 
@@ -51,7 +60,7 @@ def validate_analysis_request(
     data_model_cdes = worker_landscape_aggregator.get_cdes(
         analysis_request_dto.inputdata.data_model
     )
-    _validate_analysis_request_body(
+    return _validate_analysis_request_body(
         analysis_request_dto=analysis_request_dto,
         algorithm_specs=algorithm_specs,
         preprocessing_steps_specs=preprocessing_steps_specs,
@@ -77,7 +86,7 @@ def _validate_analysis_request_body(
     training_datasets: List[str],
     validation_datasets: List[str],
     data_model_cdes: Dict[str, CommonDataElement],
-):
+) -> PreparedAnalysis:
     _validate_inputdata_base(
         inputdata=analysis_request_dto.inputdata,
         training_datasets=training_datasets,
@@ -91,29 +100,28 @@ def _validate_analysis_request_body(
         preprocessing=analysis_request_dto.preprocessing,
     )
 
-    transformed_inputdata, transformed_data_model_cdes = (
-        _validate_and_apply_preprocessing(
-            analysis_request_dto=analysis_request_dto,
-            preprocessing_steps_specs=preprocessing_steps_specs,
-            data_model_cdes=data_model_cdes,
-        )
+    prepared = _validate_and_apply_preprocessing(
+        analysis_request_dto=analysis_request_dto,
+        preprocessing_steps_specs=preprocessing_steps_specs,
+        data_model_cdes=data_model_cdes,
     )
 
     _validate_algorithm_inputdatas(
         x=analysis_request_dto.algorithm.x,
         y=analysis_request_dto.algorithm.y,
         algorithm_specs=algorithm_specs,
-        data_model_cdes=transformed_data_model_cdes,
+        data_model_cdes=prepared.transformed_cdes,
     )
 
     _validate_parameters(
         analysis_request_dto.algorithm.parameters,
         algorithm_specs.parameters,
-        transformed_inputdata,
-        data_model_cdes=transformed_data_model_cdes,
+        prepared.transformed_inputdata,
+        data_model_cdes=prepared.transformed_cdes,
         algorithm_x=analysis_request_dto.algorithm.x,
         algorithm_y=analysis_request_dto.algorithm.y,
     )
+    return prepared
 
 
 def _validate_required_preprocessing(
@@ -164,20 +172,19 @@ def _validate_and_apply_preprocessing(
     analysis_request_dto: AnalysisRequestDTO,
     preprocessing_steps_specs: Dict[str, PreprocessingStepSpecification],
     data_model_cdes: Dict[str, CommonDataElement],
-):
-    transformed_inputdata = _build_source_inputdata(analysis_request_dto)
-    transformed_data_model_cdes = _select_available_cdes(
+) -> PreparedAnalysis:
+    source_inputdata = _build_source_inputdata(analysis_request_dto)
+    source_cdes = _select_available_cdes(
         analysis_request_dto.inputdata.variables, data_model_cdes
     )
+    transformed_inputdata = source_inputdata
+    transformed_data_model_cdes = source_cdes
     transformed_metadata = _convert_data_model_cdes_to_metadata(
         transformed_data_model_cdes
     )
 
-    if not analysis_request_dto.preprocessing:
-        return transformed_inputdata, transformed_data_model_cdes
-
     completed_steps = set()
-    for step in analysis_request_dto.preprocessing:
+    for step in analysis_request_dto.preprocessing or []:
         name = step.name
         params = step.parameters
         if name not in preprocessing_steps_specs.keys():
@@ -288,7 +295,12 @@ def _validate_and_apply_preprocessing(
         )
         completed_steps.add(name)
 
-    return transformed_inputdata, transformed_data_model_cdes
+    return PreparedAnalysis(
+        source_inputdata=source_inputdata,
+        source_cdes=source_cdes,
+        transformed_inputdata=transformed_inputdata,
+        transformed_cdes=transformed_data_model_cdes,
+    )
 
 
 def _build_source_inputdata(
