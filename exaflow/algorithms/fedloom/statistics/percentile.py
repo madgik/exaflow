@@ -36,10 +36,11 @@ class Percentile:
         validate_parameters({"is_integer": is_integer}, {"is_integer": BOOLEAN_RULE})
         check_scalar(q, name="q", minimum=0, maximum=1)
         check_scalar(num_bins, name="num_bins", minimum=1, target_type=Integral)
+        data = x.dropna().to_numpy()
         if is_integer:
-            result = self._compute_integer(x, q, num_bins)
+            result = self._compute_integer(data, q, num_bins)
         else:
-            result = self._compute(x, q, num_bins)
+            result = self._compute(data, q, num_bins)
         if result is None:
             return None
         value, actual_q = result
@@ -62,7 +63,7 @@ class Percentile:
 
     def _compute(
         self,
-        x: Series,
+        x: np.ndarray,
         q: float,
         num_bins: int,
         _remaining: int = _MAX_ITERATIONS,
@@ -73,8 +74,8 @@ class Percentile:
         # into each round, this also catches a sub-range that collapses to a
         # single repeated value during refinement. The min/max are reused as the
         # histogram range, so no extra federated calls are introduced.
-        min_val = float(self.agg.global_min(x.values))
-        max_val = float(self.agg.global_max(x.values))
+        min_val = float(self.agg.global_min(x))
+        max_val = float(self.agg.global_max(x))
         if not np.isfinite(min_val) or not np.isfinite(max_val):
             return None
         if min_val == max_val:
@@ -83,7 +84,7 @@ class Percentile:
         # its HISTOGRAM_FINITE_VALUES_REQUIRED failure. Wilkinson discovers its
         # own bounds and needs selective recovery; failures here must propagate.
         bin_count, bin_edges = self.simple_hist.compute(
-            x.values, num_bins, bounds=(min_val, max_val)
+            x, num_bins, bounds=(min_val, max_val)
         )
 
         n = int(sum(bin_count))
@@ -118,7 +119,7 @@ class Percentile:
                     # points within this sub-range that fall at/below it, instead
                     # of assuming a uniform spread inside the bin.
                     below = self._fed_count_at_or_below(
-                        x.values, lower=bin_edges[0], value=value
+                        x, lower=bin_edges[0], value=value
                     )
                     return value, below / n
         # The cumulative never exceeded q (e.g. q == 1.0): clamp to the max.
@@ -126,7 +127,7 @@ class Percentile:
 
     def _compute_integer(
         self,
-        x: Series,
+        data: np.ndarray,
         q: float,
         num_bins: int,
     ) -> Optional[Tuple[float, float]]:
@@ -142,7 +143,6 @@ class Percentile:
         fraction of points at or below it. The public ``compute`` then reports
         ``None`` when this equals the requested ``q`` (an exact landing).
         """
-        data = x.values
         try:
             bin_count, bin_edges = self.wilkinson_hist.compute(
                 data, num_bins, min_step=1.0

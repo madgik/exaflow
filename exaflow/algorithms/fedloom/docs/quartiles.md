@@ -48,8 +48,9 @@ Return the estimate and achieved fraction, or None when no range is usable.
   `HISTOGRAM_FINITE_VALUES_REQUIRED` diagnostic: it returns `None` initially or
   retains an approximation if refinement cannot determine finite bounds.
   Other failures propagate.
-- Missing observations do not satisfy interval comparisons during refinement.
-  Callers should prepare inputs according to the intended population.
+- Missing observations, including `pd.NA` in nullable numeric Series, are
+  excluded before binning. Participants with no observations still contribute
+  empty input to aggregation.
 - Estimates can differ from NumPy/pandas interpolation conventions, especially
   for duplicates and large gaps. The achieved fraction describes the returned
   estimate rather than claiming exact reference-package quantiles.
