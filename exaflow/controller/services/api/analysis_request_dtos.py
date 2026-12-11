@@ -30,6 +30,7 @@ PARAMETERS_TYPE = Dict[str, Any]
 
 class AnalysisPreprocessingStepDTO(ImmutableBaseModel):
     name: str
+    variables: List[str] = Field(min_length=1)
     parameters: PARAMETERS_TYPE
 
 

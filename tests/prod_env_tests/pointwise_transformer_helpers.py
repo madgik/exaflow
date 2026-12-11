@@ -19,7 +19,8 @@ SOURCE = "lefthippocampus"
 def step(name, sources, outputs):
     return {
         "name": name,
-        "parameters": {"source_variables": sources, "new_column_names": outputs},
+        "variables": sources,
+        "parameters": {"new_column_names": outputs},
     }
 
 
@@ -34,6 +35,7 @@ def payload(sources, steps, outputs, datasets):
         "preprocessing": [
             {
                 "name": "missing_values_handler",
+                "variables": sources,
                 "parameters": {"strategies": {source: "drop" for source in sources}},
             },
             *steps,
@@ -80,10 +82,10 @@ def assert_public_specification(name):
     response = requests.get(preprocessing_specifications_url, timeout=10)
     response.raise_for_status()
     spec = next(item for item in response.json() if item["name"] == name)
-    assert set(spec["parameters"]) == {"source_variables", "new_column_names"}
-    assert spec["parameters"]["source_variables"]["multiple"]
+    assert set(spec["parameters"]) == {"new_column_names"}
+    assert spec["variables"]["required"]
     assert spec["required_preprocessing"] == ["missing_values_handler"]
-    assert spec["outputs"]["columns"][0]["column_count_param"] == "source_variables"
+    assert spec["outputs"]["columns"][0]["column_count_from_variables"]
     assert spec["outputs"]["columns"][0]["type"] == "real"
 
 

@@ -11,8 +11,8 @@ from exaflow.worker_communication import BadUserInput
 
 
 class MinMaxScalerStep(PreprocessingStep):
-    def __init__(self, *, params):
-        super().__init__(params=params)
+    def __init__(self, *, variables, params):
+        super().__init__(variables=variables, params=params)
         bounds = self._params.get("feature_range")
         self._feature_range = (0.0, 1.0) if bounds is None else bounds
 
@@ -30,7 +30,7 @@ class MinMaxScalerStep(PreprocessingStep):
             documentation=(
                 "Scale each numerical source using its pooled minimum and maximum, "
                 "computed from aggregated extrema without sharing raw data. "
-                "Select distinct source_variables and equally many new_column_names "
+                "Select distinct numerical variables and equally many new_column_names "
                 "in matching order. The optional feature_range contains two finite "
                 "increasing bounds and defaults to [0, 1]. Constant sources map to "
                 "the lower bound; only exactly zero input ranges use a unit "
@@ -44,18 +44,15 @@ class MinMaxScalerStep(PreprocessingStep):
                 "that nonzero near-constant ranges are not replaced with one."
             ),
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Source variables",
+                desc="Numerical variables to scale independently.",
+                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+                min_count=1,
+            ),
             parameters={
-                "source_variables": specs.ParameterSpecification(
-                    label="Source variables",
-                    desc="Numerical variables to scale independently.",
-                    types=[specs.ParameterType.TEXT],
-                    required=True,
-                    multiple=True,
-                    enums=specs.ParameterEnumSpecification(
-                        type=specs.ParameterEnumType.INPUT_VAR_NAMES,
-                        source=["variables"],
-                    ),
-                ),
                 "new_column_names": specs.ParameterSpecification(
                     label="New column names",
                     desc="Names assigned to the scaled outputs in source order.",
@@ -78,7 +75,7 @@ class MinMaxScalerStep(PreprocessingStep):
                     specs.PreprocessingOutputColumnSpecification(
                         type=specs.InputDataType.REAL,
                         stattype=specs.InputDataStatType.NUMERICAL,
-                        column_count_param="source_variables",
+                        column_count_from_variables=True,
                     )
                 ],
             ),
@@ -86,15 +83,6 @@ class MinMaxScalerStep(PreprocessingStep):
         )
 
     def validate_params(self, *, inputdata, metadata):
-        sources = self._params["source_variables"]
-        if len(set(sources)) != len(sources):
-            raise BadUserInput("Select distinct source variables.")
-        for source in sources:
-            source_metadata = metadata[source]
-            if source_metadata.get("is_categorical") or source_metadata.get(
-                "sql_type"
-            ) not in {"int", "real"}:
-                raise BadUserInput("Select numerical source variables.")
         bounds = self._feature_range
         if (
             len(bounds) != 2
@@ -110,12 +98,12 @@ class MinMaxScalerStep(PreprocessingStep):
 
     def transform_metadata(self, *, metadata):
         outputs = resolve_output_metadata(
-            self.get_specification(), self._params, metadata
+            self.get_specification(), self._params, metadata, variables=self._variables
         )
         return {**deepcopy(metadata), **outputs}
 
     def transform_data(self, *, data, agg_client=None):
-        sources = self._params["source_variables"]
+        sources = self._variables
         scaler = MinMaxScaler(self._feature_range)
         scaler.fit(
             agg_client=agg_client,

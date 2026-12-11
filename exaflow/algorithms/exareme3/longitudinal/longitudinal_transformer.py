@@ -9,6 +9,7 @@ from typing import List
 import pandas as pd
 
 from exaflow.algorithms import specifications as specs
+from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingRowEffect
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.column_names import DATASET_COL
@@ -53,12 +54,15 @@ class LongitudinalTransformer(PreprocessingStep):
     - `diff` is not used for categorical variables.
     """
 
+    row_effect = PreprocessingRowEffect.RESHAPE
+
     def __init__(
         self,
         *,
+        variables: List[str],
         params: Dict[str, object],
     ):
-        super().__init__(params=params)
+        super().__init__(variables=variables, params=params)
         visit1 = self._params.get("visit1")
         visit2 = self._params.get("visit2")
         strategies = self._params.get("strategies", {})
@@ -88,6 +92,22 @@ class LongitudinalTransformer(PreprocessingStep):
             ),
             label="Longitudinal Transformer",
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Variables",
+                desc="Variables to align across the selected visits.",
+                types=[
+                    specs.InputDataType.INT,
+                    specs.InputDataType.REAL,
+                    specs.InputDataType.TEXT,
+                ],
+                stattypes=[
+                    specs.InputDataStatType.NUMERICAL,
+                    specs.InputDataStatType.NOMINAL,
+                ],
+                required=True,
+                min_count=1,
+            ),
+            variable_coverage_parameter="strategies",
             parameters={
                 "visit1": specs.ParameterSpecification(
                     label="1st Visit",
@@ -145,39 +165,11 @@ class LongitudinalTransformer(PreprocessingStep):
         inputdata: Inputdata,
         metadata: Dict[str, dict],
     ) -> None:
-        if not self._visit1 or not self._visit2:
-            raise BadUserInput("Both 'visit1' and 'visit2' parameters are required.")
         if self._visit1 == self._visit2:
             raise BadUserInput("'visit1' and 'visit2' must be different.")
-        if not isinstance(self._params.get("strategies", {}), dict):
-            raise BadUserInput("'strategies' must be a dictionary.")
-
-        requested_vars = set(inputdata.variables)
-        provided_vars = set(self._strategies.keys())
-
-        missing = sorted(requested_vars - provided_vars)
-        extra = sorted(provided_vars - requested_vars)
-        if missing or extra:
-            details = []
-            if missing:
-                details.append(f"missing: {missing}")
-            if extra:
-                details.append(f"extra: {extra}")
+        if set(inputdata.variables) != set(self._variables):
             raise BadUserInput(
-                "A strategy must be provided exactly for the inputdata variables "
-                f"({' ; '.join(details)})."
-            )
-
-        valid_strategies = [strategy.value for strategy in LongitudinalStrategy]
-        invalid_values = {
-            name: value
-            for name, value in self._strategies.items()
-            if value not in valid_strategies
-        }
-        if invalid_values:
-            raise BadUserInput(
-                "Invalid strategy values provided: "
-                f"{invalid_values}. Allowed values are: {sorted(valid_strategies)}."
+                "Longitudinal variables must cover all current workflow variables."
             )
 
         self._validate_diff_not_nominal(
@@ -204,9 +196,7 @@ class LongitudinalTransformer(PreprocessingStep):
         *,
         data: pd.DataFrame,
     ) -> pd.DataFrame:
-        transformed_variables = self._build_transformed_variable_names(
-            list(self._strategies.keys())
-        )
+        transformed_variables = self._variables
         missing_columns = self._required_longitudinal_columns() - set(data.columns)
         if missing_columns:
             raise BadUserInput(

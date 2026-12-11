@@ -68,6 +68,12 @@ LONGITUDINAL_DATASETS = [
 LONGITUDINAL_PREPROCESSING = [
     {
         "name": "longitudinal_transformer",
+        "variables": [
+            "timesincebaseline",
+            "alzheimerbroadcategory",
+            "lefthippocampus",
+            "leftamygdala",
+        ],
         "parameters": {
             "visit1": "BL",
             "visit2": "FL2",
@@ -414,6 +420,7 @@ def _request(algorithm_name: str, case: dict) -> AnalysisRequestDTO:
             0,
             {
                 "name": "missing_values_handler",
+                "variables": variables,
                 "parameters": {"strategies": {var: "drop" for var in variables}},
             },
         )
@@ -447,7 +454,7 @@ def _run_algorithm(algorithm_name: str, request: AnalysisRequestDTO):
     transformed_inputdata, transformed_metadata = inputdata, metadata
     for step in request.preprocessing or []:
         preprocessing_step = exareme3_preprocessing_step_classes[step.name](
-            params=step.parameters
+            variables=step.variables, params=step.parameters
         )
         preprocessing_step.validate_params(
             inputdata=transformed_inputdata, metadata=transformed_metadata

@@ -13,6 +13,7 @@ from exaflow.aggregation_clients.exareme3_udf_aggregation_client import (
 )
 from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
 from exaflow.algorithms.exareme3.utils.metadata_enums import enforce_enum_order
+from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingRowEffect
 from exaflow.algorithms.exareme3.utils.registry import AGGREGATION_CLIENT_PARAMETER_NAME
 from exaflow.algorithms.exareme3.utils.registry import exareme3_registry
 from exaflow.algorithms.fedloom.exceptions import FedError
@@ -220,21 +221,71 @@ def _apply_preprocessing_steps_to_data_and_metadata(
     data = convert_to_pandas_dataframe(data)
 
     for step_config in preprocessing or []:
-        preprocessing_step_cls = exareme3_preprocessing_step_classes[
-            step_config["name"]
-        ]
+        name = step_config["name"]
+        preprocessing_step_cls = exareme3_preprocessing_step_classes[name]
+        variables = step_config["variables"]
         preprocessing_step = preprocessing_step_cls(
+            variables=variables,
             params=step_config.get("parameters", {}),
         )
         _check_min_rows_or_raise(
             data=data,
             check_min_rows=preprocessing_step.check_min_rows,
         )
-        data, metadata = preprocessing_step.transform_data_and_metadata(
-            data=data,
-            metadata=metadata,
-            agg_client=agg_client,
+        columns = list(
+            dict.fromkeys([*variables, *preprocessing_step.required_input_variables()])
         )
+        missing = [column for column in columns if column not in data.columns]
+        if missing:
+            raise BadUserInput(
+                f"Preprocessing step '{name}' requires unavailable columns: {missing}."
+            )
+        step_metadata = {
+            column: metadata[column] for column in columns if column in metadata
+        }
+        transformed_data, transformed_metadata = (
+            preprocessing_step.transform_data_and_metadata(
+                data=data.loc[:, columns],
+                metadata=step_metadata,
+                agg_client=agg_client,
+            )
+        )
+        row_effect = preprocessing_step.row_effect
+        if row_effect == PreprocessingRowEffect.RESHAPE:
+            data, metadata = transformed_data, transformed_metadata
+            continue
+
+        expected_index = data.index
+        if row_effect == PreprocessingRowEffect.FILTER:
+            expected_index = data.index[data.index.isin(transformed_data.index)]
+        if not expected_index.is_unique or not expected_index.equals(
+            transformed_data.index
+        ):
+            raise AnalysisExecutionError(
+                f"Preprocessing step '{name}' misaligned rows."
+            )
+        if len(expected_index) != len(data):
+            data = data.loc[expected_index]
+
+        outputs = preprocessing_step.get_specification().outputs
+        output_names = (
+            step_config["parameters"][outputs.new_column_names_param] if outputs else []
+        )
+        if set(output_names).intersection(data.columns):
+            raise AnalysisExecutionError(
+                f"Preprocessing step '{name}' overwrote a column."
+            )
+        changed_columns = [*preprocessing_step.updated_variables, *output_names]
+        for column in changed_columns:
+            data[column] = transformed_data[column]
+        metadata = {
+            **metadata,
+            **{
+                column: transformed_metadata[column]
+                for column in changed_columns
+                if column in transformed_metadata
+            },
+        }
     return data, metadata
 
 

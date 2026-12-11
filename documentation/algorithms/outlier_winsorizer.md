@@ -2,7 +2,7 @@
 
 Runtime wrapper: [outliers/outlier_winsorizer.py](../../exaflow/algorithms/exareme3/outliers/outlier_winsorizer.py).
 
-This step owns `validate_outlier_configuration()`, which the adjacent outlier
+This step owns `validate_outlier_folds()`, which the adjacent outlier
 report also uses to validate the same winsorization rules.
 
 ## Overview

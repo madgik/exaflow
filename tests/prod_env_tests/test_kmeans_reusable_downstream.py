@@ -30,6 +30,7 @@ def _inputdata(variables):
 def _missing_values_step(variables):
     return {
         "name": "missing_values_handler",
+        "variables": variables,
         "parameters": {"strategies": {variable: "drop" for variable in variables}},
     }
 
@@ -69,7 +70,11 @@ def test_saved_centers_replay_into_logistic_regression(creator_parameters):
         "inputdata": _inputdata(variables),
         "preprocessing": [
             _missing_values_step(variables),
-            {"name": "kmeans_cluster_creator", "parameters": creator_parameters},
+            {
+                "name": "kmeans_cluster_creator",
+                "variables": KMEANS_VARIABLES,
+                "parameters": creator_parameters,
+            },
         ],
         "algorithm": {
             "x": [GENERATED_CODE],
@@ -111,7 +116,11 @@ def test_controller_rejects_modified_or_unsigned_replay(creator_parameters, tamp
             "inputdata": _inputdata(variables),
             "preprocessing": [
                 _missing_values_step(variables),
-                {"name": "kmeans_cluster_creator", "parameters": parameters},
+                {
+                    "name": "kmeans_cluster_creator",
+                    "variables": KMEANS_VARIABLES,
+                    "parameters": parameters,
+                },
             ],
             "algorithm": {
                 "x": [GENERATED_CODE],

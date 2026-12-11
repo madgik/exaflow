@@ -24,9 +24,10 @@ class OutlierWinsorizer(PreprocessingStep):
     def __init__(
         self,
         *,
+        variables: List[str],
         params: Dict[str, object],
     ):
-        super().__init__(params=params)
+        super().__init__(variables=variables, params=params)
         self._strategies = self._dict_param("strategies")
         self._tails = self._dict_param("tails")
         self._folds = self._dict_param("folds")
@@ -73,6 +74,15 @@ class OutlierWinsorizer(PreprocessingStep):
             documentation=documentation,
             label="Outlier Winsorizer",
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Variables to clip",
+                desc="Numerical variables to winsorize.",
+                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+                min_count=1,
+            ),
+            variable_coverage_parameter="strategies",
             parameters={
                 "strategies": specs.ParameterSpecification(
                     label="Strategies",
@@ -127,29 +137,21 @@ class OutlierWinsorizer(PreprocessingStep):
         inputdata: Inputdata,
         metadata: Dict[str, dict],
     ) -> None:
-        self.validate_outlier_configuration(
+        self.validate_outlier_folds(
             strategies=self._strategies,
             folds=self._folds,
-            metadata=metadata,
             parameter_label="Outlier winsorizer strategy",
         )
 
     @staticmethod
-    def validate_outlier_configuration(
+    def validate_outlier_folds(
         *,
         strategies: Dict[str, object],
         folds: Dict[str, object],
-        metadata: Dict[str, dict],
         parameter_label: str,
     ) -> None:
         for variable, strategy_value in strategies.items():
             strategy = str(strategy_value)
-            if metadata.get(variable, {}).get("is_categorical"):
-                raise BadUserInput(
-                    f"{parameter_label} '{strategy}' can only be used for "
-                    f"numerical variables. Variable '{variable}' is categorical."
-                )
-
             if variable not in folds:
                 continue
             fold_value = folds[variable]
@@ -161,6 +163,10 @@ class OutlierWinsorizer(PreprocessingStep):
                     f"Invalid outlier fold '{fold_value}' for variable '{variable}' "
                     f"with strategy '{strategy}'. Default is {default}."
                 ) from exc
+
+    @property
+    def updated_variables(self) -> List[str]:
+        return list(self._variables)
 
     def transform_variables(
         self,

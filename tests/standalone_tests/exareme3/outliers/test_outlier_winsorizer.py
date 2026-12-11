@@ -13,7 +13,9 @@ from exaflow.worker_communication import BadUserInput
 
 
 def _make_winsorizer(params):
-    return OutlierWinsorizer(params=params)
+    return OutlierWinsorizer(
+        variables=list(params.get("strategies", {})), params=params
+    )
 
 
 def _validate(winsorizer):
@@ -74,7 +76,6 @@ def test_validate_params_accepts_per_variable_configuration():
 @pytest.mark.parametrize(
     "params, message",
     [
-        ({"strategies": {"x_cat": "iqr"}}, "can only be used for numerical"),
         (
             {"strategies": {"x1": "iqr"}, "folds": {"x1": 0}},
             "Invalid outlier fold",
@@ -181,10 +182,12 @@ def _apply_winsorizer(data, *, handler_strategies, strategies=None):
         preprocessing=[
             {
                 "name": "missing_values_handler",
+                "variables": list(handler_strategies),
                 "parameters": {"strategies": handler_strategies},
             },
             {
                 "name": "outlier_winsorizer",
+                "variables": list(strategies or {"v": "iqr"}),
                 "parameters": {"strategies": strategies or {"v": "iqr"}},
             },
         ],
@@ -231,7 +234,7 @@ def test_winsorizer_rejects_residual_invalid_values_before_clipping(invalid):
 def test_worker_winsorizer_rejects_missing_configured_column():
     data = pd.DataFrame({"v": [1, 2, 3]})
 
-    with pytest.raises(BadUserInput, match="requires input columns.*missing"):
+    with pytest.raises(BadUserInput, match="requires unavailable columns.*missing"):
         _apply_winsorizer(
             data, handler_strategies={"v": "drop"}, strategies={"missing": "iqr"}
         )

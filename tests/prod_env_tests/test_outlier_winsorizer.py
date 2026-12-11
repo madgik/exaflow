@@ -17,12 +17,14 @@ def _with_drop_then_winsorizer(payload, winsorizer_strategies):
     payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": variables,
             "parameters": {
                 "strategies": {variable: "drop" for variable in variables},
             },
         },
         {
             "name": "outlier_winsorizer",
+            "variables": list(winsorizer_strategies),
             "parameters": {
                 "strategies": winsorizer_strategies,
             },

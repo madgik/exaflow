@@ -6,7 +6,9 @@ from exaflow.algorithms.specifications import InputDataStatType
 from exaflow.algorithms.specifications import PreprocessingOutputEnumerationSource
 
 
-def resolve_output_metadata(specification, parameters, existing_metadata):
+def resolve_output_metadata(
+    specification, parameters, existing_metadata, *, variables=()
+):
     # worker_communication imports exaflow, which imports the preprocessing base.
     from exaflow.worker_communication import BadUserInput
 
@@ -23,6 +25,8 @@ def resolve_output_metadata(specification, parameters, existing_metadata):
         return source
 
     def output_width(column):
+        if column.column_count_from_variables:
+            return positive_count(len(variables), "variables")
         parameter_name = column.column_count_param
         if parameter_name is None:
             return 1

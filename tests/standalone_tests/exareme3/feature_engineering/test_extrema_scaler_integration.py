@@ -30,16 +30,16 @@ def test_ordered_preprocessing_chain_uses_derived_source_without_pipeline_change
         preprocessing=[
             {
                 "name": "minmax_scaler",
+                "variables": ["x"],
                 "parameters": {
-                    "source_variables": ["x"],
                     "new_column_names": ["range_scaled"],
                     "feature_range": [-2, 2],
                 },
             },
             {
                 "name": "maxabs_scaler",
+                "variables": ["range_scaled"],
                 "parameters": {
-                    "source_variables": ["range_scaled"],
                     "new_column_names": ["final_scaled"],
                 },
             },
@@ -63,8 +63,8 @@ def test_worker_checks_scaler_rows_before_fitting(monkeypatch, name):
             preprocessing=[
                 {
                     "name": name,
+                    "variables": ["x"],
                     "parameters": {
-                        "source_variables": ["x"],
                         "new_column_names": ["scaled"],
                     },
                 }
@@ -127,7 +127,9 @@ def test_worker_translates_errors_cleans_up_and_accepts_next_request(
             kw_args={},
             system_args=SimpleNamespace(
                 context_id="extrema-test",
-                preprocessing=[{"name": name, "parameters": parameters}],
+                preprocessing=[
+                    {"name": name, "variables": ["x"], "parameters": parameters}
+                ],
                 metadata={
                     "x": {
                         "code": "x",
@@ -143,7 +145,7 @@ def test_worker_translates_errors_cleans_up_and_accepts_next_request(
             ),
         )
 
-    params = {"source_variables": ["x"], "new_column_names": ["scaled"]}
+    params = {"new_column_names": ["scaled"]}
     with pytest.raises(error):
         run({**params, **options})
     assert client.unregistered and client.closed

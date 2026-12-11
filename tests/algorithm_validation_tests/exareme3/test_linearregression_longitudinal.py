@@ -19,6 +19,12 @@ def make_test_input(visit1: str, visit2: str) -> dict:
         "preprocessing": [
             {
                 "name": "longitudinal_transformer",
+                "variables": [
+                    "lefthippocampus",
+                    "righthippocampus",
+                    "agegroup",
+                    "gender",
+                ],
                 "parameters": {
                     "visit1": visit1,
                     "visit2": visit2,

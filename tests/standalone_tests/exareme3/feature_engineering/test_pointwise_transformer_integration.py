@@ -67,9 +67,10 @@ def preprocessing_steps(name, sources, parameters, selected):
     return [
         {
             "name": "missing_values_handler",
+            "variables": selected,
             "parameters": {"strategies": {variable: "drop" for variable in selected}},
         },
-        {"name": name, "parameters": {"source_variables": sources, **parameters}},
+        {"name": name, "variables": sources, "parameters": parameters},
     ]
 
 
@@ -102,10 +103,10 @@ def test_registration_inline_specs_and_dto_declare_no_aggregation(method):
     dto = _convert_transformer_specification_to_dto(
         step_cls.get_specification()
     ).model_dump(mode="json")
-    assert set(dto["parameters"]) == {"source_variables", "new_column_names"}
-    assert dto["parameters"]["source_variables"]["multiple"]
+    assert set(dto["parameters"]) == {"new_column_names"}
+    assert dto["variables"]["required"]
     assert dto["required_preprocessing"] == ["missing_values_handler"]
-    assert dto["outputs"]["columns"][0]["column_count_param"] == "source_variables"
+    assert dto["outputs"]["columns"][0]["column_count_from_variables"]
     assert dto["outputs"]["columns"][0]["type"] == "real"
     assert step_cls.get_specification().components == []
     assert not udf_service._preprocessing_requires_aggregation_server(
@@ -192,8 +193,8 @@ def test_common_request_validation_rejects_invalid_contract(method, sources, ove
 @pytest.mark.parametrize(
     "updates, message",
     [
-        ({"is_categorical": True}, "numerical"),
-        ({"sql_type": "text"}, "numerical"),
+        ({"is_categorical": True}, "should NOT be categorical"),
+        ({"sql_type": "text"}, "allowed types"),
     ],
 )
 def test_numerical_source_metadata_requirement_is_not_a_name_enum_check(

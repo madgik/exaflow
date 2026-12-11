@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 from google.protobuf.json_format import MessageToDict
 from google.protobuf.json_format import ParseDict
+from pydantic import ValidationError
 from sklearn.preprocessing import MinMaxScaler as ReferenceScaler
 
 from exaflow import exareme3_preprocessing_step_classes
@@ -47,18 +48,18 @@ def metadata():
     }
 
 
-def step(**overrides):
+def step(*, variables=("x",), **overrides):
     return {
         "name": "minmax_scaler",
+        "variables": list(variables) if isinstance(variables, tuple) else variables,
         "parameters": {
-            "source_variables": ["x"],
             "new_column_names": ["scaled"],
             **overrides,
         },
     }
 
 
-def validate(params, cdes=None, selected=None):
+def validate(entry, cdes=None, selected=None):
     cdes = metadata() if cdes is None else cdes
     selected = list(metadata()) if selected is None else selected
     request = AnalysisRequestDTO(
@@ -70,9 +71,10 @@ def validate(params, cdes=None, selected=None):
         preprocessing=[
             {
                 "name": "missing_values_handler",
+                "variables": selected,
                 "parameters": {"strategies": {name: "drop" for name in selected}},
             },
-            step(**params),
+            entry,
         ],
         algorithm={"name": "describe", "x": [], "y": selected, "parameters": {}},
     )
@@ -92,15 +94,13 @@ def test_registration_specification_and_dto():
     serialized = _convert_transformer_specification_to_dto(spec).model_dump(mode="json")
     assert serialized["required_preprocessing"] == ["missing_values_handler"]
     assert set(serialized["parameters"]) == {
-        "source_variables",
         "new_column_names",
         "feature_range",
     }
-    assert serialized["parameters"]["source_variables"]["multiple"]
+    assert serialized["variables"]["required"]
+    assert serialized["variables"]["min_count"] == 1
     assert serialized["parameters"]["feature_range"]["default"] == [0, 1]
-    assert (
-        serialized["outputs"]["columns"][0]["column_count_param"] == "source_variables"
-    )
+    assert serialized["outputs"]["columns"][0]["column_count_from_variables"]
     assert MinMaxScalerStep.aggregation_server_required()
 
 
@@ -109,7 +109,7 @@ def test_worker_preserves_endpoints_with_asymmetric_output_bounds():
     original = frame.copy(deep=True)
     source_metadata = {"x": metadata()["x"]}
     entry = step(feature_range=[-1e20, -1.0])
-    validate(entry["parameters"], source_metadata, selected=["x"])
+    validate(entry, source_metadata, selected=["x"])
     message = worker_pb2.RunUdfRequest()
     ParseDict({"preprocessing": [entry]}, message.system_args)
     transported = MessageToDict(message.system_args, preserving_proto_field_name=True)
@@ -140,17 +140,17 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
     original_metadata = metadata()
     sources = list(reversed(list(frame)[:count]))
     names = [f"derived_{index}" for index in range(count)]
-    params = step(source_variables=sources, new_column_names=names)["parameters"]
+    entry = step(variables=sources, new_column_names=names)
     if bounds is not None:
-        params["feature_range"] = bounds
-    inputdata, cdes = validate(params)
+        entry["parameters"]["feature_range"] = bounds
+    inputdata, cdes = validate(entry)
     assert inputdata.variables == list(frame) + names
     coordinator = AggregationCoordinator(2)
 
     def run(index, part):
         message = worker_pb2.RunUdfRequest()
         ParseDict(
-            {"preprocessing": [{"name": "minmax_scaler", "parameters": params}]},
+            {"preprocessing": [entry]},
             message.system_args,
         )
         transported = MessageToDict(
@@ -197,14 +197,12 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
 @pytest.mark.parametrize(
     "params",
     [
-        {"source_variables": []},
-        {"source_variables": ["unknown"]},
-        {"source_variables": "x"},
-        {"source_variables": ["x", "x"], "new_column_names": ["a", "b"]},
+        {"variables": ["unknown"]},
+        {"variables": ["x", "x"], "new_column_names": ["a", "b"]},
         {"new_column_names": ["x"]},
         {"new_column_names": [" "]},
         {"new_column_names": ["a", "b"]},
-        {"source_variables": ["x", "y"], "new_column_names": ["a", "a"]},
+        {"variables": ["x", "y"], "new_column_names": ["a", "a"]},
         {"feature_range": [0]},
         {"feature_range": [0, 1, 2]},
         {"feature_range": [1, 1]},
@@ -218,19 +216,25 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
 )
 def test_controller_rejects_invalid_contract(params):
     with pytest.raises(BadUserInput):
-        validate(params)
+        validate(step(**params))
+
+
+@pytest.mark.parametrize("variables", [[], "x"])
+def test_request_requires_a_nonempty_variable_list(variables):
+    with pytest.raises(ValidationError, match="variables"):
+        validate(step(variables=variables))
 
 
 @pytest.mark.parametrize("updates", [{"is_categorical": True}, {"sql_type": "text"}])
-def test_numerical_metadata_is_checked_where_parameter_enums_cannot(updates):
+def test_controller_rejects_nonnumerical_sources(updates):
     cdes = metadata()
     cdes["x"].update(updates)
     if updates.get("is_categorical"):
         cdes["x"]["enumerations"] = {"a": "a"}
-    with pytest.raises(BadUserInput, match="numerical"):
-        validate({}, cdes)
+    with pytest.raises(BadUserInput, match="preprocessing input"):
+        validate(step(), cdes)
 
 
 def test_collision_with_unselected_variable_uses_shared_controller_validation():
     with pytest.raises(BadUserInput, match="already exists"):
-        validate({"new_column_names": ["y"]}, selected=["x"])
+        validate(step(new_column_names=["y"]), selected=["x"])

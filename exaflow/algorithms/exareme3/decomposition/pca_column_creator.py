@@ -22,15 +22,9 @@ SUPPORTED_PCA_SCHEMA_VERSION = "1"
 
 
 class PCAColumnCreator(PreprocessingStep):
-    def __init__(self, *, params: Dict[str, object]):
-        super().__init__(params=params)
+    def __init__(self, *, variables: List[str], params: Dict[str, object]):
+        super().__init__(variables=variables, params=params)
         self._reusable_preprocessing = self._params.get("reusable_preprocessing")
-        source_variables = self._params.get("variables")
-        self._source_variables = (
-            list(source_variables)
-            if isinstance(source_variables, list)
-            else source_variables
-        )
         selected_components = self._params.get("selected_components")
         self._selected_components = (
             list(selected_components)
@@ -63,6 +57,14 @@ class PCAColumnCreator(PreprocessingStep):
             ),
             label="PCA Column Creator",
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="PCA variables",
+                desc="Numerical variables used to compute component scores.",
+                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+                min_count=1,
+            ),
             parameters={
                 "reusable_preprocessing": specs.ParameterSpecification(
                     label="Reusable PCA preprocessing",
@@ -70,13 +72,6 @@ class PCAColumnCreator(PreprocessingStep):
                     types=[specs.ParameterType.DICT],
                     required=False,
                     multiple=False,
-                ),
-                "variables": specs.ParameterSpecification(
-                    label="PCA variables",
-                    desc="Numerical variables used when no PCA recipe is provided.",
-                    types=[specs.ParameterType.TEXT],
-                    required=False,
-                    multiple=True,
                 ),
                 "selected_components": specs.ParameterSpecification(
                     label="Selected components",
@@ -121,34 +116,15 @@ class PCAColumnCreator(PreprocessingStep):
         inputdata: Inputdata,
         metadata: Dict[str, dict],
     ) -> None:
-        if self._reusable_preprocessing is not None:
-            self._recipe = self._parse_recipe()
-            source_variables = self._recipe.base_parameters.variables
-        else:
-            self._validate_source_variables()
-            source_variables = self._source_variables
+        recipe = self._validated_recipe()
+        if recipe is not None and set(recipe.base_parameters.variables) != set(
+            self._variables
+        ):
+            raise BadUserInput("Selected variables must match the PCA recipe features.")
         self._validate_selected_components()
         if self._n_components != len(self._selected_components):
             raise BadUserInput(
                 "'n_components' must match the number of selected PCA components."
-            )
-
-        missing_variables = [
-            variable
-            for variable in source_variables
-            if variable not in inputdata.variables
-        ]
-        if missing_variables:
-            raise BadUserInput(
-                "PCA recipe variables are not present in inputdata.variables: "
-                f"{missing_variables}."
-            )
-        missing_metadata = [
-            variable for variable in source_variables if variable not in metadata
-        ]
-        if missing_metadata:
-            raise BadUserInput(
-                f"PCA recipe variables are missing from metadata: {missing_metadata}."
             )
 
     def transform_variables(self, *, variables: List[str]) -> List[str]:
@@ -165,9 +141,7 @@ class PCAColumnCreator(PreprocessingStep):
     def transform_data(self, *, data: pd.DataFrame, agg_client) -> pd.DataFrame:
         recipe = self._validated_recipe()
         source_variables = (
-            recipe.base_parameters.variables
-            if recipe is not None
-            else self._source_variables
+            recipe.base_parameters.variables if recipe is not None else self._variables
         )
         X_values = np.array(data.loc[:, source_variables], dtype=float, copy=True)
         model = PCA(agg_client=agg_client, copy=False)
@@ -280,14 +254,3 @@ class PCAColumnCreator(PreprocessingStep):
                 return None
             self._recipe = self._parse_recipe()
         return self._recipe
-
-    def _validate_source_variables(self) -> None:
-        if self._source_variables is None:
-            raise BadUserInput(
-                "'variables' should contain at least one variable when "
-                "'reusable_preprocessing' is not provided."
-            )
-        if not all(variable.strip() for variable in self._source_variables):
-            raise BadUserInput("'variables' values should be nonblank strings.")
-        if len(self._source_variables) != len(set(self._source_variables)):
-            raise BadUserInput("'variables' should not contain duplicates.")

@@ -23,6 +23,7 @@ def test_pca_reporter_recipe_creator_feeds_logistic_regression():
     reporter_payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": PCA_VARIABLES,
             "parameters": {
                 "strategies": {variable: "drop" for variable in PCA_VARIABLES}
             },
@@ -47,6 +48,7 @@ def test_pca_reporter_recipe_creator_feeds_logistic_regression():
     creator_payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": [*PCA_VARIABLES, OUTCOME_VARIABLE],
             "parameters": {
                 "strategies": {
                     **{variable: "drop" for variable in PCA_VARIABLES},
@@ -56,6 +58,7 @@ def test_pca_reporter_recipe_creator_feeds_logistic_regression():
         },
         {
             "name": "pca_column_creator",
+            "variables": recipe["base_parameters"]["variables"],
             "parameters": {
                 "reusable_preprocessing": recipe,
                 "selected_components": ["PC1"],

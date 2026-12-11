@@ -45,9 +45,10 @@ def test_full_kmeans_column_can_be_consumed_as_categorical_covariate():
     )
     reusable.signature = sign_kmeans_replay(reusable.model_dump(mode="json"))
     creator = KMeansClusterCreator(
+        variables=reusable.cluster_variables,
         params=build_kmeans_preprocessing_parameters(
             reusable, new_column_names=["cluster"]
-        )
+        ),
     )
 
     transformed = creator.transform_data(

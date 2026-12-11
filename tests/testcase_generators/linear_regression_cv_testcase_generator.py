@@ -109,6 +109,7 @@ class LinearRegressionTestCaseGenerator(TestCaseGenerator):
             "preprocessing": [
                 {
                     "name": "missing_values_handler",
+                    "variables": x + y,
                     "parameters": {"strategies": {name: "drop" for name in x + y}},
                 }
             ],

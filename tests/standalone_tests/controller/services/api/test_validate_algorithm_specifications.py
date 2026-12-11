@@ -57,6 +57,7 @@ def _sample_preprocessing_spec(name="sample_preprocessing", *, enabled=True, **u
         "documentation": name,
         "label": name,
         "enabled": enabled,
+        "variables": _input_spec("Variables"),
     }
     values.update(updates)
     return PreprocessingStepSpecification(**values)
@@ -104,7 +105,7 @@ def test_algorithm_spec_dto_exposes_flat_xy_without_inputdata_or_preprocessing()
     assert not hasattr(dto, "preprocessing")
 
 
-def test_inputdata_specification_dto_exposes_source_variables_and_filters():
+def test_inputdata_specification_dto_exposes_variables_and_filters():
     spec = inputdata_specification_dto.root
 
     assert spec.variables.required is True
@@ -129,6 +130,7 @@ def test_preprocessing_spec_dto_exposes_output_columns():
                 "type": "text",
                 "stattype": "nominal",
                 "column_count_param": None,
+                "column_count_from_variables": False,
                 "enumerations": {
                     "source_parameter_name": "rules",
                     "source_type": "dict_keys",
