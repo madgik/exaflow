@@ -10,16 +10,10 @@ from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.worker import config as worker_config
 from exaflow.worker.exareme3.udf import udf_service
 from exaflow.worker_communication import BadUserInput
-from exaflow.worker_communication import InsufficientDataError
 
 
 def _make_winsorizer(params):
     return OutlierWinsorizer(params=params)
-
-
-@pytest.fixture(autouse=True)
-def winsorizer_minimum_row_count(monkeypatch):
-    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 1)
 
 
 def _validate(winsorizer):
@@ -194,7 +188,6 @@ def _apply_winsorizer(data, *, handler_strategies, strategies=None):
                 "parameters": {"strategies": strategies or {"v": "iqr"}},
             },
         ],
-        check_min_rows=False,
         agg_client=None,
     )
     return transformed
@@ -244,16 +237,31 @@ def test_worker_winsorizer_rejects_missing_configured_column():
         )
 
 
-def test_worker_winsorizer_checks_privacy_floor_even_when_udf_opts_out(monkeypatch):
-    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 3)
-    data = pd.DataFrame({"v": [None, 1.0, 2.0], "other": [1, None, 2]})
+def test_worker_winsorizer_clips_locally_below_worker_minimum(monkeypatch):
+    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 4)
+    data = pd.DataFrame({"v": [None, 1.0, 2.0, 100.0]})
 
-    with pytest.raises(InsufficientDataError, match="2 rows; minimum required is 3"):
-        _apply_winsorizer(
-            data,
-            handler_strategies={"v": "drop"},
-            strategies={"v": "iqr", "other": "iqr"},
-        )
+    result = _apply_winsorizer(
+        data, handler_strategies={"v": "drop"}, strategies={"v": "quantile"}
+    )
+
+    assert result.index.tolist() == [1, 2, 3]
+    assert result["v"].max() == pytest.approx(90.2)
+
+
+def test_empty_winsorizer_input_preserves_metadata_bounds():
+    winsorizer = _make_winsorizer({"strategies": {"x1": "iqr"}})
+    metadata = {"x1": {"sql_type": "real", "min": -1.0, "max": 100.0}}
+    data = pd.DataFrame({"x1": [10.0, 11.0, 12.0, 13.0]})
+    winsorizer.transform_data_and_metadata(data=data, metadata=metadata)
+    empty = data.iloc[:0]
+
+    result, output_metadata = winsorizer.transform_data_and_metadata(
+        data=empty, metadata=metadata
+    )
+
+    assert result is empty
+    assert output_metadata == metadata
 
 
 def test_transform_data_and_metadata_updates_metadata_from_bounds():

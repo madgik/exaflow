@@ -162,7 +162,7 @@ class Describe(Algorithm):
 
         recs = [rec for worker_res in local_results for rec in worker_res["recs"]]
 
-        recs = _append_missing_datasets(
+        recs = _ordered_dataset_records(
             records=recs,
             variables=variable_names,
             datasets=self.inputdata.datasets,
@@ -212,14 +212,15 @@ def local_step(
     }
 
 
-def _append_missing_datasets(*, records, variables, datasets):
-    def missing(var, dataset):
-        return not any(
-            r for r in records if r["variable"] == var and r["dataset"] == dataset
+def _ordered_dataset_records(*, records, variables, datasets):
+    by_variable_and_dataset = {
+        (record["variable"], record["dataset"]): record for record in records
+    }
+    return [
+        by_variable_and_dataset.get(
+            (variable, dataset),
+            {"variable": variable, "dataset": dataset, "data": None},
         )
-
-    for var in variables:
-        for dataset in datasets:
-            if missing(var, dataset):
-                records.append({"variable": var, "dataset": dataset, "data": None})
-    return records
+        for variable in dict.fromkeys(variables)
+        for dataset in dict.fromkeys(datasets)
+    ]

@@ -119,8 +119,8 @@ supported by the transformations. See [Asinh](asinh_transformer.md),
 
 `minmax_scaler` uses pooled minima and maxima; `maxabs_scaler` uses pooled
 absolute maxima. Both retain sources, append one numerical output per source,
-and preserve missing observations. They reuse existing row and release policies,
-without per-dataset/non-missing floors. See [Min-Max Scaler](minmax_scaler.md)
+and preserve missing observations. Before fitting, the runtime checks the total
+rows on each worker after earlier steps. See [Min-Max Scaler](minmax_scaler.md)
 and [Max-Abs Scaler](maxabs_scaler.md) for parameters and integration, and their
 linked library pages for mathematical and numerical contracts.
 

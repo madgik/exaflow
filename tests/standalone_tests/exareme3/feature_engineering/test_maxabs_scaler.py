@@ -99,10 +99,8 @@ def test_registration_specification_and_dto():
 
 
 @pytest.mark.parametrize("count", [1, 2, 3])
-@pytest.mark.parametrize("split", [0, 13, 40])
-def test_real_worker_transport_preserves_order_sources_metadata_and_empty_sites(
-    count, split
-):
+@pytest.mark.parametrize("split", [13, 27])
+def test_real_worker_transport_preserves_order_sources_and_metadata(count, split):
     frame = pd.DataFrame(
         {"x": np.linspace(-20, 2, 40), "y": np.arange(40.0) + 100, "zero": [0] * 40}
     )
@@ -130,7 +128,6 @@ def test_real_worker_transport_preserves_order_sources_metadata_and_empty_sites(
                 data=part.copy(),
                 metadata=deepcopy(source_metadata),
                 preprocessing=transported["preprocessing"],
-                check_min_rows=False,
                 agg_client=SimulatedAggClient(worker_id=index, coordinator=coordinator),
             )
         except Exception as exc:

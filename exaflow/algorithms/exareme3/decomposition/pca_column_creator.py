@@ -46,6 +46,10 @@ class PCAColumnCreator(PreprocessingStep):
         self._n_components = self._params.get("n_components")
         self._recipe: Optional[PCAReusablePreprocessing] = None
 
+    @property
+    def check_min_rows(self) -> bool:
+        return True
+
     @classmethod
     def get_specification(cls) -> specs.PreprocessingStepSpecification:
         return specs.PreprocessingStepSpecification(

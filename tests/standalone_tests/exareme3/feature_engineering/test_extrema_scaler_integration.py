@@ -10,6 +10,7 @@ from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.worker.exareme3.udf import udf_service
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
+from exaflow.worker_communication import InsufficientDataError
 from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 
 
@@ -43,7 +44,6 @@ def test_ordered_preprocessing_chain_uses_derived_source_without_pipeline_change
                 },
             },
         ],
-        check_min_rows=False,
         agg_client=DummyAggClient(),
     )
     pd.testing.assert_series_equal(result["x"], source)
@@ -51,6 +51,26 @@ def test_ordered_preprocessing_chain_uses_derived_source_without_pipeline_change
     np.testing.assert_allclose(result["final_scaled"], np.linspace(-1, 1, 40))
     assert list(result) == ["x", "range_scaled", "final_scaled"]
     assert metadata["final_scaled"]["sql_type"] == "real"
+
+
+@pytest.mark.parametrize("name", ["minmax_scaler", "maxabs_scaler"])
+def test_worker_checks_scaler_rows_before_fitting(monkeypatch, name):
+    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 3)
+    with pytest.raises(InsufficientDataError, match="minimum required is 3"):
+        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+            data=pd.DataFrame({"x": [1.0, 2.0]}),
+            metadata={},
+            preprocessing=[
+                {
+                    "name": name,
+                    "parameters": {
+                        "source_variables": ["x"],
+                        "new_column_names": ["scaled"],
+                    },
+                }
+            ],
+            agg_client=None,
+        )
 
 
 @pytest.mark.parametrize(

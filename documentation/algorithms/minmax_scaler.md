@@ -39,9 +39,11 @@ See the [library method](../../exaflow/algorithms/fedloom/docs/minmax_scaler.md)
 for mathematics, aggregation flow, numerical decisions, and reference comparisons.
 
 The wrapper fits from pooled extrema, appends the derived columns, and declares
-real numerical metadata through the common outputs contract. It adds no
-per-dataset/non-missing privacy threshold or silent group exclusion. Existing
-worker row checks and downstream suppression remain unchanged.
+real numerical metadata through the common outputs contract.
+
+Before fitting, the runtime applies the configured minimum row count to each
+worker's input after earlier preprocessing. The check counts all rows on that
+worker, so datasets with fewer rows can still contribute on an eligible worker.
 
 ## Outputs and limitations
 

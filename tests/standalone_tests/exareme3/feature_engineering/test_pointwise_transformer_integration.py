@@ -146,7 +146,6 @@ def test_real_transport_and_worker_loop_preserve_sources_order_metadata_and_empt
                 data=part.copy(),
                 metadata=deepcopy(source_metadata),
                 preprocessing=transported["preprocessing"],
-                check_min_rows=False,
                 agg_client=None,
             )
         )

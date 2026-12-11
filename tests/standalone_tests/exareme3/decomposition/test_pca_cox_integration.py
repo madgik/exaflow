@@ -176,7 +176,6 @@ def test_pca_pc1_is_consumed_by_classical_cox():
             data=data,
             metadata=_metadata(),
             preprocessing=preprocessing,
-            check_min_rows=False,
             agg_client=_agg_client(),
         )
     )
