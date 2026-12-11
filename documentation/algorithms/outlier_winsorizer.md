@@ -31,7 +31,10 @@ See the [library method](../../exaflow/algorithms/fedloom/docs/outlier_report.md
 
 ## Application integration
 
-The step validates numerical metadata and configured rules, removes rows missing the configured variables, computes local bounds through the shared helper, and clips the dataframe before downstream execution. `left`, `right`, and `both` select the tails to clip. Integer variables are promoted to real metadata. The library helper computes bounds and counts; clipping and metadata changes are implemented by this step.
+The step computes local bounds and clips the configured values in place,
+preserving all rows it receives. `left`, `right`, and `both` select the tails to
+clip. Integer variables are promoted to real metadata. Missing or non-numeric
+values in configured columns return a bad-input error.
 
 ## Outputs
 

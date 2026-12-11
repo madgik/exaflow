@@ -39,7 +39,8 @@ flowchart TD
 1. FastAPI validates the body against `AnalysisRequestDTO` in
    `exaflow/controller/http/endpoints.py`. A body that does not match is
    answered with `422`. `analysis_service.run_analysis` then delegates to
-   `validate_analysis_request`.
+   `validate_analysis_request`, which checks preprocessing prerequisites
+   against the preceding steps in the request list.
 1. `get_algorithm_execution_strategy` selects a native Exareme3 strategy.
 1. Exareme3 strategy gets worker metadata, applies preprocessing metadata
    transforms, constructs `Exareme3AlgorithmFlowEngineInterface`, and runs the

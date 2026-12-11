@@ -78,6 +78,7 @@ class PreprocessingStepSpecificationDTO(ImmutableBaseModel):
     label: str
     parameters: Optional[Dict[str, ParameterSpecificationDTO]] = None
     outputs: Optional[PreprocessingOutputsSpecificationDTO] = None
+    required_preprocessing: List[str]
 
 
 class AlgorithmSpecificationDTO(ImmutableBaseModel):
@@ -257,6 +258,7 @@ def _convert_transformer_specification_to_dto(spec: PreprocessingStepSpecificati
             if spec.outputs
             else None
         ),
+        required_preprocessing=spec.required_preprocessing,
     )
 
 

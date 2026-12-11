@@ -38,6 +38,7 @@ class CategoricalColumnCreator(PreprocessingStep):
     def get_specification(cls) -> specs.PreprocessingStepSpecification:
         return specs.PreprocessingStepSpecification(
             name="categorical_column_creator",
+            required_preprocessing=["missing_values_handler"],
             desc="Creates a new categorical column based on filter rules.",
             documentation=(
                 "Creates a nominal text variable by evaluating filter rules "

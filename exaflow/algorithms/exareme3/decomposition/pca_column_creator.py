@@ -50,6 +50,7 @@ class PCAColumnCreator(PreprocessingStep):
     def get_specification(cls) -> specs.PreprocessingStepSpecification:
         return specs.PreprocessingStepSpecification(
             name=PCA_COLUMN_CREATOR_NAME,
+            required_preprocessing=["missing_values_handler"],
             desc="Creates numerical columns from selected PCA components.",
             documentation=(
                 "Creates selected principal component score columns either from a "

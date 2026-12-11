@@ -54,6 +54,7 @@ class KMeansClusterCreator(PreprocessingStep):
     def get_specification(cls) -> specs.PreprocessingStepSpecification:
         return specs.PreprocessingStepSpecification(
             name="kmeans_cluster_creator",
+            required_preprocessing=["missing_values_handler"],
             desc="Creates a categorical KMeans cluster column from fitted centers.",
             documentation=(
                 "Creates one categorical cluster column either by replaying a "

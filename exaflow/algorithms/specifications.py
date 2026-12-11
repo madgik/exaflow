@@ -234,6 +234,7 @@ class WorkflowStepSpecification(ImmutableBaseModel):
     enabled: bool
     parameters: Optional[Dict[str, ParameterSpecification]] = None
     components: List[ComponentType] = Field(default_factory=list)
+    required_preprocessing: List[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def validate_parameters(self):
@@ -257,7 +258,6 @@ class AlgorithmSpecification(WorkflowStepSpecification):
     x: Optional[InputDataSpecification] = None
     requires_validation_datasets: bool = False
     type: AlgorithmType = AlgorithmType.EXAREME3
-    required_preprocessing: List[str] = Field(default_factory=list)
 
 
 class PreprocessingStepSpecification(WorkflowStepSpecification):

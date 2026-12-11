@@ -217,6 +217,7 @@ Enum types:
 | `label` | `string` | Human-readable preprocessing name. | Use as display label. |
 | `parameters` | `object \| null` | Map of step parameter name to `ParameterSpecificationDTO`. | Validate like algorithm parameters. |
 | `outputs` | `PreprocessingOutputsSpecificationDTO \| null` | Ordered definitions of new columns. | Names come from the parameter referenced by `new_column_names_param`. |
+| `required_preprocessing` | `string[]` | IDs of preprocessing steps that must run earlier. | An empty list means the step has no prerequisites. |
 
 ### `PreprocessingOutputsSpecificationDTO`
 
@@ -352,8 +353,11 @@ service and consumer changes together if reverting this contract.
 Preprocessing behavior:
 
 - Request step names must exist in the enabled preprocessing specifications.
-- Step names listed in `required_preprocessing` must be present in request
-  `preprocessing`; the server does not inject required steps automatically.
+- Include each step's `required_preprocessing` entries earlier in the request list.
+  Include algorithm prerequisites anywhere in that list. A missing or late step
+  prerequisite returns HTTP 460.
+- Put `missing_values_handler` before any other built-in preprocessing step.
+  Supply a nonempty `strategies` mapping for the variables you want to handle.
 - Step parameters are validated with the same rules as algorithm parameters.
 - Each step then runs implementation-specific `validate_params`.
 - Steps may transform selected `x`/`y` variable names and metadata before final algorithm validation.
@@ -401,6 +405,12 @@ Example:
   },
   "preprocessing": [
     {
+      "name": "missing_values_handler",
+      "parameters": {
+        "strategies": {"age": "median", "sex": "drop", "outcome": "drop"}
+      }
+    },
+    {
       "name": "categorical_column_creator",
       "parameters": {
         "new_column_names": ["risk_group"],
@@ -432,7 +442,7 @@ Example:
 | --- | --- | --- | --- |
 | `request_id` | `string \| null` | Optional client request id. | Supplied strings must match `^[A-Za-z0-9_-]{1,128}$`. If omitted or null, the server generates one. |
 | `inputdata` | `AnalysisInputDataDTO` | Data model, datasets, filter, and source variables loaded before preprocessing. | Required. |
-| `preprocessing` | `AnalysisPreprocessingStepDTO[] \| null` | Ordered preprocessing step configuration. | Step names must exist in enabled preprocessing specs, and required preprocessing steps must be included. |
+| `preprocessing` | `AnalysisPreprocessingStepDTO[] \| null` | Ordered preprocessing step configuration. | Use enabled steps and list each prerequisite before the step that requires it. |
 | `algorithm` | `AnalysisAlgorithmDTO` | Selected algorithm name, final algorithm `x`, `y`, and parameter values. | Required. |
 
 **Request ID compatibility:** caller-provided IDs are restricted to 1–128 ASCII
@@ -507,10 +517,10 @@ Parameter checks:
 
 Preprocessing checks:
 
-- Only allow step names from `AlgorithmSpecificationDTO.preprocessing`.
+- Use step names from `GET /specifications/preprocessing`.
 - Validate each step's parameters using `ParameterSpecificationDTO`.
-- Submit steps in the order they should run. The server does not reorder
-  preprocessing steps.
+- Submit steps in execution order, with all prerequisites listed before their
+  dependent steps.
 - Expect preprocessing to possibly transform effective `x`, `y`, and metadata before algorithm validation.
 
 ### Filter Contract

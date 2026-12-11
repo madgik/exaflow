@@ -16,6 +16,17 @@ OUTPUT = "hippocampus__scaled"
 
 
 def payload(preprocessing, variables, *, datasets=None, source_variables=None):
+    sources = [SOURCE] if source_variables is None else list(source_variables)
+    if preprocessing:
+        # Gender is complete in these fixtures, so missing scaler inputs reach the fit.
+        sources.append("gender")
+        preprocessing = [
+            {
+                "name": "missing_values_handler",
+                "parameters": {"strategies": {"gender": "drop"}},
+            },
+            *preprocessing,
+        ]
     return {
         "inputdata": {
             "data_model": "dementia:0.1",
@@ -23,7 +34,7 @@ def payload(preprocessing, variables, *, datasets=None, source_variables=None):
             if datasets is not None
             else ["edsd0", "edsd1", "edsd2", "edsd3"],
             "filters": None,
-            "variables": [SOURCE] if source_variables is None else source_variables,
+            "variables": sources,
         },
         "preprocessing": preprocessing,
         "algorithm": {"name": "describe", "x": [], "y": variables, "parameters": {}},
@@ -58,6 +69,7 @@ def test_standard_scaler_public_specification():
     specification = next(
         item for item in response.json() if item["name"] == "standard_scaler"
     )
+    assert specification["required_preprocessing"] == ["missing_values_handler"]
     assert set(specification["parameters"]) == {"source_variables", "new_column_names"}
     assert specification["parameters"]["source_variables"]["multiple"]
     assert specification["outputs"]["new_column_names_param"] == "new_column_names"

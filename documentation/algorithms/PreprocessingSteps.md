@@ -209,8 +209,9 @@ Output:
   `x` and `y` variable.
 - KMeans and PCA column creators can replay stored models or fit independently.
 - KMeans cluster outputs are categorical covariates, not clinical diagnoses.
-- Preprocessing order is defined by the request list. The server validates and
-  executes steps in the submitted order.
+- Preprocessing runs in request order. Each built-in step other than Missing
+  Values Handler requires it earlier in the list. Configure strategies for the
+  variables you want to handle.
 
 ## Outputs
 

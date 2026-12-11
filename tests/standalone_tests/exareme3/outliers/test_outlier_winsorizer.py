@@ -3,17 +3,23 @@ import pytest
 
 from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.exareme3.outliers.outlier_winsorizer import OutlierWinsorizer
-from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierRule
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierStrategy
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierTail
 from exaflow.algorithms.specifications import ParameterDictValueType
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
+from exaflow.worker import config as worker_config
+from exaflow.worker.exareme3.udf import udf_service
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import InsufficientDataError
 
 
 def _make_winsorizer(params):
     return OutlierWinsorizer(params=params)
+
+
+@pytest.fixture(autouse=True)
+def winsorizer_minimum_row_count(monkeypatch):
+    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 1)
 
 
 def _validate(winsorizer):
@@ -126,20 +132,15 @@ def test_transform_metadata_promotes_configured_int_variable_to_real():
     assert metadata["x1"]["sql_type"] == "int"
 
 
-def test_clip_data_returns_same_dataframe_when_no_rules():
+def test_transform_data_returns_same_dataframe_when_no_rules():
     data = pd.DataFrame({"v": [1.0, 2.0], "passthrough": ["a", "b"]})
 
-    transformed, metadata_bounds = OutlierWinsorizer._clip_data(
-        data=data,
-        rules={},
-        min_row_count=1,
-    )
+    transformed = _make_winsorizer({}).transform_data(data=data)
 
     assert transformed is data
-    assert metadata_bounds == {}
 
 
-def test_clip_data_mutates_initial_dataframe_and_passes_unconfigured_columns_through():
+def test_transform_data_clips_in_place_and_preserves_unconfigured_columns():
     data = pd.DataFrame(
         {
             "v": [-100.0, 10.0, 11.0, 12.0, 13.0, 14.0, 100.0],
@@ -147,16 +148,13 @@ def test_clip_data_mutates_initial_dataframe_and_passes_unconfigured_columns_thr
         }
     )
 
-    transformed, metadata_bounds = OutlierWinsorizer._clip_data(
-        data=data,
-        rules={"v": OutlierRule("v", "iqr", "both", 1.5)},
-        min_row_count=1,
+    transformed = _make_winsorizer({"strategies": {"v": "iqr"}}).transform_data(
+        data=data
     )
 
     assert transformed is data
     assert data["v"].tolist() == [6.0, 10.0, 11.0, 12.0, 13.0, 14.0, 18.0]
     assert data["passthrough"].tolist() == ["a", "b", "c", "d", "e", "f", "g"]
-    assert metadata_bounds["v"] == (6.0, 18.0)
 
 
 @pytest.mark.parametrize(
@@ -167,69 +165,98 @@ def test_clip_data_mutates_initial_dataframe_and_passes_unconfigured_columns_thr
         ("both", 6.0, 18.0),
     ],
 )
-def test_clip_data_respects_tail_selection(tail, expected_min, expected_max):
+def test_transform_data_respects_tail_selection(tail, expected_min, expected_max):
     data = pd.DataFrame(
         {
             "v": [-100.0, 10.0, 11.0, 12.0, 13.0, 14.0, 100.0],
         }
     )
 
-    transformed, _ = OutlierWinsorizer._clip_data(
-        data=data,
-        rules={"v": OutlierRule("v", "iqr", tail, 1.5)},
-        min_row_count=1,
-    )
+    transformed = _make_winsorizer(
+        {"strategies": {"v": "iqr"}, "tails": {"v": tail}}
+    ).transform_data(data=data)
 
     assert transformed["v"].min() == expected_min
     assert transformed["v"].max() == expected_max
 
 
-def test_clip_data_drops_remaining_nulls_in_configured_columns():
+def _apply_winsorizer(data, *, handler_strategies, strategies=None):
+    transformed, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data=data,
+        metadata={column: {"sql_type": "real"} for column in data.columns},
+        preprocessing=[
+            {
+                "name": "missing_values_handler",
+                "parameters": {"strategies": handler_strategies},
+            },
+            {
+                "name": "outlier_winsorizer",
+                "parameters": {"strategies": strategies or {"v": "iqr"}},
+            },
+        ],
+        check_min_rows=False,
+        agg_client=None,
+    )
+    return transformed
+
+
+@pytest.mark.parametrize(
+    "strategy, index, cap",
+    [("median", [10, 20, 30, 40, 50, 60], 6.0), ("drop", [20, 30, 40, 50, 60], 7.0)],
+)
+def test_worker_winsorizes_after_missing_values_handler(strategy, index, cap):
     data = pd.DataFrame(
         {
             "v": [None, 1, 2, 3, 4, 100],
-            "other": ["dropped", "a", "b", "c", "d", "e"],
-        }
+            "other": [None, "a", None, "c", "d", "e"],
+        },
+        index=[10, 20, 30, 40, 50, 60],
     )
 
-    transformed, _ = OutlierWinsorizer._clip_data(
-        data=data,
-        rules={"v": OutlierRule("v", "iqr", "both", 1.5)},
-        min_row_count=1,
+    result = _apply_winsorizer(data, handler_strategies={"v": strategy})
+
+    assert result.index.tolist() == index
+    assert result.loc[60, "v"] == cap
+    assert result["v"].notna().all()
+    assert pd.isna(result.loc[30, "other"])
+
+
+@pytest.mark.parametrize("invalid", [None, "not a number"])
+def test_winsorizer_rejects_residual_invalid_values_before_clipping(invalid):
+    data = pd.DataFrame(
+        {"v": [-100.0, 1.0, 2.0, 3.0, 4.0], "other": [invalid, 1, 2, 3, 4]}
     )
+    original = data.copy()
+    winsorizer = _make_winsorizer({"strategies": {"v": "iqr", "other": "iqr"}})
 
-    assert transformed is data
-    assert transformed["v"].isna().sum() == 0
-    assert transformed["other"].tolist() == ["a", "b", "c", "d", "e"]
-    assert transformed["v"].tolist()[-1] < 100
+    with pytest.raises(BadUserInput, match="complete numerical values.*other"):
+        winsorizer.transform_data(data=data)
+
+    pd.testing.assert_frame_equal(data, original)
 
 
-def test_clip_data_raises_for_missing_configured_variable():
+def test_worker_winsorizer_rejects_missing_configured_column():
     data = pd.DataFrame({"v": [1, 2, 3]})
 
-    with pytest.raises(BadUserInput, match="were not found in the runtime data"):
-        OutlierWinsorizer._clip_data(
-            data=data,
-            rules={"missing": OutlierRule("missing", "iqr", "both", 1.5)},
-            min_row_count=1,
+    with pytest.raises(BadUserInput, match="requires input columns.*missing"):
+        _apply_winsorizer(
+            data, handler_strategies={"v": "drop"}, strategies={"missing": "iqr"}
         )
 
 
-def test_clip_data_raises_insufficient_data_for_small_dataset():
-    data = pd.DataFrame({"v": [1.0, 2.0]})
+def test_worker_winsorizer_checks_privacy_floor_even_when_udf_opts_out(monkeypatch):
+    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 3)
+    data = pd.DataFrame({"v": [None, 1.0, 2.0], "other": [1, None, 2]})
 
-    with pytest.raises(InsufficientDataError, match="Insufficient non-missing data"):
-        OutlierWinsorizer._clip_data(
-            data=data,
-            rules={"v": OutlierRule("v", "iqr", "both", 1.5)},
-            min_row_count=3,
+    with pytest.raises(InsufficientDataError, match="2 rows; minimum required is 3"):
+        _apply_winsorizer(
+            data,
+            handler_strategies={"v": "drop"},
+            strategies={"v": "iqr", "other": "iqr"},
         )
 
 
-def test_transform_data_and_metadata_updates_metadata_from_bounds(monkeypatch):
-    from exaflow.worker import config as worker_config
-
-    monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 1)
+def test_transform_data_and_metadata_updates_metadata_from_bounds():
     data = pd.DataFrame(
         {
             "x1": [10.0, 11.0, 12.0, 13.0, 14.0, 100.0],
