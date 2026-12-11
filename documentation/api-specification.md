@@ -399,8 +399,7 @@ Example:
   "inputdata": {
     "data_model": "dementia:0.1",
     "datasets": ["dataset_a"],
-    "validation_datasets": ["dataset_validation"],
-    "filters": {},
+    "filters": null,
     "variables": ["age", "sex", "outcome"]
   },
   "preprocessing": [
@@ -416,7 +415,6 @@ Example:
       "variables": ["age"],
       "parameters": {
         "new_column_names": ["risk_group"],
-        "strategy": "filter_rules",
         "rules": {
           "high": {
             "id": "age",
@@ -432,9 +430,7 @@ Example:
     "name": "linear_regression",
     "x": ["risk_group", "sex"],
     "y": ["outcome"],
-    "parameters": {
-      "parameter_name": "value"
-    }
+    "parameters": {}
   }
 }
 ```
@@ -483,6 +479,8 @@ Add the step-level `variables` field to each preprocessing step.
 - For PCA Column Creator, remove `parameters.n_components`. Supply one entry in
   `parameters.new_column_names` per entry in `selected_components`, in the same
   order.
+- Categorical Column Creator evaluates `rules` directly. Remove its former
+  `strategy` field.
 - Place `missing_values_handler` before every other built-in preprocessing step.
 
 Update the controller, workers, and request producers together.

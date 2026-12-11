@@ -11,8 +11,6 @@ from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingSt
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.worker_communication import BadUserInput
 
-FILTER_RULES_STRATEGY = "filter_rules"
-
 
 class CategoricalColumnCreator(PreprocessingStep):
     def __init__(
@@ -23,7 +21,6 @@ class CategoricalColumnCreator(PreprocessingStep):
     ):
         super().__init__(variables=variables, params=params)
         self._code = next(iter(self.output_metadata))
-        self._strategy = str(self._params.get("strategy", ""))
         rules = self._params.get("rules", {})
         self._rules: Dict[str, dict] = dict(rules) if isinstance(rules, dict) else {}
         default_enumeration = self._params.get("default_enumeration")
@@ -69,18 +66,6 @@ class CategoricalColumnCreator(PreprocessingStep):
                     types=[specs.ParameterType.TEXT],
                     required=True,
                     multiple=True,
-                ),
-                "strategy": specs.ParameterSpecification(
-                    label="Creation strategy",
-                    desc="Strategy used to create the new categorical column.",
-                    types=[specs.ParameterType.TEXT],
-                    required=True,
-                    multiple=False,
-                    enums=specs.ParameterEnumSpecification(
-                        type=specs.ParameterEnumType.LIST,
-                        source=[FILTER_RULES_STRATEGY],
-                    ),
-                    default=FILTER_RULES_STRATEGY,
                 ),
                 "rules": specs.ParameterSpecification(
                     label="Enumeration filters",

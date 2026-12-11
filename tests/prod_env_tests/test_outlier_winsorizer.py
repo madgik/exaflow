@@ -382,4 +382,6 @@ def test_outlier_winsorizer_rejects_categorical_variable_after_drop_na():
     response = analysis_request("describe", payload, drop_na=True)
 
     assert response.status_code == 460, f"{response.status_code}: {response.content}"
-    assert b"can only be used for numerical variables" in response.content
+    assert "'alzheimerbroadcategory'" in response.text
+    assert "preprocessing input 'Variables to clip'" in response.text
+    assert "allowed types" in response.text

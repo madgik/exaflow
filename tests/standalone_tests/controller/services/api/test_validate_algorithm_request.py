@@ -17,6 +17,7 @@ from exaflow.algorithms.exareme3.longitudinal.longitudinal_transformer import (
 from exaflow.algorithms.exareme3.missing_values.missing_values_handler import (
     MissingValuesHandler,
 )
+from exaflow.algorithms.exareme3.outliers.outlier_report import OutlierReport
 from exaflow.algorithms.exareme3.outliers.outlier_winsorizer import OutlierWinsorizer
 from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import InputDataSpecification
@@ -211,7 +212,6 @@ def _risk_group_step(rules=None, *, variables=None):
         variables=["age", "diagnosis"] if variables is None else variables,
         parameters={
             "new_column_names": ["risk_group"],
-            "strategy": "filter_rules",
             "rules": rules
             or {
                 "high": {
@@ -364,6 +364,22 @@ def test_derived_categorical_cde_contains_rule_and_default_enumerations():
 def test_rejects_algorithm_x_unknown_after_preprocessing():
     with pytest.raises(BadUserInput, match="does not exist in the data model"):
         _validate(_request(x=["unknown"]))
+
+
+def test_outlier_report_rejects_categorical_variables():
+    spec = OutlierReport.get_specification()
+    request = _request(
+        x=["gender"],
+        y=["age"],
+        parameters={"strategies": {"gender": "iqr"}},
+        preprocessing=[_missing_values_step()],
+    )
+    request.algorithm = request.algorithm.model_copy(update={"name": spec.name})
+
+    with pytest.raises(
+        BadUserInput, match="gender.*Additional variables.*allowed types"
+    ):
+        _validate(request, algorithms_specs={spec.name: spec})
 
 
 @pytest.mark.parametrize("handler_later", [False, True])
