@@ -168,13 +168,6 @@ class OutlierWinsorizer(PreprocessingStep):
     def updated_variables(self) -> List[str]:
         return list(self._variables)
 
-    def transform_variables(
-        self,
-        *,
-        variables: List[str],
-    ) -> List[str]:
-        return list(variables)
-
     def transform_metadata(
         self,
         *,

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from copy import deepcopy
 from enum import Enum
 from typing import Dict
 from typing import Iterable
@@ -177,20 +176,6 @@ class LongitudinalTransformer(PreprocessingStep):
             metadata=metadata,
         )
 
-    def transform_variables(
-        self,
-        *,
-        variables: List[str],
-    ) -> List[str]:
-        return self._build_transformed_variable_names(variables)
-
-    def transform_metadata(
-        self,
-        *,
-        metadata: Dict[str, dict],
-    ) -> Dict[str, dict]:
-        return deepcopy(metadata)
-
     def transform_data(
         self,
         *,
@@ -247,9 +232,6 @@ class LongitudinalTransformer(PreprocessingStep):
                 raise BadUserInput(
                     f"Cannot take the difference for the nominal variable '{name}'."
                 )
-
-    def _build_transformed_variable_names(self, variables: List[str]) -> List[str]:
-        return list(variables)
 
 
 def _deduplicate_preserve_order(values: Iterable[str]) -> List[str]:

@@ -1,12 +1,10 @@
 """Create min-max scaled numerical columns while retaining their sources."""
 
-from copy import deepcopy
 from math import isfinite
 
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.feature_engineering import MinMaxScaler
-from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
 from exaflow.worker_communication import BadUserInput
 
 
@@ -93,17 +91,9 @@ class MinMaxScalerStep(PreprocessingStep):
                 "feature_range must contain two finite increasing bounds."
             )
 
-    def transform_variables(self, *, variables):
-        return [*variables, *self._params["new_column_names"]]
-
-    def transform_metadata(self, *, metadata):
-        outputs = resolve_output_metadata(
-            self.get_specification(), self._params, metadata, variables=self._variables
-        )
-        return {**deepcopy(metadata), **outputs}
-
     def transform_data(self, *, data, agg_client=None):
         sources = self._variables
+        names = list(self.output_metadata)
         scaler = MinMaxScaler(self._feature_range)
         scaler.fit(
             agg_client=agg_client,
@@ -111,7 +101,7 @@ class MinMaxScalerStep(PreprocessingStep):
             categorical_vars=[],
             numerical_vars=sources,
         )
-        data[self._params["new_column_names"]] = scaler.transform(
+        data[names] = scaler.transform(
             data, categorical_vars=[], numerical_vars=sources
         )
         return data
