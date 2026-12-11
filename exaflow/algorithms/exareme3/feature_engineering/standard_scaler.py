@@ -24,7 +24,7 @@ class StandardScalerStep(PreprocessingStep):
             documentation=(
                 "Subtract the pooled mean and divide by population standard "
                 "deviation (ddof=0), computed from aggregated sufficient statistics "
-                "without sharing raw data. Select distinct numerical source_variables "
+                "without sharing raw data. Select distinct numerical variables "
                 "and supply equally many new_column_names in matching order. "
                 "Each source is scaled independently. Constant or "
                 "numerically indistinguishable scales use one. Missing values "
@@ -37,18 +37,15 @@ class StandardScalerStep(PreprocessingStep):
                 "aligned with scikit-learn StandardScaler."
             ),
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Source variables",
+                desc="Numerical variables to standardize.",
+                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+                min_count=1,
+            ),
             parameters={
-                "source_variables": specs.ParameterSpecification(
-                    label="Source variables",
-                    desc="Numerical variables to standardize.",
-                    types=[specs.ParameterType.TEXT],
-                    required=True,
-                    multiple=True,
-                    enums=specs.ParameterEnumSpecification(
-                        type=specs.ParameterEnumType.INPUT_VAR_NAMES,
-                        source=["variables"],
-                    ),
-                ),
                 "new_column_names": specs.ParameterSpecification(
                     label="New column names",
                     desc="Names assigned to the standardized outputs in source order.",
@@ -63,7 +60,7 @@ class StandardScalerStep(PreprocessingStep):
                     specs.PreprocessingOutputColumnSpecification(
                         type=specs.InputDataType.REAL,
                         stattype=specs.InputDataStatType.NUMERICAL,
-                        column_count_param="source_variables",
+                        column_count_from_variables=True,
                     )
                 ],
             ),
@@ -71,7 +68,7 @@ class StandardScalerStep(PreprocessingStep):
         )
 
     def validate_params(self, *, inputdata, metadata):
-        sources = self._params["source_variables"]
+        sources = self._variables
         if len(set(sources)) != len(sources):
             raise BadUserInput("Select distinct source variables.")
         for source in sources:
@@ -86,12 +83,12 @@ class StandardScalerStep(PreprocessingStep):
 
     def transform_metadata(self, *, metadata):
         outputs = resolve_output_metadata(
-            self.get_specification(), self._params, metadata
+            self.get_specification(), self._params, metadata, variables=self._variables
         )
         return {**deepcopy(metadata), **outputs}
 
     def transform_data(self, *, data, agg_client=None):
-        sources = self._params["source_variables"]
+        sources = self._variables
         names = self._params["new_column_names"]
         scaler = StandardScaler()
         scaler.fit(

@@ -13,7 +13,9 @@ from exaflow.worker_communication import InsufficientDataError
 
 
 def _make_handler(params):
-    return MissingValuesHandler(params=params)
+    return MissingValuesHandler(
+        variables=list(params.get("strategies", {})), params=params
+    )
 
 
 def _validate(handler):

@@ -39,6 +39,7 @@ def _set_parameters(input_, **parameters):
 
 def _set_longitudinal_strategies(input_, strategies):
     input_["preprocessing"][0]["parameters"]["strategies"] = strategies
+    input_["preprocessing"][0]["variables"] = list(strategies)
 
 
 def test_longitudinal_anova_oneway():

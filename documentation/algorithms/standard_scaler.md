@@ -13,9 +13,11 @@ are unchanged.
 
 ### Parameters
 
+Select distinct numerical sources in the step's required `variables` list.
+The position of each source determines its matching output name.
+
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `source_variables` | Nonempty ordered list of distinct numerical variables available in the current input. Integer and real sources are accepted; categorical variables are rejected. | Required |
 | `new_column_names` | One nonblank, unique output name per source, in matching order. Names must not collide with existing variables. | Required |
 
 Example preprocessing entries
@@ -24,14 +26,15 @@ Example preprocessing entries
 [
   {
     "name": "missing_values_handler",
+    "variables": ["crp", "subjectage"],
     "parameters": {
       "strategies": {"crp": "median", "subjectage": "median"}
     }
   },
   {
     "name": "standard_scaler",
+    "variables": ["crp", "subjectage"],
     "parameters": {
-      "source_variables": ["crp", "subjectage"],
       "new_column_names": ["crp_scaled", "age_scaled"]
     }
   }
@@ -70,7 +73,7 @@ Shared execution boundaries own error translation and aggregation cleanup.
 
 | Output | Description |
 | --- | --- |
-| Transformed data | Original columns plus `new_column_names[i]`, derived from `source_variables[i]` without changing row order. |
+| Transformed data | Original columns plus `new_column_names[i]`, derived from `variables[i]` in the same row order. |
 | Transformed metadata | Original metadata plus numerical `REAL` declarations for the derived columns. |
 
 The step has no separate analysis response. Output visibility follows the selected

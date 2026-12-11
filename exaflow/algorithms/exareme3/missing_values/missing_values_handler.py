@@ -11,6 +11,7 @@ from sklearn.impute import SimpleImputer
 
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.metadata import promote_int_variables_to_real
+from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingRowEffect
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.worker_communication import BadUserInput
@@ -28,12 +29,15 @@ class MissingValueStrategy(str, Enum):
 class MissingValuesHandler(PreprocessingStep):
     """Preprocessing step for handling missing values."""
 
+    row_effect = PreprocessingRowEffect.FILTER
+
     def __init__(
         self,
         *,
+        variables: List[str],
         params: Dict[str, object],
     ):
-        super().__init__(params=params)
+        super().__init__(variables=variables, params=params)
 
         raw_strategies = self._params.get("strategies") or {}
         self._strategies: Dict[str, str] = {
@@ -70,6 +74,22 @@ class MissingValuesHandler(PreprocessingStep):
             ),
             label="Missing Values Handler",
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Variables",
+                desc="Variables whose missing values will be handled.",
+                types=[
+                    specs.InputDataType.INT,
+                    specs.InputDataType.REAL,
+                    specs.InputDataType.TEXT,
+                ],
+                stattypes=[
+                    specs.InputDataStatType.NUMERICAL,
+                    specs.InputDataStatType.NOMINAL,
+                ],
+                required=True,
+                min_count=1,
+            ),
+            variable_coverage_parameter="strategies",
             parameters={
                 "strategies": specs.ParameterSpecification(
                     label="Strategies",
@@ -160,6 +180,14 @@ class MissingValuesHandler(PreprocessingStep):
                 )
 
         self._validate_categorical_constant_fill_values(metadata=metadata)
+
+    @property
+    def updated_variables(self) -> List[str]:
+        return [
+            name
+            for name in self._variables
+            if self._strategies[name] != MissingValueStrategy.DROP.value
+        ]
 
     def transform_variables(
         self,

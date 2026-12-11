@@ -57,6 +57,7 @@ def _sample_preprocessing_spec(name="sample_preprocessing", *, enabled=True, **u
         "documentation": name,
         "label": name,
         "enabled": enabled,
+        "variables": _input_spec("Variables"),
     }
     values.update(updates)
     return PreprocessingStepSpecification(**values)
@@ -129,6 +130,7 @@ def test_preprocessing_spec_dto_exposes_output_columns():
                 "type": "text",
                 "stattype": "nominal",
                 "column_count_param": None,
+                "column_count_from_variables": False,
                 "enumerations": {
                     "source_parameter_name": "rules",
                     "source_type": "dict_keys",

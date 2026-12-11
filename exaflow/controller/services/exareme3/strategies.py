@@ -47,6 +47,7 @@ class Exareme3Strategy(AlgorithmExecutionStrategyI):
             step_inputdata = transformed_inputdata
             step_metadata = transformed_metadata
             preprocessing_step = preprocessing_step_cls(
+                variables=step.variables,
                 params=preprocessing_step_params,
             )
             preprocessing_step.validate_params(

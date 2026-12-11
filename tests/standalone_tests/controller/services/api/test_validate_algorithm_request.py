@@ -199,13 +199,16 @@ def _post_parameter_request(parameters, parameter_specs):
 
 def _missing_values_step():
     return AnalysisPreprocessingStepDTO(
-        name="missing_values_handler", parameters={"strategies": {"gender": "drop"}}
+        name="missing_values_handler",
+        variables=["gender"],
+        parameters={"strategies": {"gender": "drop"}},
     )
 
 
-def _risk_group_step(rules=None):
+def _risk_group_step(rules=None, *, variables=None):
     return AnalysisPreprocessingStepDTO(
         name="categorical_column_creator",
+        variables=["age", "diagnosis"] if variables is None else variables,
         parameters={
             "new_column_names": ["risk_group"],
             "strategy": "filter_rules",
@@ -383,7 +386,9 @@ def test_preprocessing_validates_chained_prerequisites_in_request_order():
         "categorical_column_creator"
     ].model_copy(update={"required_preprocessing": ["outlier_winsorizer"]})
     winsorizer = AnalysisPreprocessingStepDTO(
-        name="outlier_winsorizer", parameters={"strategies": {"age": "iqr"}}
+        name="outlier_winsorizer",
+        variables=["age"],
+        parameters={"strategies": {"age": "iqr"}},
     )
 
     _validate(
@@ -412,10 +417,34 @@ def test_rejects_preprocessing_filter_referencing_unavailable_variable():
     with pytest.raises(FilterError, match="Column age does not exist"):
         _validate(
             _request(
-                preprocessing=[_missing_values_step(), _risk_group_step(rules=rules)],
-                variables=["gender", "diagnosis", "outcome"],
+                preprocessing=[
+                    _missing_values_step(),
+                    _risk_group_step(rules=rules, variables=["diagnosis"]),
+                ],
             )
         )
+
+
+@pytest.mark.parametrize(
+    "strategies, message",
+    [
+        ({"age": "drop"}, "Missing: .*outcome"),
+        ({"age": "drop", "outcome": "drop", "gender": "drop"}, "age.*outcome"),
+    ],
+)
+def test_preprocessing_strategies_follow_the_explicit_selection(strategies, message):
+    request = _request(
+        preprocessing=[
+            AnalysisPreprocessingStepDTO(
+                name="missing_values_handler",
+                variables=["age", "outcome"],
+                parameters={"strategies": strategies},
+            ),
+        ]
+    )
+
+    with pytest.raises(BadUserInput, match=message):
+        _validate(request)
 
 
 def test_preprocessing_filter_rejects_numeric_strings_for_numeric_cdes():
@@ -440,6 +469,7 @@ def test_longitudinal_fixed_cdes_are_available_for_parameter_validation():
             _missing_values_step(),
             AnalysisPreprocessingStepDTO(
                 name="longitudinal_transformer",
+                variables=["age", "gender", "outcome"],
                 parameters={
                     "visit1": "BL",
                     "visit2": "FL1",
@@ -632,6 +662,7 @@ def test_preprocessing_parameter_rejects_zero_below_minimum():
             _missing_values_step(),
             AnalysisPreprocessingStepDTO(
                 name="kmeans_cluster_creator",
+                variables=["age"],
                 parameters={"new_column_names": ["cluster"], "k": 0},
             ),
         ]

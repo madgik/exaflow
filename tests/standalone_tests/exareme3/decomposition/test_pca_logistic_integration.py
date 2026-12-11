@@ -165,6 +165,7 @@ def _apply_pca_creator(*, selected_components):
             preprocessing=[
                 {
                     "name": "pca_column_creator",
+                    "variables": recipe["base_parameters"]["variables"],
                     "parameters": {
                         "reusable_preprocessing": recipe,
                         "selected_components": selected_components,

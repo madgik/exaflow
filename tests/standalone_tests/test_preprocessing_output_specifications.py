@@ -44,6 +44,16 @@ def _spec(columns=None, **parameters):
         desc="Projects data.",
         documentation="Two numerical columns for exercising the output contract.",
         enabled=True,
+        variables=specs.InputDataSpecification(
+            label="Variables",
+            desc="Variables to project.",
+            types=[specs.InputDataType.INT, specs.InputDataType.TEXT],
+            stattypes=[
+                specs.InputDataStatType.NUMERICAL,
+                specs.InputDataStatType.NOMINAL,
+            ],
+            required=True,
+        ),
         parameters={
             "new_column_names": _parameter(specs.ParameterType.TEXT, multiple=True),
             **parameters,
@@ -111,6 +121,7 @@ def test_two_numerical_outputs_controller_and_worker_contract(monkeypatch):
         preprocessing=[
             AnalysisPreprocessingStepDTO(
                 name="test_projection",
+                variables=["age"],
                 parameters=params,
             )
         ]
@@ -121,7 +132,7 @@ def test_two_numerical_outputs_controller_and_worker_contract(monkeypatch):
         _cdes(),
     )
     transformed, metadata = TwoColumnProjection(
-        params=params
+        variables=["age"], params=params
     ).transform_data_and_metadata(
         data=pd.DataFrame({"age": [20, 40]}),
         metadata={"age": _cdes()["age"].model_dump()},
@@ -140,12 +151,14 @@ def test_two_numerical_outputs_controller_and_worker_contract(monkeypatch):
             "type": "real",
             "stattype": "numerical",
             "column_count_param": None,
+            "column_count_from_variables": False,
             "enumerations": None,
         },
         {
             "type": "real",
             "stattype": "numerical",
             "column_count_param": None,
+            "column_count_from_variables": False,
             "enumerations": None,
         },
     ]
@@ -159,6 +172,7 @@ def test_sequential_steps_cannot_reuse_new_column_names(monkeypatch):
     )
     step = AnalysisPreprocessingStepDTO(
         name="test_projection",
+        variables=["age"],
         parameters={"new_column_names": ["pca_1", "pca_2"]},
     )
     with pytest.raises(BadUserInput, match="already exists"):
@@ -170,7 +184,9 @@ def test_sequential_steps_cannot_reuse_new_column_names(monkeypatch):
 
 
 def test_worker_rejects_output_order_and_metadata_mismatches(monkeypatch):
-    creator = TwoColumnProjection(params={"new_column_names": ["pca_1", "pca_2"]})
+    creator = TwoColumnProjection(
+        variables=["age"], params={"new_column_names": ["pca_1", "pca_2"]}
+    )
     transform = creator.transform_data
     monkeypatch.setattr(
         creator,
@@ -423,12 +439,13 @@ def test_range_generation_and_metadata_contradictions():
 
 def test_categorical_creator_transform_keeps_default():
     creator = CategoricalColumnCreator(
+        variables=["age"],
         params={
             "new_column_names": ["risk"],
             "strategy": "filter_rules",
             "rules": {"high": {"id": "age", "operator": "greater", "value": 65}},
             "default_enumeration": "low",
-        }
+        },
     )
     data, metadata = creator.transform_data_and_metadata(
         data=pd.DataFrame({"age": [20, 80]}),

@@ -20,9 +20,10 @@ class CategoricalColumnCreator(PreprocessingStep):
     def __init__(
         self,
         *,
+        variables: List[str],
         params: Dict[str, object],
     ):
-        super().__init__(params=params)
+        super().__init__(variables=variables, params=params)
         self._code = next(
             iter(resolve_output_metadata(self.get_specification(), self._params, {}))
         )
@@ -50,6 +51,21 @@ class CategoricalColumnCreator(PreprocessingStep):
             ),
             label="Categorical Column Creator",
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Rule variables",
+                desc="Variables used by the category rules.",
+                types=[
+                    specs.InputDataType.INT,
+                    specs.InputDataType.REAL,
+                    specs.InputDataType.TEXT,
+                ],
+                stattypes=[
+                    specs.InputDataStatType.NUMERICAL,
+                    specs.InputDataStatType.NOMINAL,
+                ],
+                required=True,
+                min_count=1,
+            ),
             parameters={
                 "new_column_names": specs.ParameterSpecification(
                     label="New column names",

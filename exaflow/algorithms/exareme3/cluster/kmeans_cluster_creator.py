@@ -31,8 +31,8 @@ from exaflow.worker_communication import BadUserInput
 class KMeansClusterCreator(PreprocessingStep):
     """Replay a fitted KMeans model using its stored centers."""
 
-    def __init__(self, *, params: Dict[str, object]):
-        super().__init__(params=params)
+    def __init__(self, *, variables: List[str], params: Dict[str, object]):
+        super().__init__(variables=variables, params=params)
         declared = resolve_output_metadata(self.get_specification(), self._params, {})
         self._code = next(iter(declared))
         self._cluster_ids = list(declared[self._code]["enumerations"])
@@ -64,19 +64,20 @@ class KMeansClusterCreator(PreprocessingStep):
             ),
             label="KMeans Column Creator",
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Clustering variables",
+                desc="Numerical variables used for clustering.",
+                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
+                stattypes=[specs.InputDataStatType.NUMERICAL],
+                required=True,
+                min_count=1,
+            ),
             parameters={
                 "new_column_names": specs.ParameterSpecification(
                     label="New column names",
                     desc="Names assigned to the cluster columns.",
                     types=[specs.ParameterType.TEXT],
                     required=True,
-                    multiple=True,
-                ),
-                "variables": specs.ParameterSpecification(
-                    label="Clustering variables",
-                    desc="Numerical variables used when no K-means result is provided.",
-                    types=[specs.ParameterType.TEXT],
-                    required=False,
                     multiple=True,
                 ),
                 "k": specs.ParameterSpecification(
@@ -184,6 +185,11 @@ class KMeansClusterCreator(PreprocessingStep):
             self._validate_independent_variables(inputdata=inputdata, metadata=metadata)
             return
 
+        if set(self._cluster_variables) != set(self._variables):
+            raise BadUserInput(
+                "Selected variables must match the K-means replay features."
+            )
+
         source_context = self._reusable_preprocessing.source_context
         if source_context.data_model != inputdata.data_model:
             raise BadUserInput(
@@ -289,7 +295,7 @@ class KMeansClusterCreator(PreprocessingStep):
     def _resolve_cluster_variables(self):
         if self._reusable_preprocessing is not None:
             return self._reusable_preprocessing.cluster_variables
-        variables = self._params.get("variables")
+        variables = self._variables
         if not isinstance(variables, list) or not variables:
             raise BadUserInput(
                 "'variables' should contain at least one variable when "

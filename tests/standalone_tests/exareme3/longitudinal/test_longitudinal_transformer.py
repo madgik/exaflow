@@ -30,11 +30,12 @@ BASE_METADATA = {
 
 def _make_transformer(strategies=None, visit1="BL", visit2="FL1"):
     return LongitudinalTransformer(
+        variables=list(strategies or {}),
         params={
             "visit1": visit1,
             "visit2": visit2,
             "strategies": strategies or {},
-        }
+        },
     )
 
 
@@ -536,7 +537,7 @@ def test_transform_data_and_metadata_combines_both_transformations():
 def test_validate_params_raises_for_invalid_configs(
     params, inputdata, metadata, error_match
 ):
-    transformer = LongitudinalTransformer(params=params)
+    transformer = LongitudinalTransformer(variables=inputdata.variables, params=params)
 
     with pytest.raises(BadUserInput, match=error_match):
         transformer.validate_params(inputdata=inputdata, metadata=metadata)

@@ -90,6 +90,7 @@ def test_missing_values_handler_single_variable_median_strategy():
     payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": ["lefthippocampus"],
             "parameters": {"strategies": {"lefthippocampus": "median"}},
         }
     ]
@@ -103,6 +104,7 @@ def test_missing_values_handler_per_variable_partial_strategies():
     payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": ["subjectageyears", "rightpallidum"],
             "parameters": {
                 "strategies": {
                     "subjectageyears": "mean",
@@ -123,6 +125,7 @@ def test_missing_values_handler_rejects_fill_values_outside_categorical_enums():
     payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": ["apoe4"],
             "parameters": {
                 "strategies": {"apoe4": "constant"},
                 "fill_values": {"apoe4": invalid_value},
@@ -140,6 +143,7 @@ def test_missing_values_handler_rejects_non_string_fill_value_for_categorical():
     payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": ["apoe4"],
             "parameters": {
                 "strategies": {"apoe4": "constant"},
                 "fill_values": {"apoe4": 1},
@@ -157,6 +161,7 @@ def test_missing_values_handler_rejects_mean_for_categorical_variable():
     payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": ["alzheimerbroadcategory"],
             "parameters": {
                 "strategies": {"alzheimerbroadcategory": "mean"},
             },
@@ -173,6 +178,7 @@ def test_missing_values_handler_rejects_constant_categorical_without_fill_values
     payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": ["alzheimerbroadcategory"],
             "parameters": {
                 "strategies": {"alzheimerbroadcategory": "constant"},
             },
@@ -189,6 +195,7 @@ def test_missing_values_handler_rejects_fill_values_for_non_constant_strategy():
     payload["preprocessing"] = [
         {
             "name": "missing_values_handler",
+            "variables": ["rightttgtransversetemporalgyrus"],
             "parameters": {
                 "strategies": {"rightttgtransversetemporalgyrus": "mean"},
                 "fill_values": {"rightttgtransversetemporalgyrus": 0.0},

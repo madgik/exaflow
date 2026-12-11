@@ -184,6 +184,31 @@ def _validate_and_apply_preprocessing(
             raise BadUserInput(f"Transformer '{name}' does not exist.")
 
         preprocessing_step_spec = preprocessing_steps_specs[name]
+        variables = step.variables
+        if len(variables) != len(set(variables)):
+            raise BadUserInput(
+                f"Preprocessing step '{name}' should not contain duplicate variables."
+            )
+        unavailable = [
+            variable
+            for variable in variables
+            if variable not in transformed_data_model_cdes
+        ]
+        if unavailable:
+            raise BadUserInput(
+                f"Preprocessing step '{name}' selected unavailable variables: {unavailable}."
+            )
+        _validate_inputdata_values_quantity(
+            variables, preprocessing_step_spec.variables, input_kind="Preprocessing"
+        )
+        selected_cdes = _select_available_cdes(variables, transformed_data_model_cdes)
+        for variable in variables:
+            _validate_inputdata_value(
+                variable,
+                preprocessing_step_spec.variables,
+                selected_cdes,
+                input_kind="Preprocessing",
+            )
         missing_prerequisites = [
             prerequisite
             for prerequisite in preprocessing_step_spec.required_preprocessing
@@ -195,8 +220,10 @@ def _validate_and_apply_preprocessing(
                 f"request: {missing_prerequisites}."
             )
         preprocessing_step_cls = exareme3_preprocessing_step_classes.get(name)
-        step_data_model_cdes = transformed_data_model_cdes
-        step_metadata = transformed_metadata
+        step_data_model_cdes = selected_cdes
+        step_metadata = {
+            variable: transformed_metadata[variable] for variable in variables
+        }
         if preprocessing_step_cls:
             required_data_model_cdes = {}
             required_metadata = {}
@@ -205,24 +232,33 @@ def _validate_and_apply_preprocessing(
                     required_data_model_cdes[variable] = data_model_cdes[variable]
                     required_metadata[variable] = data_model_cdes[variable].model_dump()
             step_data_model_cdes = {
-                **transformed_data_model_cdes,
+                **selected_cdes,
                 **required_data_model_cdes,
             }
             step_metadata = {
-                **transformed_metadata,
+                **step_metadata,
                 **required_metadata,
             }
 
         _validate_parameters(
             parameters=params,
             parameters_specs=preprocessing_step_spec.parameters,
-            inputdata=transformed_inputdata,
+            inputdata=transformed_inputdata.model_copy(update={"variables": variables}),
             data_model_cdes=step_data_model_cdes,
         )
+        coverage_parameter = preprocessing_step_spec.variable_coverage_parameter
+        if coverage_parameter is not None:
+            missing = sorted(set(variables) - params[coverage_parameter].keys())
+            if missing:
+                raise BadUserInput(
+                    f"Preprocessing step '{name}' requires '{coverage_parameter}' "
+                    f"for all selected variables. Missing: {missing}."
+                )
         declared_outputs = resolve_output_metadata(
             preprocessing_step_spec,
             params,
             {**data_model_cdes, **transformed_data_model_cdes},
+            variables=variables,
         )
 
         if not preprocessing_step_cls:
@@ -230,7 +266,7 @@ def _validate_and_apply_preprocessing(
                 f"Preprocessing step '{name}' is enabled but its implementation was not found."
             )
 
-        preprocessing_step = preprocessing_step_cls(params=params)
+        preprocessing_step = preprocessing_step_cls(variables=variables, params=params)
         preprocessing_step.validate_params(
             inputdata=transformed_inputdata,
             metadata=step_metadata,
@@ -446,10 +482,15 @@ def _validate_algorithm_inputdata(
 
 
 def _validate_inputdata_values_quantity(
-    inputdata_value: Any, inputdata_spec: InputDataSpecification
+    inputdata_value: Any,
+    inputdata_spec: InputDataSpecification,
+    *,
+    input_kind="Algorithm",
 ):
     if not isinstance(inputdata_value, list):
-        raise BadRequest(f"Algorithm input '{inputdata_spec.label}' should be a list.")
+        raise BadRequest(
+            f"{input_kind} input '{inputdata_spec.label}' should be a list."
+        )
 
     size = len(inputdata_value)
     effective_min = (
@@ -459,12 +500,12 @@ def _validate_inputdata_values_quantity(
     )
     if size < effective_min:
         raise BadUserInput(
-            f"Algorithm input '{inputdata_spec.label}' should include at least {effective_min} values."
+            f"{input_kind} input '{inputdata_spec.label}' should include at least {effective_min} values."
         )
 
     if inputdata_spec.max_count is not None and size > inputdata_spec.max_count:
         raise BadUserInput(
-            f"Algorithm input '{inputdata_spec.label}' should include at most {inputdata_spec.max_count} values."
+            f"{input_kind} input '{inputdata_spec.label}' should include at most {inputdata_spec.max_count} values."
         )
 
 
@@ -472,13 +513,21 @@ def _validate_inputdata_value(
     inputdata_value: str,
     inputdata_specs: InputDataSpecification,
     data_model_cdes: Dict[str, CommonDataElement],
+    *,
+    input_kind="Algorithm",
 ):
     inputdata_value_metadata = _get_cde_metadata(inputdata_value, data_model_cdes)
     _validate_inputdata_types(
-        inputdata_value, inputdata_specs, inputdata_value_metadata
+        inputdata_value,
+        inputdata_specs,
+        inputdata_value_metadata,
+        input_kind=input_kind,
     )
     _validate_inputdata_stattypes(
-        inputdata_value, inputdata_specs, inputdata_value_metadata
+        inputdata_value,
+        inputdata_specs,
+        inputdata_value_metadata,
+        input_kind=input_kind,
     )
 
 
@@ -494,6 +543,8 @@ def _validate_inputdata_types(
     inputdata_value: str,
     inputdata_specs: InputDataSpecification,
     inputdata_value_metadata: CommonDataElement,
+    *,
+    input_kind="Algorithm",
 ):
     dtype = InputDataType(inputdata_value_metadata.sql_type)
     dtypes = inputdata_specs.types
@@ -505,7 +556,7 @@ def _validate_inputdata_types(
     ):
         return
     raise BadUserInput(
-        f"The variable '{inputdata_value}', of algorithm input '{inputdata_specs.label}', "
+        f"The variable '{inputdata_value}', of {input_kind.lower()} input '{inputdata_specs.label}', "
         f"doesn't have one of the allowed types "
         f"'{inputdata_specs.types}'."
     )
@@ -515,17 +566,19 @@ def _validate_inputdata_stattypes(
     inputdata_value: str,
     inputdata_specs: InputDataSpecification,
     inputdata_value_metadata: CommonDataElement,
+    *,
+    input_kind="Algorithm",
 ):
     can_be_numerical = InputDataStatType.NUMERICAL in inputdata_specs.stattypes
     can_be_nominal = InputDataStatType.NOMINAL in inputdata_specs.stattypes
     if not inputdata_value_metadata.is_categorical and not can_be_numerical:
         raise BadUserInput(
-            f"The variable '{inputdata_value}', of algorithm input '{inputdata_specs.label}', "
+            f"The variable '{inputdata_value}', of {input_kind.lower()} input '{inputdata_specs.label}', "
             f"should be categorical."
         )
     if inputdata_value_metadata.is_categorical and not can_be_nominal:
         raise BadUserInput(
-            f"The variable '{inputdata_value}', of algorithm input '{inputdata_specs.label}', "
+            f"The variable '{inputdata_value}', of {input_kind.lower()} input '{inputdata_specs.label}', "
             f"should NOT be categorical."
         )
 

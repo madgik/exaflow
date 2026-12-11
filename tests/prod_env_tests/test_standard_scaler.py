@@ -23,6 +23,7 @@ def payload(preprocessing, variables, *, datasets=None, source_variables=None):
         preprocessing = [
             {
                 "name": "missing_values_handler",
+                "variables": ["gender"],
                 "parameters": {"strategies": {"gender": "drop"}},
             },
             *preprocessing,
@@ -41,11 +42,11 @@ def payload(preprocessing, variables, *, datasets=None, source_variables=None):
     }
 
 
-def step(**overrides):
+def step(*, variables=None, **overrides):
     return {
         "name": "standard_scaler",
+        "variables": [SOURCE] if variables is None else variables,
         "parameters": {
-            "source_variables": [SOURCE],
             "new_column_names": [OUTPUT],
             **overrides,
         },
@@ -70,15 +71,12 @@ def test_standard_scaler_public_specification():
         item for item in response.json() if item["name"] == "standard_scaler"
     )
     assert specification["required_preprocessing"] == ["missing_values_handler"]
-    assert set(specification["parameters"]) == {"source_variables", "new_column_names"}
-    assert specification["parameters"]["source_variables"]["multiple"]
+    assert set(specification["parameters"]) == {"new_column_names"}
+    assert specification["variables"]["required"]
     assert specification["outputs"]["new_column_names_param"] == "new_column_names"
     assert len(specification["outputs"]["columns"]) == 1
     assert specification["outputs"]["columns"][0]["type"] == "real"
-    assert (
-        specification["outputs"]["columns"][0]["column_count_param"]
-        == "source_variables"
-    )
+    assert specification["outputs"]["columns"][0]["column_count_from_variables"]
 
 
 @pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])
@@ -104,7 +102,7 @@ def test_standard_scaler_source_preserved_and_output_visible_downstream(
     response = requests.post(
         analysis_url,
         json=payload(
-            [step(source_variables=sources, new_column_names=names)],
+            [step(variables=sources, new_column_names=names)],
             sources + names,
             datasets=datasets,
             source_variables=sources,
@@ -218,7 +216,7 @@ def test_standard_scaler_multiple_source_output_count_mismatch(names):
     response = requests.post(
         analysis_url,
         json=payload(
-            [step(source_variables=sources, new_column_names=names)],
+            [step(variables=sources, new_column_names=names)],
             sources,
             source_variables=sources,
         ),

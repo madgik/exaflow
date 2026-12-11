@@ -9,6 +9,7 @@ from typing import List
 import pandas as pd
 
 from exaflow.algorithms import specifications as specs
+from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingRowEffect
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.column_names import DATASET_COL
@@ -53,12 +54,15 @@ class LongitudinalTransformer(PreprocessingStep):
     - `diff` is not used for categorical variables.
     """
 
+    row_effect = PreprocessingRowEffect.RESHAPE
+
     def __init__(
         self,
         *,
+        variables: List[str],
         params: Dict[str, object],
     ):
-        super().__init__(params=params)
+        super().__init__(variables=variables, params=params)
         visit1 = self._params.get("visit1")
         visit2 = self._params.get("visit2")
         strategies = self._params.get("strategies", {})
@@ -88,6 +92,22 @@ class LongitudinalTransformer(PreprocessingStep):
             ),
             label="Longitudinal Transformer",
             enabled=True,
+            variables=specs.InputDataSpecification(
+                label="Variables",
+                desc="Variables to align across the selected visits.",
+                types=[
+                    specs.InputDataType.INT,
+                    specs.InputDataType.REAL,
+                    specs.InputDataType.TEXT,
+                ],
+                stattypes=[
+                    specs.InputDataStatType.NUMERICAL,
+                    specs.InputDataStatType.NOMINAL,
+                ],
+                required=True,
+                min_count=1,
+            ),
+            variable_coverage_parameter="strategies",
             parameters={
                 "visit1": specs.ParameterSpecification(
                     label="1st Visit",
@@ -153,6 +173,10 @@ class LongitudinalTransformer(PreprocessingStep):
             raise BadUserInput("'strategies' must be a dictionary.")
 
         requested_vars = set(inputdata.variables)
+        if requested_vars != set(self._variables):
+            raise BadUserInput(
+                "Longitudinal variables must cover all current workflow variables."
+            )
         provided_vars = set(self._strategies.keys())
 
         missing = sorted(requested_vars - provided_vars)
@@ -204,9 +228,7 @@ class LongitudinalTransformer(PreprocessingStep):
         *,
         data: pd.DataFrame,
     ) -> pd.DataFrame:
-        transformed_variables = self._build_transformed_variable_names(
-            list(self._strategies.keys())
-        )
+        transformed_variables = self._variables
         missing_columns = self._required_longitudinal_columns() - set(data.columns)
         if missing_columns:
             raise BadUserInput(

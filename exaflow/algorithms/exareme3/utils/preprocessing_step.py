@@ -1,6 +1,7 @@
 import inspect
 from abc import ABC
 from abc import abstractmethod
+from enum import Enum
 from typing import Dict
 from typing import List
 
@@ -14,13 +15,28 @@ from exaflow.algorithms.utils.output_specifications import resolve_output_metada
 from exaflow.algorithms.utils.output_specifications import validate_output_metadata
 
 
+class PreprocessingRowEffect(Enum):
+    PRESERVE = "preserve"
+    FILTER = "filter"
+    RESHAPE = "reshape"
+
+
 class PreprocessingStep(ABC):
+    row_effect = PreprocessingRowEffect.PRESERVE
+
     def __init__(
         self,
         *,
+        variables: List[str],
         params: Dict[str, object],
     ) -> None:
+        self._variables = list(variables)
         self._params = params
+
+    @property
+    def updated_variables(self) -> List[str]:
+        """Selected columns whose values the step replaces."""
+        return []
 
     @property
     def check_min_rows(self) -> bool:
@@ -95,7 +111,7 @@ class PreprocessingStep(ABC):
         adding the configured aggregation client parameter to transform_data.
         """
         declared_outputs = resolve_output_metadata(
-            self.get_specification(), self._params, metadata
+            self.get_specification(), self._params, metadata, variables=self._variables
         )
         transform_data_kwargs = {"data": data}
         transform_data_signature = inspect.signature(self.transform_data)

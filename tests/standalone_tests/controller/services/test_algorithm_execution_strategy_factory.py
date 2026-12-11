@@ -65,8 +65,12 @@ def test_preprocessing_aggregation_requirement_contributes_component(monkeypatch
     components = factory._get_required_component_types(
         _request(
             preprocessing=[
-                AnalysisPreprocessingStepDTO(name="local", parameters={}),
-                AnalysisPreprocessingStepDTO(name="global", parameters={}),
+                AnalysisPreprocessingStepDTO(
+                    name="local", variables=["age"], parameters={}
+                ),
+                AnalysisPreprocessingStepDTO(
+                    name="global", variables=["age"], parameters={}
+                ),
             ]
         )
     )
