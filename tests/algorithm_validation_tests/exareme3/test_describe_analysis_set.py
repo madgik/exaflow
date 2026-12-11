@@ -1,4 +1,3 @@
-from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -17,31 +16,10 @@ expected_file = (
 
 @pytest.mark.parametrize("test_input, expected", get_test_params(expected_file))
 def test_describe_analysis_set(test_input, expected):
-    payload = _add_dropna_preprocessing(test_input)
-    response = analysis_request(algorithm_name, payload, drop_na=False)
+    response = analysis_request(algorithm_name, test_input)
     result = parse_response(response)
 
     compare_results(result["featurewise"], expected["analysis_set"])
-
-
-def _add_dropna_preprocessing(test_input):
-    payload = deepcopy(test_input)
-    algorithm = payload.get("algorithm", {})
-    variables = [
-        var
-        for var in (algorithm.get("x", []) + algorithm.get("y", []))
-        if var != "dataset"
-    ]
-    if not variables:
-        return payload
-    payload["preprocessing"] = [
-        {
-            "name": "missing_values_handler",
-            "variables": variables,
-            "parameters": {"strategies": {var: "drop" for var in variables}},
-        }
-    ]
-    return payload
 
 
 def compare_results(result, expected):

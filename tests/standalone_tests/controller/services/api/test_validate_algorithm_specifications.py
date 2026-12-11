@@ -12,6 +12,7 @@ from exaflow.algorithms.specifications import ParameterEnumType
 from exaflow.algorithms.specifications import ParameterSpecification
 from exaflow.algorithms.specifications import ParameterType
 from exaflow.algorithms.specifications import PreprocessingStepSpecification
+from exaflow.algorithms.specifications import PreprocessingVariableSpecification
 from exaflow.controller.services.api.algorithm_spec_dtos import (
     _convert_algorithm_specification_to_dto,
 )
@@ -57,7 +58,9 @@ def _sample_preprocessing_spec(name="sample_preprocessing", *, enabled=True, **u
         "documentation": name,
         "label": name,
         "enabled": enabled,
-        "variables": _input_spec("Variables"),
+        "variables": PreprocessingVariableSpecification(
+            **_input_spec("Variables").model_dump()
+        ),
     }
     values.update(updates)
     return PreprocessingStepSpecification(**values)
@@ -81,12 +84,17 @@ def test_algorithm_spec_required_preprocessing_defaults_to_empty_list():
         "standard_scaler",
     ],
 )
-def test_builtin_preprocessing_spec_dto_exposes_prerequisites(name):
+def test_builtin_preprocessing_spec_dto_exposes_prerequisites_and_coverage(name):
     spec = exareme3_preprocessing_step_classes[name].get_specification()
     dto = _convert_transformer_specification_to_dto(spec).model_dump(mode="json")
     expected = [] if name == "missing_values_handler" else ["missing_values_handler"]
 
     assert dto["required_preprocessing"] == expected
+    requires_all = name in {"missing_values_handler", "longitudinal_transformer"}
+    assert dto["variables"]["requires_all"] is requires_all
+    assert "variable_coverage_parameter" not in dto
+    if requires_all:
+        assert dto["variables"]["min_count"] is None
 
 
 def test_algorithm_spec_dto_exposes_flat_xy_without_inputdata_or_preprocessing():
@@ -99,6 +107,7 @@ def test_algorithm_spec_dto_exposes_flat_xy_without_inputdata_or_preprocessing()
 
     assert dto.y.label == "Outcome"
     assert dto.x.label == "Features"
+    assert not hasattr(dto.x, "requires_all")
     assert dto.requires_validation_datasets is True
     assert dto.required_preprocessing == ["sample_preprocessing"]
     assert not hasattr(dto, "inputdata")

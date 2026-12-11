@@ -44,7 +44,7 @@ class CategoricalColumnCreator(PreprocessingStep):
             ),
             label="Categorical Column Creator",
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Rule variables",
                 desc="Variables used by the category rules.",
                 types=[

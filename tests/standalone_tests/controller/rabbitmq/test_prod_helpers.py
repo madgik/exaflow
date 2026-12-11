@@ -36,6 +36,25 @@ def test_production_pca_payload_satisfies_preprocessing_contract_and_matches_htt
     assert steps.count("missing_values_handler") == 1
 
 
+def test_default_missing_values_step_covers_source_columns_outside_algorithm_inputs():
+    payload = {
+        "inputdata": {"variables": ["feature", "outcome", "extra"]},
+        "algorithm": {"x": ["feature"], "y": ["outcome"]},
+    }
+
+    request = helpers.build_analysis_request_payload("linear_regression", payload)
+
+    assert request["preprocessing"] == [
+        {
+            "name": "missing_values_handler",
+            "variables": ["feature", "outcome", "extra"],
+            "parameters": {
+                "strategies": {"feature": "drop", "outcome": "drop", "extra": "drop"}
+            },
+        }
+    ]
+
+
 @pytest.mark.parametrize("fault", ["connection", "broker_start", "scale_down"])
 def test_recovery_waits_for_controller_restoration_even_when_it_fails(
     monkeypatch, fault

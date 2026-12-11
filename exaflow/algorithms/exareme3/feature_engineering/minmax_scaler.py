@@ -42,7 +42,7 @@ class MinMaxScalerStep(PreprocessingStep):
                 "that nonzero near-constant ranges are not replaced with one."
             ),
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Source variables",
                 desc="Numerical variables to scale independently.",
                 types=[specs.InputDataType.INT, specs.InputDataType.REAL],

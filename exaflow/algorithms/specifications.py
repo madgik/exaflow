@@ -152,6 +152,10 @@ class InputDataSpecification(ImmutableBaseModel):
         return self
 
 
+class PreprocessingVariableSpecification(InputDataSpecification):
+    requires_all: bool = False
+
+
 class ParameterEnumSpecification(ImmutableBaseModel):
     type: ParameterEnumType
     source: List[str]
@@ -266,7 +270,7 @@ class AlgorithmSpecification(WorkflowStepSpecification):
 class PreprocessingStepSpecification(WorkflowStepSpecification):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    variables: InputDataSpecification
+    variables: PreprocessingVariableSpecification
     variable_coverage_parameter: Optional[str] = None
     outputs: Optional[PreprocessingOutputsSpecification] = None
     type: PreprocessingStepType = PreprocessingStepType.EXAREME3_PREPROCESSING_STEP

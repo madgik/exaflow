@@ -94,6 +94,7 @@ def test_registration_specification_and_dto():
     assert serialized["required_preprocessing"] == ["missing_values_handler"]
     assert set(serialized["parameters"]) == {"new_column_names"}
     assert serialized["variables"]["required"]
+    assert serialized["variables"]["requires_all"] is False
     assert serialized["variables"]["min_count"] == 1
     assert serialized["outputs"]["columns"][0]["column_count_from_variables"]
     assert MaxAbsScalerStep.aggregation_server_required()

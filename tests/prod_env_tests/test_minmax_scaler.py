@@ -65,6 +65,7 @@ def test_minmax_scaler_public_specification():
         "feature_range",
     }
     assert spec["variables"]["required"]
+    assert spec["variables"]["requires_all"] is False
     assert spec["variables"]["min_count"] == 1
     assert spec["parameters"]["feature_range"]["default"] == [0, 1]
     assert spec["outputs"]["columns"][0]["column_count_from_variables"]

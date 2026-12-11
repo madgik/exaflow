@@ -48,7 +48,7 @@ class LongitudinalTransformer(PreprocessingStep):
 
     Validation enforces:
     - `visit1` and `visit2` are both provided and distinct.
-    - `strategies` contains exactly the inputdata variables.
+    - The request selects all workflow variables and supplies a strategy for each.
     - strategy values are in `{first, second, diff}`.
     - `diff` is not used for categorical variables.
     """
@@ -91,7 +91,7 @@ class LongitudinalTransformer(PreprocessingStep):
             ),
             label="Longitudinal Transformer",
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Variables",
                 desc="Variables to align across the selected visits.",
                 types=[
@@ -104,7 +104,7 @@ class LongitudinalTransformer(PreprocessingStep):
                     specs.InputDataStatType.NOMINAL,
                 ],
                 required=True,
-                min_count=1,
+                requires_all=True,
             ),
             variable_coverage_parameter="strategies",
             parameters={
@@ -166,11 +166,6 @@ class LongitudinalTransformer(PreprocessingStep):
     ) -> None:
         if self._visit1 == self._visit2:
             raise BadUserInput("'visit1' and 'visit2' must be different.")
-        if set(inputdata.variables) != set(self._variables):
-            raise BadUserInput(
-                "Longitudinal variables must cover all current workflow variables."
-            )
-
         self._validate_diff_not_nominal(
             strategies=self._strategies,
             metadata=metadata,

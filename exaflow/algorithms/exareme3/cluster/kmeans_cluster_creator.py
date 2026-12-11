@@ -62,7 +62,7 @@ class KMeansClusterCreator(PreprocessingStep):
             ),
             label="KMeans Column Creator",
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Clustering variables",
                 desc="Numerical variables used for clustering.",
                 types=[specs.InputDataType.INT, specs.InputDataType.REAL],
