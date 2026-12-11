@@ -215,11 +215,16 @@ Enum types:
 | `desc` | `string` | Short preprocessing description. | Use in compact UI. |
 | `documentation` | `string` | Longer preprocessing explanation. | Use in details/help views. |
 | `label` | `string` | Human-readable preprocessing name. | Use as display label. |
-| `variables` | `InputDataSpecificationDTO` | Column selection for this step. | Use the types, statistical types, and count bounds to render and validate the list. |
-| `variable_coverage_parameter` | `string \| null` | Dictionary parameter that requires an entry for every selected variable. | When present, configure that parameter for each selected column. |
+| `variables` | `PreprocessingVariableSpecificationDTO` | Column selection for this step. | Use the types, statistical types, count bounds, and `requires_all` to validate the list. |
 | `parameters` | `object \| null` | Map of step parameter name to `ParameterSpecificationDTO`. | Validate like algorithm parameters. |
 | `outputs` | `PreprocessingOutputsSpecificationDTO \| null` | Ordered definitions of new columns. | Names come from the parameter referenced by `new_column_names_param`. |
 | `required_preprocessing` | `string[]` | IDs of preprocessing steps that must run earlier. | An empty list means the step has no prerequisites. |
+
+The preprocessing variable specification extends `InputDataSpecificationDTO`
+with `requires_all`. When true, select every workflow column available to the
+step, including outputs of earlier steps. Missing Values Handler and
+Longitudinal Transformer set this flag. For the other steps it defaults to
+false.
 
 ### `PreprocessingOutputsSpecificationDTO`
 
@@ -357,7 +362,7 @@ Preprocessing behavior:
   Include algorithm prerequisites anywhere in that list. A missing or late step
   prerequisite returns HTTP 460.
 - Put `missing_values_handler` before any other built-in preprocessing step.
-  Supply a nonempty `strategies` mapping for the variables you want to handle.
+  Supply a strategy for every column in the step's `variables` list.
 - Step parameters are validated with the same rules as algorithm parameters.
 - Each step then runs implementation-specific `validate_params`.
 - Steps may transform selected `x`/`y` variable names and metadata before final algorithm validation.
@@ -473,6 +478,9 @@ For Standard Scaler, move the former `parameters.source_variables` list.
 For PCA and K-means Column Creator, move the former `parameters.variables`
 list and supply the recipe's feature list for replay. Categorical Column
 Creator evaluates `rules` directly, so remove its former `strategy` field.
+For Missing Values Handler, include every workflow column available to that
+step and supply a strategy for each. Combine partial handlers into a single
+full-selection step.
 Update the controller, workers, and request producers together.
 
 ### `AnalysisAlgorithmDTO`

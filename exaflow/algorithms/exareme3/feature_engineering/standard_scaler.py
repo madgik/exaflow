@@ -34,7 +34,7 @@ class StandardScalerStep(PreprocessingStep):
                 "aligned with scikit-learn StandardScaler."
             ),
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Source variables",
                 desc="Numerical variables to standardize.",
                 types=[specs.InputDataType.INT, specs.InputDataType.REAL],

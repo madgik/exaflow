@@ -99,20 +99,33 @@ def test_missing_values_handler_single_variable_median_strategy():
     assert response.status_code == 200, f"{response.status_code}: {response.content}"
 
 
-def test_missing_values_handler_per_variable_partial_strategies():
-    payload = deepcopy(base_describe_input)
-    payload["preprocessing"] = [
-        {
-            "name": "missing_values_handler",
-            "variables": ["subjectageyears", "rightpallidum"],
-            "parameters": {
-                "strategies": {
-                    "subjectageyears": "mean",
-                    "rightpallidum": "constant",
-                },
-                "fill_values": {"rightpallidum": 0.0},
-            },
+def _handler_step(payload, strategies, *, fill_values=None):
+    variables = payload["inputdata"]["variables"]
+    parameters = {
+        "strategies": {
+            variable: strategies.get(variable, "drop") for variable in variables
         }
+    }
+    if fill_values is not None:
+        parameters["fill_values"] = fill_values
+    return {
+        "name": "missing_values_handler",
+        "variables": variables,
+        "parameters": parameters,
+    }
+
+
+def test_missing_values_handler_per_variable_strategies():
+    payload = deepcopy(base_describe_input)
+    variables = ["subjectageyears", "rightpallidum"]
+    payload["inputdata"]["variables"] = variables
+    payload["algorithm"]["y"] = variables
+    payload["preprocessing"] = [
+        _handler_step(
+            payload,
+            {"subjectageyears": "mean", "rightpallidum": "constant"},
+            fill_values={"rightpallidum": 0.0},
+        )
     ]
 
     response = analysis_request("describe", payload, drop_na=False)
@@ -123,14 +136,9 @@ def test_missing_values_handler_rejects_fill_values_outside_categorical_enums():
     payload = deepcopy(base_describe_input)
     invalid_value = "__not_in_apoe4_enums__"
     payload["preprocessing"] = [
-        {
-            "name": "missing_values_handler",
-            "variables": ["apoe4"],
-            "parameters": {
-                "strategies": {"apoe4": "constant"},
-                "fill_values": {"apoe4": invalid_value},
-            },
-        }
+        _handler_step(
+            payload, {"apoe4": "constant"}, fill_values={"apoe4": invalid_value}
+        )
     ]
 
     response = analysis_request("describe", payload, drop_na=False)
@@ -141,14 +149,7 @@ def test_missing_values_handler_rejects_fill_values_outside_categorical_enums():
 def test_missing_values_handler_rejects_non_string_fill_value_for_categorical():
     payload = deepcopy(base_describe_input)
     payload["preprocessing"] = [
-        {
-            "name": "missing_values_handler",
-            "variables": ["apoe4"],
-            "parameters": {
-                "strategies": {"apoe4": "constant"},
-                "fill_values": {"apoe4": 1},
-            },
-        }
+        _handler_step(payload, {"apoe4": "constant"}, fill_values={"apoe4": 1})
     ]
 
     response = analysis_request("describe", payload, drop_na=False)
@@ -159,13 +160,7 @@ def test_missing_values_handler_rejects_non_string_fill_value_for_categorical():
 def test_missing_values_handler_rejects_mean_for_categorical_variable():
     payload = deepcopy(base_logistic_input)
     payload["preprocessing"] = [
-        {
-            "name": "missing_values_handler",
-            "variables": ["alzheimerbroadcategory"],
-            "parameters": {
-                "strategies": {"alzheimerbroadcategory": "mean"},
-            },
-        }
+        _handler_step(payload, {"alzheimerbroadcategory": "mean"})
     ]
 
     response = analysis_request("logistic_regression", payload, drop_na=False)
@@ -176,13 +171,7 @@ def test_missing_values_handler_rejects_mean_for_categorical_variable():
 def test_missing_values_handler_rejects_constant_categorical_without_fill_values():
     payload = deepcopy(base_logistic_input)
     payload["preprocessing"] = [
-        {
-            "name": "missing_values_handler",
-            "variables": ["alzheimerbroadcategory"],
-            "parameters": {
-                "strategies": {"alzheimerbroadcategory": "constant"},
-            },
-        }
+        _handler_step(payload, {"alzheimerbroadcategory": "constant"})
     ]
 
     response = analysis_request("logistic_regression", payload, drop_na=False)
@@ -193,14 +182,11 @@ def test_missing_values_handler_rejects_constant_categorical_without_fill_values
 def test_missing_values_handler_rejects_fill_values_for_non_constant_strategy():
     payload = deepcopy(base_logistic_input)
     payload["preprocessing"] = [
-        {
-            "name": "missing_values_handler",
-            "variables": ["rightttgtransversetemporalgyrus"],
-            "parameters": {
-                "strategies": {"rightttgtransversetemporalgyrus": "mean"},
-                "fill_values": {"rightttgtransversetemporalgyrus": 0.0},
-            },
-        }
+        _handler_step(
+            payload,
+            {"rightttgtransversetemporalgyrus": "mean"},
+            fill_values={"rightttgtransversetemporalgyrus": 0.0},
+        )
     ]
 
     response = analysis_request("logistic_regression", payload, drop_na=False)

@@ -52,7 +52,8 @@ ARGUMENTS
 
     --preprocessing-json
         A preprocessing step as a JSON object. Repeat in execution order.
-        Put missing_values_handler before other built-in steps. Example:
+        Put missing_values_handler before other built-in steps and list all
+        raw input variables. For a single-variable request:
 
         --preprocessing-json '{"name":"missing_values_handler","variables":["lefthippocampus"],"parameters":{"strategies":{"lefthippocampus":"drop"}}}'
 

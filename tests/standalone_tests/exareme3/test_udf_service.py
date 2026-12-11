@@ -133,7 +133,7 @@ class _BaseTransformAggStep(PreprocessingStep):
             documentation="test",
             label="test",
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Variables",
                 desc="Variables to transform.",
                 types=[specs.InputDataType.INT],
@@ -166,7 +166,7 @@ class _NoAggSpecStep(_BaseTransformAggStep):
             documentation="test",
             label="test",
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Variables",
                 desc="Variables to transform.",
                 types=[specs.InputDataType.INT],

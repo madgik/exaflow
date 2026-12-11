@@ -74,7 +74,7 @@ class MissingValuesHandler(PreprocessingStep):
             ),
             label="Missing Values Handler",
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Variables",
                 desc="Variables whose missing values will be handled.",
                 types=[
@@ -87,7 +87,7 @@ class MissingValuesHandler(PreprocessingStep):
                     specs.InputDataStatType.NOMINAL,
                 ],
                 required=True,
-                min_count=1,
+                requires_all=True,
             ),
             variable_coverage_parameter="strategies",
             parameters={

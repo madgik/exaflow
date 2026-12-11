@@ -87,12 +87,14 @@ def scaler_step(params, variables=("crp",)):
     }
 
 
-def scaler_steps(params, *, step_variables=("crp",)):
+def scaler_steps(params, *, source_variables, step_variables=("crp",)):
     return [
         {
             "name": "missing_values_handler",
-            "variables": ["batch"],
-            "parameters": {"strategies": {"batch": "drop"}},
+            "variables": source_variables,
+            "parameters": {
+                "strategies": {variable: "drop" for variable in source_variables}
+            },
         },
         scaler_step(params, step_variables),
     ]
@@ -104,13 +106,16 @@ def validate_request(
     variables = ["crp"] if variables is None else variables
     source_metadata = metadata() if source_metadata is None else source_metadata
     available_metadata = {**source_metadata, **HANDLER_METADATA}
+    source_variables = [*variables, "batch"]
     request = AnalysisRequestDTO(
         inputdata={
             "data_model": "test:0.1",
             "datasets": ["test"],
-            "variables": [*variables, "batch"],
+            "variables": source_variables,
         },
-        preprocessing=scaler_steps(params, step_variables=step_variables),
+        preprocessing=scaler_steps(
+            params, source_variables=source_variables, step_variables=step_variables
+        ),
         algorithm={"name": "describe", "x": [], "y": variables, "parameters": {}},
     )
     prepared = _validate_and_apply_preprocessing(
@@ -492,8 +497,10 @@ def test_real_worker_preprocessing_loop_forwards_derived_column():
             preprocessing=[
                 {
                     "name": "missing_values_handler",
-                    "variables": ["batch"],
-                    "parameters": {"strategies": {"batch": "drop"}},
+                    "variables": list(original.columns),
+                    "parameters": {
+                        "strategies": {name: "drop" for name in original.columns}
+                    },
                 },
                 {
                     "name": "outlier_winsorizer",
@@ -516,7 +523,7 @@ def test_real_worker_preprocessing_loop_forwards_derived_column():
 
 
 @pytest.mark.parametrize("count", [1, 2, 3])
-@pytest.mark.parametrize("partition_at", [10, 13, 30])
+@pytest.mark.parametrize("partition_at", [11, 13, 30])
 def test_multiple_sources_preserve_order_and_values_across_workers(count, partition_at):
     frame = pd.DataFrame(
         {
@@ -550,7 +557,13 @@ def test_multiple_sources_preserve_order_and_values_across_workers(count, partit
         try:
             request = worker_pb2.RunUdfRequest()
             ParseDict(
-                {"preprocessing": scaler_steps(params, step_variables=sources)},
+                {
+                    "preprocessing": scaler_steps(
+                        params,
+                        source_variables=[*selected, "batch"],
+                        step_variables=sources,
+                    )
+                },
                 request.system_args,
             )
             transported = MessageToDict(
@@ -575,12 +588,12 @@ def test_multiple_sources_preserve_order_and_values_across_workers(count, partit
         ]
         results = [future.result(timeout=30) for future in futures]
     actual = pd.concat([result for result, _ in results])
+    cleaned = original.dropna(subset=[*selected, "batch"])
     np.testing.assert_allclose(
         actual[names],
-        ReferenceScaler().fit_transform(original[sources]),
-        equal_nan=True,
+        ReferenceScaler().fit_transform(cleaned[sources]),
     )
-    pd.testing.assert_frame_equal(actual[original.columns], original)
+    pd.testing.assert_frame_equal(actual[original.columns], cleaned)
     pd.testing.assert_frame_equal(frame, original)
     assert list(actual.columns) == list(original.columns) + names
     for _, result_metadata in results:

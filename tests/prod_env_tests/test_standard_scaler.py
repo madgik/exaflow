@@ -17,17 +17,6 @@ OUTPUT = "hippocampus__scaled"
 
 def payload(preprocessing, variables, *, datasets=None, source_variables=None):
     sources = [SOURCE] if source_variables is None else list(source_variables)
-    if preprocessing:
-        # Gender is complete in these fixtures, so missing scaler inputs reach the fit.
-        sources.append("gender")
-        preprocessing = [
-            {
-                "name": "missing_values_handler",
-                "variables": ["gender"],
-                "parameters": {"strategies": {"gender": "drop"}},
-            },
-            *preprocessing,
-        ]
     return {
         "inputdata": {
             "data_model": "dementia:0.1",
@@ -37,7 +26,14 @@ def payload(preprocessing, variables, *, datasets=None, source_variables=None):
             "filters": None,
             "variables": sources,
         },
-        "preprocessing": preprocessing,
+        "preprocessing": [
+            {
+                "name": "missing_values_handler",
+                "variables": sources,
+                "parameters": {"strategies": {source: "drop" for source in sources}},
+            },
+            *preprocessing,
+        ],
         "algorithm": {"name": "describe", "x": [], "y": variables, "parameters": {}},
     }
 

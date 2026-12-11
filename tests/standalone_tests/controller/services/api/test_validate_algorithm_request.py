@@ -38,6 +38,7 @@ from exaflow.worker_communication import CommonDataElement
 from tests.standalone_tests.controller.asgi_client import controller_client
 
 DATA_MODEL = "dementia:0.1"
+SOURCE_VARIABLES = ("age", "gender", "diagnosis", "outcome")
 
 
 class FakeWorkerLandscapeAggregator:
@@ -133,7 +134,7 @@ def _request(
             data_model=data_model,
             datasets=["dataset_a"] if datasets is None else datasets,
             validation_datasets=validation_datasets,
-            variables=variables or ["age", "gender", "diagnosis", "outcome"],
+            variables=variables or list(SOURCE_VARIABLES),
         ),
         preprocessing=preprocessing,
         algorithm=AnalysisAlgorithmDTO(
@@ -197,11 +198,11 @@ def _post_parameter_request(parameters, parameter_specs):
     return asyncio.run(_call())
 
 
-def _missing_values_step():
+def _missing_values_step(variables=SOURCE_VARIABLES):
     return AnalysisPreprocessingStepDTO(
         name="missing_values_handler",
-        variables=["gender"],
-        parameters={"strategies": {"gender": "drop"}},
+        variables=list(variables),
+        parameters={"strategies": {variable: "drop" for variable in variables}},
     )
 
 
@@ -241,6 +242,39 @@ def _risk_group_step(rules=None, *, variables=None):
 
 def test_valid_analysis_request_uses_inputdata_variables_and_algorithm_xy():
     _validate(_request())
+
+
+def test_missing_values_handler_covers_columns_outside_algorithm_inputs():
+    request = _request(
+        variables=["age", "gender", "outcome"],
+        preprocessing=[_missing_values_step(("gender", "outcome"))],
+    )
+
+    with pytest.raises(BadUserInput, match="requires all workflow variables.*age"):
+        _validate(request)
+
+
+@pytest.mark.parametrize("includes_output", [False, True])
+def test_missing_values_handler_covers_earlier_outputs(includes_output):
+    variables = (
+        [*SOURCE_VARIABLES, "risk_group"] if includes_output else SOURCE_VARIABLES
+    )
+    request = _request(
+        x=["risk_group"],
+        preprocessing=[
+            _missing_values_step(),
+            _risk_group_step(),
+            _missing_values_step(variables),
+        ],
+    )
+
+    if includes_output:
+        _validate(request)
+    else:
+        with pytest.raises(
+            BadUserInput, match="requires all workflow variables.*risk_group"
+        ):
+            _validate(request)
 
 
 def test_old_inputdata_xy_shape_fails_dto_validation():
@@ -434,13 +468,14 @@ def test_rejects_preprocessing_filter_referencing_unavailable_variable():
 )
 def test_preprocessing_strategies_follow_the_explicit_selection(strategies, message):
     request = _request(
+        variables=["age", "outcome"],
         preprocessing=[
             AnalysisPreprocessingStepDTO(
                 name="missing_values_handler",
                 variables=["age", "outcome"],
                 parameters={"strategies": strategies},
             ),
-        ]
+        ],
     )
 
     with pytest.raises(BadUserInput, match=message):
@@ -463,29 +498,34 @@ def test_preprocessing_filter_rejects_numeric_strings_for_numeric_cdes():
         )
 
 
-def test_longitudinal_fixed_cdes_are_available_for_parameter_validation():
+@pytest.mark.parametrize("includes_age", [False, True])
+def test_longitudinal_checks_full_selection_with_fixed_cdes(includes_age):
+    variables = ["age", "gender", "outcome"]
+    strategies = {"age": "diff", "gender": "first", "outcome": "first"}
+    if not includes_age:
+        del strategies["age"]
     request = _request(
         preprocessing=[
-            _missing_values_step(),
+            _missing_values_step(variables),
             AnalysisPreprocessingStepDTO(
                 name="longitudinal_transformer",
-                variables=["age", "gender", "outcome"],
+                variables=list(strategies),
                 parameters={
                     "visit1": "BL",
                     "visit2": "FL1",
-                    "strategies": {
-                        "age": "diff",
-                        "gender": "first",
-                        "outcome": "first",
-                    },
+                    "strategies": strategies,
                 },
             ),
         ],
-        variables=["age", "gender", "outcome"],
+        variables=variables,
         x=["gender"],
     )
 
-    _validate(request)
+    if includes_age:
+        _validate(request)
+    else:
+        with pytest.raises(BadUserInput, match="requires all workflow variables.*age"):
+            _validate(request)
 
 
 def _int_parameter_spec(**overrides):

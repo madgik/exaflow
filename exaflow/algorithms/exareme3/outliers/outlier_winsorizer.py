@@ -74,7 +74,7 @@ class OutlierWinsorizer(PreprocessingStep):
             documentation=documentation,
             label="Outlier Winsorizer",
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Variables to clip",
                 desc="Numerical variables to winsorize.",
                 types=[specs.InputDataType.INT, specs.InputDataType.REAL],

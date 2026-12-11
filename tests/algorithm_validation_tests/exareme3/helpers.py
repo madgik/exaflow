@@ -49,10 +49,8 @@ def _with_algorithm_name(request_payload: dict, algorithm: str) -> None:
 
 
 def _build_default_drop_strategies(request_payload: dict) -> dict:
-    algorithm = request_payload.get("algorithm") or {}
-    x_vars = algorithm.get("x") or []
-    y_vars = algorithm.get("y") or []
-    variables = list(dict.fromkeys(list(x_vars) + list(y_vars)))
+    inputdata = request_payload.get("inputdata") or {}
+    variables = inputdata.get("variables") or []
     return {var: MISSING_VALUE_DROP_STRATEGY for var in variables}
 
 

@@ -50,8 +50,9 @@ Each step selects columns using its required, ordered `variables` list.
 The list can reference raw columns in `inputdata.variables` and outputs of
 earlier steps. The worker applies column changes to the selected inputs and
 adds declared outputs to the working table. Row drops apply to the whole
-working table. The longitudinal transformer selects all current workflow
-columns and uses dataset, subject, and visit identifiers to match records.
+working table. Missing Values Handler and Longitudinal Transformer select
+every current workflow column. The longitudinal transformer also uses dataset,
+subject, and visit identifiers to match records.
 
 ### Parameters
 
