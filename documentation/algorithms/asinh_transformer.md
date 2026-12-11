@@ -10,19 +10,27 @@ analysis within the same request; stored datasets are unchanged.
 
 ## Inputs
 
+Select distinct numerical sources in `parameters.source_variables`. Run Missing
+Values Handler first to drop or fill missing source values.
+
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `source_variables` | Ordered, distinct numerical variables available in the request. | Required |
 | `new_column_names` | One unique, nonblank, noncolliding name per source in matching order. | Required |
 
 ```json
-{
-  "name": "asinh_transformer",
-  "parameters": {
-    "source_variables": ["crp", "subjectage"],
-    "new_column_names": ["crp_prepared", "age_prepared"]
+[
+  {
+    "name": "missing_values_handler",
+    "parameters": {"strategies": {"crp": "median", "subjectage": "median"}}
+  },
+  {
+    "name": "asinh_transformer",
+    "parameters": {
+      "source_variables": ["crp", "subjectage"],
+      "new_column_names": ["crp_prepared", "age_prepared"]
+    }
   }
-}
+]
 ```
 
 Output count is inferred from the source-list length. Integer and real numerical
@@ -35,9 +43,8 @@ See the [library method](../../exaflow/algorithms/fedloom/docs/asinh_transformer
 for the function, numerical decisions, domain, and reference comparisons.
 
 Finite negative, zero and positive observations are supported.
-Missing observations remain missing, and infinite observations are rejected.
-Empty and all-missing inputs are supported by the transformation; downstream
-analysis retains its own sample requirements.
+Infinite observations are rejected. Missing inputs remain missing in the
+transformed columns. Empty inputs are supported.
 
 The step declares no aggregation-server component. Fitting records source
 schema locally and performs no collective operation. An aggregation client

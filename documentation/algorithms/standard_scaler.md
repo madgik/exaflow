@@ -18,16 +18,24 @@ are unchanged.
 | `source_variables` | Nonempty ordered list of distinct numerical variables available in the current input. Integer and real sources are accepted; categorical variables are rejected. | Required |
 | `new_column_names` | One nonblank, unique output name per source, in matching order. Names must not collide with existing variables. | Required |
 
-Example preprocessing entry:
+Example preprocessing entries
 
 ```json
-{
-  "name": "standard_scaler",
-  "parameters": {
-    "source_variables": ["crp", "subjectage"],
-    "new_column_names": ["crp_scaled", "age_scaled"]
+[
+  {
+    "name": "missing_values_handler",
+    "parameters": {
+      "strategies": {"crp": "median", "subjectage": "median"}
+    }
+  },
+  {
+    "name": "standard_scaler",
+    "parameters": {
+      "source_variables": ["crp", "subjectage"],
+      "new_column_names": ["crp_scaled", "age_scaled"]
+    }
   }
-}
+]
 ```
 
 `crp_scaled` is derived from `crp`; `age_scaled` is derived from `subjectage`.

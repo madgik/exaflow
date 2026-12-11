@@ -20,6 +20,7 @@ class MinMaxScalerStep(PreprocessingStep):
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(
             name="minmax_scaler",
+            required_preprocessing=["missing_values_handler"],
             label="Min-Max Scaler",
             desc="Create min-max scaled numerical columns while preserving the sources.",
             documentation=(

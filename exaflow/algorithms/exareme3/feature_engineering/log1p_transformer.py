@@ -14,6 +14,7 @@ class Log1pTransformerStep(PreprocessingStep):
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(
             name="log1p_transformer",
+            required_preprocessing=["missing_values_handler"],
             label="Log1p",
             desc="Create log-one-plus columns while retaining the sources.",
             documentation=(

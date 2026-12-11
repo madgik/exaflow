@@ -14,6 +14,7 @@ class StandardScalerStep(PreprocessingStep):
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(
             name="standard_scaler",
+            required_preprocessing=["missing_values_handler"],
             label="Standard Scaler",
             desc="Create standardized numerical columns while preserving the sources.",
             documentation=(

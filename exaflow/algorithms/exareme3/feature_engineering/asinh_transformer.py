@@ -14,6 +14,7 @@ class AsinhTransformerStep(PreprocessingStep):
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(
             name="asinh_transformer",
+            required_preprocessing=["missing_values_handler"],
             label="Asinh",
             desc="Create inverse-hyperbolic-sine columns while retaining the sources.",
             documentation=(

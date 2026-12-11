@@ -1,4 +1,7 @@
 import logging
+from graphlib import CycleError
+from graphlib import TopologicalSorter
+from itertools import chain
 from typing import Dict
 from typing import List
 from typing import Union
@@ -83,16 +86,35 @@ class Specifications:
                 self.enabled_preprocessing_steps[spec.name] = spec
 
     def _validate_required_preprocessing(self) -> None:
-        enabled_preprocessing_step_names = set(self.enabled_preprocessing_steps)
-        for spec in self.enabled_algorithms.values():
+        enabled_preprocessing_steps = self.enabled_preprocessing_steps.keys()
+        for spec in chain(
+            self.enabled_algorithms.values(), self.enabled_preprocessing_steps.values()
+        ):
             missing_required_preprocessing = sorted(
-                set(spec.required_preprocessing) - enabled_preprocessing_step_names
+                set(spec.required_preprocessing) - enabled_preprocessing_steps
             )
             if missing_required_preprocessing:
+                kind = (
+                    "Algorithm"
+                    if isinstance(spec, AlgorithmSpecification)
+                    else "Preprocessing step"
+                )
                 raise ValueError(
-                    f"Algorithm '{spec.name}' requires preprocessing steps that are "
+                    f"{kind} '{spec.name}' requires preprocessing steps that are "
                     f"not enabled: {missing_required_preprocessing}."
                 )
+
+        prerequisites = {
+            spec.name: spec.required_preprocessing
+            for spec in self.enabled_preprocessing_steps.values()
+        }
+        try:
+            TopologicalSorter(prerequisites).prepare()
+        except CycleError as exc:
+            cycle = " -> ".join(exc.args[1])
+            raise ValueError(
+                f"Preprocessing prerequisites form a cycle: {cycle}."
+            ) from exc
 
     def get_algorithm_type(self, algo_name: str) -> AlgorithmType:
         if algo_name not in self.enabled_algorithms:

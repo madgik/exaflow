@@ -14,6 +14,7 @@ class SqrtTransformerStep(PreprocessingStep):
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(
             name="sqrt_transformer",
+            required_preprocessing=["missing_values_handler"],
             label="Square Root",
             desc="Create square-root columns while retaining the sources.",
             documentation=(

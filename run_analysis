@@ -51,8 +51,8 @@ ARGUMENTS
         values can be of types bool, int, float and str.
 
     --preprocessing-json
-        A preprocessing step as a JSON object. Can be repeated; order is
-        preserved. Example:
+        A preprocessing step as a JSON object. Repeat in execution order.
+        Put missing_values_handler before other built-in steps. Example:
 
         --preprocessing-json '{"name":"missing_values_handler","parameters":{"strategies":{"lefthippocampus":"drop"}}}'
 

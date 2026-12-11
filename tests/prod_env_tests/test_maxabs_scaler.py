@@ -17,7 +17,13 @@ def payload(sources, *, steps=None, outputs=None, datasets=None):
             "filters": None,
             "variables": sources,
         },
-        "preprocessing": [] if steps is None else steps,
+        "preprocessing": [
+            {
+                "name": "missing_values_handler",
+                "parameters": {"strategies": {source: "drop" for source in sources}},
+            },
+            *(steps or []),
+        ],
         "algorithm": {
             "name": "describe",
             "x": [],
@@ -52,6 +58,7 @@ def test_maxabs_scaler_public_specification():
     response = requests.get(preprocessing_specifications_url, timeout=10)
     response.raise_for_status()
     spec = next(item for item in response.json() if item["name"] == "maxabs_scaler")
+    assert spec["required_preprocessing"] == ["missing_values_handler"]
     assert set(spec["parameters"]) == {"source_variables", "new_column_names"}
     assert spec["parameters"]["source_variables"]["multiple"]
     assert spec["outputs"]["columns"][0]["column_count_param"] == "source_variables"

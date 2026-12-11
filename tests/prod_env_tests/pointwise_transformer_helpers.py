@@ -7,6 +7,9 @@ import numpy as np
 import pytest
 import requests
 
+from tests.algorithm_validation_tests.exareme3.helpers import (
+    build_analysis_request_payload,
+)
 from tests.prod_env_tests import analysis_url
 from tests.prod_env_tests import preprocessing_specifications_url
 
@@ -21,21 +24,27 @@ def step(name, sources, outputs):
 
 
 def payload(sources, steps, outputs, datasets):
-    return {
+    request = {
         "inputdata": {
             "data_model": "dementia:0.1",
             "datasets": datasets,
             "variables": sources,
             "filters": None,
         },
-        "preprocessing": steps,
+        "preprocessing": [
+            {
+                "name": "missing_values_handler",
+                "parameters": {"strategies": {source: "drop" for source in sources}},
+            },
+            *steps,
+        ],
         "algorithm": {
-            "name": "describe",
             "x": [],
             "y": sources + outputs,
             "parameters": {},
         },
     }
+    return build_analysis_request_payload("describe", request, drop_na=False)
 
 
 def stats(result, variable):
@@ -73,6 +82,7 @@ def assert_public_specification(name):
     spec = next(item for item in response.json() if item["name"] == name)
     assert set(spec["parameters"]) == {"source_variables", "new_column_names"}
     assert spec["parameters"]["source_variables"]["multiple"]
+    assert spec["required_preprocessing"] == ["missing_values_handler"]
     assert spec["outputs"]["columns"][0]["column_count_param"] == "source_variables"
     assert spec["outputs"]["columns"][0]["type"] == "real"
 
@@ -80,13 +90,14 @@ def assert_public_specification(name):
 def assert_transformed_outputs(name, operation, sources, datasets, *, centered=False):
     names = [f"pointwise_{index}" for index in range(len(sources))]
     raw = fixture_values(sources, datasets)
+    raw = raw[~np.isnan(raw).any(axis=1)]
     values = raw
     steps = []
     selected = sources
     if centered:
         selected = [f"centered_{index}" for index in range(len(sources))]
         steps.append(step("standard_scaler", sources, selected))
-        values = (raw - np.nanmean(raw, axis=0)) / np.nanstd(raw, axis=0)
+        values = (raw - raw.mean(axis=0)) / raw.std(axis=0)
     steps.append(step(name, selected, names))
     expected = operation(values)
     baseline = requests.post(
@@ -116,9 +127,9 @@ def assert_transformed_outputs(name, operation, sources, datasets, *, centered=F
             assert actual[key] == pytest.approx(value, rel=1e-9, abs=1e-10)
 
 
-def assert_invalid_contract_then_valid(name, overrides):
+def assert_invalid_contract_then_valid(name, selected, overrides):
     sources = [SOURCE, "righthippocampus"]
-    entry = step(name, [SOURCE], ["derived"])
+    entry = step(name, selected, ["derived"])
     entry["parameters"].update(overrides)
     response = requests.post(
         analysis_url, json=payload(sources, [entry], [], ["edsd0"]), timeout=(5, 60)

@@ -14,6 +14,7 @@ class MaxAbsScalerStep(PreprocessingStep):
     def get_specification(cls):
         return specs.PreprocessingStepSpecification(
             name="maxabs_scaler",
+            required_preprocessing=["missing_values_handler"],
             label="Max-Abs Scaler",
             desc="Create max-absolute scaled numerical columns while preserving the sources.",
             documentation=(
