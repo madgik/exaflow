@@ -27,7 +27,7 @@ class Log1pTransformerStep(PreprocessingStep):
                 "Methodology is aligned with the corresponding NumPy transformation."
             ),
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="Source variables",
                 desc="Numerical variables to transform independently.",
                 types=[specs.InputDataType.INT, specs.InputDataType.REAL],

@@ -38,6 +38,10 @@ class InputDataSpecificationDTO(ImmutableBaseModel):
     max_count: Optional[int] = None
 
 
+class PreprocessingVariableSpecificationDTO(InputDataSpecificationDTO):
+    requires_all: bool
+
+
 class AnalysisInputDataSpecificationDTO(ImmutableBaseModel):
     data_model: InputDataSpecificationDTO
     datasets: InputDataSpecificationDTO
@@ -76,8 +80,7 @@ class PreprocessingStepSpecificationDTO(ImmutableBaseModel):
     desc: str
     documentation: str
     label: str
-    variables: InputDataSpecificationDTO
-    variable_coverage_parameter: Optional[str] = None
+    variables: PreprocessingVariableSpecificationDTO
     parameters: Optional[Dict[str, ParameterSpecificationDTO]] = None
     outputs: Optional[PreprocessingOutputsSpecificationDTO] = None
     required_preprocessing: List[str]
@@ -247,8 +250,9 @@ def _convert_transformer_specification_to_dto(spec: PreprocessingStepSpecificati
         desc=spec.desc,
         documentation=spec.documentation,
         label=spec.label,
-        variables=_convert_inputdata_specification_to_dto(spec.variables),
-        variable_coverage_parameter=spec.variable_coverage_parameter,
+        variables=PreprocessingVariableSpecificationDTO.model_validate(
+            spec.variables, from_attributes=True
+        ),
         parameters=(
             {
                 name: _convert_parameter_specification_to_dto(value)

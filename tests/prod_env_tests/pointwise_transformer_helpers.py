@@ -32,21 +32,14 @@ def payload(sources, steps, outputs, datasets):
             "variables": sources,
             "filters": None,
         },
-        "preprocessing": [
-            {
-                "name": "missing_values_handler",
-                "variables": sources,
-                "parameters": {"strategies": {source: "drop" for source in sources}},
-            },
-            *steps,
-        ],
+        "preprocessing": steps,
         "algorithm": {
             "x": [],
             "y": sources + outputs,
             "parameters": {},
         },
     }
-    return build_analysis_request_payload("describe", request, drop_na=False)
+    return build_analysis_request_payload("describe", request)
 
 
 def stats(result, variable):

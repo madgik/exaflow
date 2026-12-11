@@ -48,7 +48,7 @@ class PCAColumnCreator(PreprocessingStep):
             ),
             label="PCA Column Creator",
             enabled=True,
-            variables=specs.InputDataSpecification(
+            variables=specs.PreprocessingVariableSpecification(
                 label="PCA variables",
                 desc="Numerical variables used to compute component scores.",
                 types=[specs.InputDataType.INT, specs.InputDataType.REAL],

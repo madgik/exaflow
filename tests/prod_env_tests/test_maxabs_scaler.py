@@ -62,6 +62,7 @@ def test_maxabs_scaler_public_specification():
     assert spec["required_preprocessing"] == ["missing_values_handler"]
     assert set(spec["parameters"]) == {"new_column_names"}
     assert spec["variables"]["required"]
+    assert spec["variables"]["requires_all"] is False
     assert spec["variables"]["min_count"] == 1
     assert spec["outputs"]["columns"][0]["column_count_from_variables"]
     assert spec["outputs"]["columns"][0]["type"] == "real"

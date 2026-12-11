@@ -98,6 +98,7 @@ def test_registration_specification_and_dto():
         "feature_range",
     }
     assert serialized["variables"]["required"]
+    assert serialized["variables"]["requires_all"] is False
     assert serialized["variables"]["min_count"] == 1
     assert serialized["parameters"]["feature_range"]["default"] == [0, 1]
     assert serialized["outputs"]["columns"][0]["column_count_from_variables"]

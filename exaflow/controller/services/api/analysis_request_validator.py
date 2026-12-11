@@ -191,8 +191,10 @@ def _validate_and_apply_preprocessing(
             raise BadUserInput(f"Transformer '{name}' does not exist.")
 
         preprocessing_step_spec = preprocessing_steps_specs[name]
+        variables_spec = preprocessing_step_spec.variables
         variables = step.variables
-        if len(variables) != len(set(variables)):
+        selected_variables = set(variables)
+        if len(variables) != len(selected_variables):
             raise BadUserInput(
                 f"Preprocessing step '{name}' should not contain duplicate variables."
             )
@@ -205,14 +207,21 @@ def _validate_and_apply_preprocessing(
             raise BadUserInput(
                 f"Preprocessing step '{name}' selected unavailable variables: {unavailable}."
             )
+        if variables_spec.requires_all:
+            missing = sorted(set(transformed_inputdata.variables) - selected_variables)
+            if missing:
+                raise BadUserInput(
+                    f"Preprocessing step '{name}' requires all workflow variables. "
+                    f"Missing: {missing}."
+                )
         _validate_inputdata_values_quantity(
-            variables, preprocessing_step_spec.variables, input_kind="Preprocessing"
+            variables, variables_spec, input_kind="Preprocessing"
         )
         selected_cdes = _select_available_cdes(variables, transformed_data_model_cdes)
         for variable in variables:
             _validate_inputdata_value(
                 variable,
-                preprocessing_step_spec.variables,
+                variables_spec,
                 selected_cdes,
                 input_kind="Preprocessing",
             )
