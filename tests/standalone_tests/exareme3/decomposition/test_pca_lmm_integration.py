@@ -110,7 +110,6 @@ def test_pca_pc1_is_consumed_by_lmm_as_a_fixed_effect():
                 "reusable_preprocessing": recipe,
                 "selected_components": ["PC1"],
                 "new_column_names": ["pca_PC1"],
-                "n_components": 1,
             },
         },
     ]
