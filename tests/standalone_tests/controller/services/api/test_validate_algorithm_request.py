@@ -211,7 +211,6 @@ def _risk_group_step(rules=None, *, variables=None):
         variables=["age", "diagnosis"] if variables is None else variables,
         parameters={
             "new_column_names": ["risk_group"],
-            "strategy": "filter_rules",
             "rules": rules
             or {
                 "high": {

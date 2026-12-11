@@ -399,8 +399,7 @@ Example:
   "inputdata": {
     "data_model": "dementia:0.1",
     "datasets": ["dataset_a"],
-    "validation_datasets": ["dataset_validation"],
-    "filters": {},
+    "filters": null,
     "variables": ["age", "sex", "outcome"]
   },
   "preprocessing": [
@@ -416,7 +415,6 @@ Example:
       "variables": ["age"],
       "parameters": {
         "new_column_names": ["risk_group"],
-        "strategy": "filter_rules",
         "rules": {
           "high": {
             "id": "age",
@@ -432,9 +430,7 @@ Example:
     "name": "linear_regression",
     "x": ["risk_group", "sex"],
     "y": ["outcome"],
-    "parameters": {
-      "parameter_name": "value"
-    }
+    "parameters": {}
   }
 }
 ```
@@ -475,8 +471,9 @@ rewritten. Clients previously using IDs outside this format must update them.
 **Preprocessing request compatibility:** Add `variables` to each step.
 For Standard Scaler, move the former `parameters.source_variables` list.
 For PCA and K-means Column Creator, move the former `parameters.variables`
-list and supply the recipe's feature list for replay. Update the controller,
-workers, and request producers together.
+list and supply the recipe's feature list for replay. Categorical Column
+Creator evaluates `rules` directly, so remove its former `strategy` field.
+Update the controller, workers, and request producers together.
 
 ### `AnalysisAlgorithmDTO`
 

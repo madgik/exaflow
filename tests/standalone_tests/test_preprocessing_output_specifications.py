@@ -443,7 +443,6 @@ def test_categorical_creator_transform_keeps_default():
         variables=["age"],
         params={
             "new_column_names": ["risk"],
-            "strategy": "filter_rules",
             "rules": {"high": {"id": "age", "operator": "greater", "value": 65}},
             "default_enumeration": "low",
         },

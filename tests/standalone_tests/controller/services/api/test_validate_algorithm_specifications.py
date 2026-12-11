@@ -123,6 +123,11 @@ def test_preprocessing_spec_dto_exposes_output_columns():
         CategoricalColumnCreator.get_specification()
     )
     serialized = dto.model_dump(mode="json")
+    assert set(serialized["parameters"]) == {
+        "default_enumeration",
+        "new_column_names",
+        "rules",
+    }
     assert serialized["outputs"] == {
         "new_column_names_param": "new_column_names",
         "columns": [

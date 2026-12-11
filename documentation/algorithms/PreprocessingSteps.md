@@ -62,6 +62,7 @@ columns and uses dataset, subject, and visit identifiers to match records.
 | Outlier Winsorizer | `strategies` | Per-variable outlier clipping strategy. |
 | Outlier Winsorizer | `tails` | Per-variable tail selection. |
 | Outlier Winsorizer | `folds` | Per-variable clipping threshold. |
+| Categorical Column Creator | `rules`, `default_enumeration` | Category filters over the selected variables and an optional category for unmatched rows. |
 | Standard Scaler | `new_column_names` | One new name per source, in the same order; sources are retained. |
 | Longitudinal Transformer | `visit1`, `visit2` | Visit identifiers to align. |
 | Longitudinal Transformer | `strategies` | Per-variable strategy: `first`, `second`, or `diff`. |
