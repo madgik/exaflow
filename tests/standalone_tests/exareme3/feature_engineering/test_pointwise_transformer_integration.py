@@ -13,6 +13,9 @@ from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.exareme3.feature_engineering.asinh_transformer import (
     AsinhTransformerStep,
 )
+from exaflow.algorithms.exareme3.feature_engineering.log1p_transformer import (
+    Log1pTransformerStep,
+)
 from exaflow.algorithms.exareme3.feature_engineering.sqrt_transformer import (
     SqrtTransformerStep,
 )
@@ -32,6 +35,7 @@ from exaflow.worker_communication import CommonDataElement
 METHODS = [
     ("asinh_transformer", AsinhTransformerStep, np.arcsinh),
     ("sqrt_transformer", SqrtTransformerStep, np.sqrt),
+    ("log1p_transformer", Log1pTransformerStep, np.log1p),
 ]
 
 
