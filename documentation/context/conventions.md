@@ -87,6 +87,11 @@
   for rollout and key-rotation behavior.
 - New algorithm work should use `.agents/skills/exaflow-algorithm-scaffold` and
   `.agents/skills/exaflow-algorithm-validate`.
+- Metadata-aware preprocessing may explicitly declare a `metadata` argument on
+  `transform_data()`. The existing base hook forwards the current metadata only
+  to steps that opt in, alongside its existing aggregation-client injection.
+  Keep worker/controller orchestration unchanged; do not retain metadata in a
+  new global registry or duplicate the shared output checks.
 
 ### Application error translation
 
@@ -240,16 +245,24 @@ algorithm-specific checks pass.
 Preprocessing creators use an optional `outputs` container with
 `new_column_names_param` and an ordered `columns` list. A definition produces
 one column unless `column_count_param` names a required, single-valued integer
-parameter. Dynamic definitions repeat by its supplied positive count. Fixed and
+parameter or a required multiple parameter. Dynamic definitions repeat by its
+positive integer value or nonempty list length, respectively. Fixed and
 dynamic definitions can appear together; names from the required text-list
 parameter match the expanded output order, with exactly one name per generated
 column. Count parameters may declare `min` for the UI but need not do so; runtime
 resolution always requires positive counts. No literal `column_count` field is
 supported. Optional output fields and enumeration-source references serialize as
 `null` when unset, using standard Pydantic serialization without omission-only
-serializers. Null `column_count_param` means one column; null `enumerations` is
-valid only for numerical columns.
-Each column has `type`/`stattype`; nominal columns require enumeration instructions.
+serializers. In fixed-metadata definitions, null `column_count_param` means one
+column; nominal columns require enumeration instructions and numerical columns
+have null `enumerations`. Fixed metadata always includes `type`/`stattype`.
+Alternatively, a source-derived definition names a required text list through
+`source_variables_param` and omits fixed type/stattype/enumerations/count fields.
+It expands once per source, inherits categorical type and enumeration labels,
+and can override numerical output type with `numerical_type`. Numerical range
+limits are not inherited. Existing DTOs reuse the same column model; resolution
+works with controller CDE models and worker metadata dictionaries. This additive
+contract is documented in the API specification and tested at both boundaries.
 `DICT_KEYS` reads a required dictionary parameter and optionally a default
 category parameter. `PREFIXED_RANGE` reads a positive count and required prefix
 parameter and generates categories starting at 1. There is no nested source path.

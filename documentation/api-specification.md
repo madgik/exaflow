@@ -225,7 +225,7 @@ Enum types:
 | `new_column_names_param` | `string` | Name of a required text-list parameter containing new column names. |
 | `columns` | `array` | Nonempty ordered list of column specifications. |
 
-Each column declares `type` (`text`, `int`, or `real`) and `stattype`
+Each fixed-metadata column declares `type` (`text`, `int`, or `real`) and `stattype`
 (`nominal` or `numerical`). Nominal outputs support text/integer types and require
 `enumerations`; numerical outputs support integer/real types and serialize
 `enumerations: null`. A missing or null `column_count_param` describes one output
@@ -252,13 +252,42 @@ collide with existing or earlier generated columns. There is no literal
 `column_count` field and no automatic backend naming. Unset optional output and
 enumeration-source fields are serialized as `null`, consistent with other
 optional specification fields. For example, a fixed numerical column is returned
-as `{"type": "real", "stattype": "numerical", "column_count_param": null, "enumerations": null}`. Examples below may omit unused optional fields for
+as `{"type": "real", "stattype": "numerical", "column_count_param": null, "enumerations": null, "source_variables_param": null, "numerical_type": null}`. Examples below may omit unused optional fields for
 brevity; clients must accept their null representation. Removing null filtering
 changes the JSON shape but does not change validation or output resolution.
 
 Repeated nominal definitions share their declared enumeration rule, with an
 independent metadata dictionary for each generated column. Separate definitions
 can provide different enumeration rules.
+
+A source-derived definition instead declares `source_variables_param`, naming a
+required text-list parameter. It creates one output for each referenced source,
+in that list's order. It cannot also declare `type`, `stattype`, `enumerations`,
+or `column_count_param`; these fields serialize as `null`. Output SQL type and
+categorical status come from the source metadata. Categorical enumeration codes
+and labels are copied independently. Source range limits are not copied because
+new filled values may change the range. Output code/label use the new name.
+
+An optional `numerical_type` (`int` or `real`) overrides only numerical sources'
+output type; categorical source types remain unchanged. Without this override,
+the numerical type is inherited too. These declarations do not cast observations
+themselves: the producing step owns the actual data transformation. For example,
+Simple Imputer declares:
+
+```json
+{
+  "source_variables_param": "source_variables",
+  "numerical_type": "real"
+}
+```
+
+This supports mixed categorical/numerical sources without caller-supplied type
+or vocabulary parameters. Count/name/collision validation still uses the shared
+resolver. The two new optional fields serialize as `null` on existing fixed and
+count-driven definitions; their resolution behavior is unchanged. Clients must
+understand source-derived definitions before offering these steps. No request
+route or protobuf schema changes are introduced. Rollback reverts consumers and
+producers of the new declaration together; existing stored data needs no migration.
 
 Enumeration configuration is declarative and can be resolved by clients before
 running the transformation:

@@ -8,6 +8,16 @@ KEEP_MESSAGE = object()
 
 # Each reason explicitly chooses an application exception and message policy.
 _TRANSLATIONS = {
+    FedErrorReason.IMPUTER_VOCABULARY_INVALID: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.IMPUTER_UNKNOWN_CATEGORY: (BadUserInput, KEEP_MESSAGE),
+    FedErrorReason.IMPUTER_STRATEGY_FEATURES_INVALID: (BadUserInput, KEEP_MESSAGE),
+    FedErrorReason.IMPUTER_FILL_VALUES_INVALID: (BadUserInput, KEEP_MESSAGE),
+    FedErrorReason.IMPUTER_CONFIGURATION_MISMATCH: (ValueError, KEEP_MESSAGE),
+    FedErrorReason.IMPUTER_STATISTICS_INVALID: (
+        AnalysisExecutionError,
+        "Imputation could not compute valid finite replacement values.",
+    ),
+    FedErrorReason.IMPUTER_FITTED_STATE_INVALID: (RuntimeError, KEEP_MESSAGE),
     FedErrorReason.DATAFRAME_COLUMNS_DUPLICATED: (ValueError, KEEP_MESSAGE),
     FedErrorReason.NUMERICAL_INPUT_INFINITE: (BadUserInput, KEEP_MESSAGE),
     FedErrorReason.NUMERICAL_TRANSFORM_NONNEGATIVE_REQUIRED: (

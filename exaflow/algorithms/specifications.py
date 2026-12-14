@@ -199,13 +199,37 @@ class PreprocessingOutputEnumerationsSpecification(ImmutableBaseModel):
 class PreprocessingOutputColumnSpecification(ImmutableBaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    type: InputDataType
-    stattype: InputDataStatType
+    type: Optional[InputDataType] = None
+    stattype: Optional[InputDataStatType] = None
     column_count_param: Optional[str] = Field(default=None, min_length=1, pattern=r"\S")
     enumerations: Optional[PreprocessingOutputEnumerationsSpecification] = None
+    source_variables_param: Optional[str] = Field(
+        default=None, min_length=1, pattern=r"\S"
+    )
+    numerical_type: Optional[InputDataType] = None
 
     @model_validator(mode="after")
     def validate_column_type(self):
+        if self.source_variables_param is not None:
+            if any(
+                value is not None
+                for value in (
+                    self.type,
+                    self.stattype,
+                    self.column_count_param,
+                    self.enumerations,
+                )
+            ):
+                raise ValueError(
+                    "Source-derived outputs cannot also declare fixed metadata or counts."
+                )
+            if self.numerical_type not in (None, InputDataType.INT, InputDataType.REAL):
+                raise ValueError("numerical_type must be int or real.")
+            return self
+        if self.numerical_type is not None:
+            raise ValueError("numerical_type requires source_variables_param.")
+        if self.type is None or self.stattype is None:
+            raise ValueError("Fixed outputs require type and stattype.")
         nominal = self.stattype == InputDataStatType.NOMINAL
         allowed = (
             (InputDataType.TEXT, InputDataType.INT)
@@ -285,6 +309,10 @@ class PreprocessingStepSpecification(WorkflowStepSpecification):
             self.outputs.new_column_names_param, ParameterType.TEXT, multiple=True
         )
         for column in self.outputs.columns:
+            if column.source_variables_param is not None:
+                require_parameter(
+                    column.source_variables_param, ParameterType.TEXT, multiple=True
+                )
             if column.column_count_param is not None:
                 parameter = (self.parameters or {}).get(column.column_count_param)
                 if parameter is None or not parameter.required:

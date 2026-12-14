@@ -141,12 +141,16 @@ def test_two_numerical_outputs_controller_and_worker_contract(monkeypatch):
             "stattype": "numerical",
             "column_count_param": None,
             "enumerations": None,
+            "source_variables_param": None,
+            "numerical_type": None,
         },
         {
             "type": "real",
             "stattype": "numerical",
             "column_count_param": None,
             "enumerations": None,
+            "source_variables_param": None,
+            "numerical_type": None,
         },
     ]
 
