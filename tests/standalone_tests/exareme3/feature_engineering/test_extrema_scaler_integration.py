@@ -14,7 +14,7 @@ from exaflow.worker_communication import InsufficientDataError
 from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 
 
-def test_ordered_preprocessing_chain_uses_derived_source_without_pipeline_changes():
+def test_ordered_preprocessing_chain_uses_derived_source():
     frame = pd.DataFrame({"x": np.linspace(-4, 8, 40)})
     source = frame["x"].copy()
     result, metadata = udf_service._apply_preprocessing_steps_to_data_and_metadata(
@@ -28,6 +28,11 @@ def test_ordered_preprocessing_chain_uses_derived_source_without_pipeline_change
             }
         },
         preprocessing=[
+            {
+                "name": "missing_values_handler",
+                "variables": ["x"],
+                "parameters": {"strategies": {"x": "drop"}},
+            },
             {
                 "name": "minmax_scaler",
                 "variables": ["x"],
@@ -74,20 +79,35 @@ def test_worker_checks_scaler_rows_before_fitting(monkeypatch, name):
 
 
 @pytest.mark.parametrize(
-    "name,options,values,error",
+    "name,options,values,error,message",
     [
         (
             "minmax_scaler",
             {"feature_range": [-1e308, 1e308]},
             [0.0, 1.0] * 20,
             AnalysisExecutionError,
+            "finite scaling parameters",
         ),
-        ("minmax_scaler", {}, [0.0, np.inf] * 20, BadUserInput),
-        ("maxabs_scaler", {}, [0.0, np.inf] * 20, BadUserInput),
+        ("minmax_scaler", {}, [0.0, np.inf] * 20, BadUserInput, "infinite"),
+        ("maxabs_scaler", {}, [0.0, np.inf] * 20, BadUserInput, "infinite"),
+        (
+            "minmax_scaler",
+            {},
+            [0.0, np.nan] * 20,
+            AnalysisExecutionError,
+            "missing values",
+        ),
+        (
+            "maxabs_scaler",
+            {},
+            [0.0, np.nan] * 20,
+            AnalysisExecutionError,
+            "missing values",
+        ),
     ],
 )
 def test_worker_translates_errors_cleans_up_and_accepts_next_request(
-    monkeypatch, name, options, values, error
+    monkeypatch, name, options, values, error, message
 ):
     class Client(DummyAggClient):
         unregistered = False
@@ -146,7 +166,7 @@ def test_worker_translates_errors_cleans_up_and_accepts_next_request(
         )
 
     params = {"new_column_names": ["scaled"]}
-    with pytest.raises(error):
+    with pytest.raises(error, match=message):
         run({**params, **options})
     assert client.unregistered and client.closed
     frame = pd.DataFrame({"x": np.arange(40.0)})

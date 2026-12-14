@@ -58,6 +58,17 @@ def step(*, variables=("x",), **overrides):
     }
 
 
+def preprocessing_steps(selected, entry):
+    return [
+        {
+            "name": "missing_values_handler",
+            "variables": selected,
+            "parameters": {"strategies": {name: "drop" for name in selected}},
+        },
+        entry,
+    ]
+
+
 def validate(entry, cdes=None, selected=None):
     cdes = metadata() if cdes is None else cdes
     selected = list(metadata()) if selected is None else selected
@@ -67,14 +78,7 @@ def validate(entry, cdes=None, selected=None):
             "datasets": ["test"],
             "variables": selected,
         },
-        preprocessing=[
-            {
-                "name": "missing_values_handler",
-                "variables": selected,
-                "parameters": {"strategies": {name: "drop" for name in selected}},
-            },
-            entry,
-        ],
+        preprocessing=preprocessing_steps(selected, entry),
         algorithm={"name": "describe", "x": [], "y": selected, "parameters": {}},
     )
     return _validate_and_apply_preprocessing(
@@ -121,7 +125,7 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(count, split
     def run(index, part):
         message = worker_pb2.RunUdfRequest()
         ParseDict(
-            {"preprocessing": [entry]},
+            {"preprocessing": preprocessing_steps(list(frame), entry)},
             message.system_args,
         )
         transported = MessageToDict(
@@ -145,10 +149,11 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(count, split
         ]
         results = [future.result(timeout=30) for future in futures]
     actual = pd.concat([result[0] for result in results])
+    cleaned = original.dropna()
     np.testing.assert_allclose(
-        actual[names], ReferenceScaler().fit_transform(frame[sources]), equal_nan=True
+        actual[names], ReferenceScaler().fit_transform(cleaned[sources])
     )
-    pd.testing.assert_frame_equal(actual[original.columns], original)
+    pd.testing.assert_frame_equal(actual[original.columns], cleaned)
     pd.testing.assert_frame_equal(frame, original)
     assert source_metadata == metadata()
     for _, result_metadata in results:

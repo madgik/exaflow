@@ -395,6 +395,26 @@ def test_derived_categorical_cde_contains_rule_and_default_enumerations():
     }
 
 
+@pytest.mark.parametrize(
+    "default",
+    [
+        {},
+        {"default_enumeration": None},
+        {"default_enumeration": ""},
+        {"default_enumeration": " \t"},
+        {"default_enumeration": 1},
+    ],
+    ids=["omitted", "null", "empty", "whitespace", "non-string"],
+)
+def test_categorical_creator_requires_a_nonblank_text_default(default):
+    step = _risk_group_step()
+    step.parameters.pop("default_enumeration")
+    step.parameters.update(default)
+
+    with pytest.raises(BadUserInput, match="Default enumeration"):
+        _validate(_request(preprocessing=[_missing_values_step(), step]))
+
+
 def test_rejects_algorithm_x_unknown_after_preprocessing():
     with pytest.raises(BadUserInput, match="does not exist in the data model"):
         _validate(_request(x=["unknown"]))

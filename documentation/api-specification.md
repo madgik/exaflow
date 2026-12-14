@@ -364,10 +364,16 @@ Preprocessing behavior:
 - Put `missing_values_handler` before any other built-in preprocessing step.
   Supply a strategy for every column in the step's `variables` list.
 - Step parameters are validated with the same rules as algorithm parameters.
+  Categorical Column Creator requires a nonblank `default_enumeration` and
+  assigns it to rows that match no rule. Its output CDE includes the default.
 - Each step then runs implementation-specific `validate_params`.
 - Steps may transform selected `x`/`y` variable names and metadata before final algorithm validation.
-- Steps with `output.type = new_categorical_column` expose a derived nominal
-  text CDE for later preprocessing steps and final algorithm input validation.
+- Steps that declare nominal output columns expose derived CDEs for later steps
+  and final algorithm input validation.
+- Each step other than Missing Values Handler must produce complete values in
+  the columns it creates or replaces. Longitudinal Transformer checks the
+  transformed analysis columns in the paired result. A worker output contract
+  violation returns HTTP 462.
 
 ______________________________________________________________________
 
@@ -429,11 +435,16 @@ Example:
         },
         "default_enumeration": "low"
       }
+    },
+    {
+      "name": "standard_scaler",
+      "variables": ["age"],
+      "parameters": {"new_column_names": ["age_scaled"]}
     }
   ],
   "algorithm": {
     "name": "linear_regression",
-    "x": ["risk_group", "sex"],
+    "x": ["risk_group", "sex", "age_scaled"],
     "y": ["outcome"],
     "parameters": {}
   }
@@ -485,12 +496,14 @@ Add the step-level `variables` field to each preprocessing step.
   `parameters.new_column_names` per entry in `selected_components`, in the same
   order.
 - Categorical Column Creator evaluates `rules` directly. Remove its former
-  `strategy` field.
+  `strategy` field and provide a nonblank `default_enumeration`.
 - Place `missing_values_handler` before every other built-in preprocessing step.
   Combine partial handlers into a single step and supply a strategy for every
-  workflow column.
+  workflow column. For Standard Scaler, those strategies must handle any missing
+  values in its sources.
 
-Update the controller, workers, and request producers together.
+Update the controller, workers, and request producers together. Revert the
+corresponding changes together on rollback.
 
 ### `AnalysisAlgorithmDTO`
 

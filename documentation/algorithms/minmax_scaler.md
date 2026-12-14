@@ -10,8 +10,9 @@ analysis in the same request; stored datasets are unchanged.
 
 ## Inputs
 
-Run Missing Values Handler before this step. Select ordered, distinct numerical
-sources in the step's required `variables` list.
+Configure the earlier Missing Values Handler to drop or fill missing values in
+the selected sources. Select ordered, distinct numerical sources in the step's
+required `variables` list.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
@@ -19,14 +20,21 @@ sources in the step's required `variables` list.
 | `feature_range` | Two finite increasing bounds for the fitted output range. | `[0, 1]` |
 
 ```json
-{
-  "name": "minmax_scaler",
-  "variables": ["crp", "subjectage"],
-  "parameters": {
-    "new_column_names": ["crp_minmax", "age_minmax"],
-    "feature_range": [0, 1]
+[
+  {
+    "name": "missing_values_handler",
+    "variables": ["crp", "subjectage"],
+    "parameters": {"strategies": {"crp": "drop", "subjectage": "drop"}}
+  },
+  {
+    "name": "minmax_scaler",
+    "variables": ["crp", "subjectage"],
+    "parameters": {
+      "new_column_names": ["crp_minmax", "age_minmax"],
+      "feature_range": [0, 1]
+    }
   }
-}
+]
 ```
 
 Output count comes from the length of `variables`.
@@ -47,9 +55,9 @@ worker, so datasets with fewer rows can still contribute on an eligible worker.
 
 ## Outputs and limitations
 
-Each output is a real numerical column; source values and metadata are retained.
-Missing values remain missing. Empty participants are neutral where the execution
-path permits them. Globally unobserved sources and infinite observations fail.
+Each output is a complete real numerical column. The step retains the source
+columns and their metadata. Infinite observations and sources with no observed
+values fail.
 Unrepresentable computations use the existing numerical-failure response path.
 Fitted state is internal: there are no recipe parameters or cross-request replay.
 

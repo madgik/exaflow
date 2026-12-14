@@ -153,7 +153,9 @@ class CountingClient(DummyAggClient):
         self.closed = True
 
 
-def run_scaler_request(monkeypatch, frame, client, *, check_min_rows=True):
+def run_scaler_request(
+    monkeypatch, frame, client, *, preprocessing=None, check_min_rows=True
+):
     def downstream(data):
         return {"rows": len(data)}
 
@@ -179,7 +181,7 @@ def run_scaler_request(monkeypatch, frame, client, *, check_min_rows=True):
         kw_args={},
         system_args=SimpleNamespace(
             context_id="standard-scaler-test",
-            preprocessing=[scaler_step(parameters())],
+            preprocessing=preprocessing or [scaler_step(parameters())],
             metadata=metadata(),
             inputdata=inputdata(),
             add_dataset_variable=False,
@@ -263,25 +265,20 @@ def test_global_fit_preserves_source_and_metadata(partition_at):
         }
 
 
-@pytest.mark.parametrize("count", [1, 9, 10, 11])
-def test_scaler_does_not_add_a_nonmissing_floor_to_worker_row_policy(count):
-    frame = pd.DataFrame({"crp": list(np.arange(float(count))) + [np.nan] * 10})
-    original = frame.copy(deep=True)
+def test_worker_rejects_incomplete_scaled_output(monkeypatch):
+    frame = pd.DataFrame({"crp": [np.nan, *np.arange(10.0)], "batch": 1})
+    steps = scaler_steps(parameters(), handler_variables=["batch"])
     client = CountingClient()
-    result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
-        data=frame,
-        metadata=metadata(),
-        preprocessing=[scaler_step(parameters())],
-        agg_client=client,
-    )
+
+    with pytest.raises(
+        AnalysisExecutionError,
+        match=r"'standard_scaler' produced missing values.*\['crp__scaled'\]",
+    ):
+        run_scaler_request(monkeypatch, frame, client, preprocessing=steps)
+
     assert client.calls == 3
-    assert not client.unregistered
-    pd.testing.assert_series_equal(result["crp"], original["crp"])
-    np.testing.assert_allclose(
-        result["crp__scaled"],
-        ReferenceScaler().fit_transform(original)[:, 0],
-        equal_nan=True,
-    )
+    assert client.unregistered
+    assert client.closed
 
 
 def test_scaler_rejects_a_small_participant_even_when_udf_opts_out(monkeypatch):
@@ -369,25 +366,24 @@ def test_scaler_uses_worker_policy_without_silently_excluding_small_datasets(
     pd.testing.assert_frame_equal(result[original.columns], original)
 
 
-def test_zero_contribution_group_is_allowed_without_dropping_rows():
-    frame = pd.DataFrame(
-        {
-            "dataset": ["missing"] * 10 + ["large"] * 10,
-            "crp": [np.nan] * 10 + list(np.arange(10.0)),
-        }
+def test_scaler_fits_after_handler_imputes_selected_source():
+    frame = pd.DataFrame({"crp": [np.nan, *np.arange(10.0)]})
+    steps = scaler_steps(parameters(), handler_variables=["crp"])
+    steps[0]["parameters"]["strategies"]["crp"] = "median"
+    client = CountingClient()
+    result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data=frame,
+        metadata=metadata(),
+        preprocessing=steps,
+        agg_client=client,
     )
-    original = frame.copy(deep=True)
-    result, _ = StandardScalerStep(
-        variables=["crp"], params=parameters()
-    ).transform_data_and_metadata(
-        data=frame, metadata=metadata(), agg_client=DummyAggClient()
-    )
-    assert len(result) == len(original)
-    pd.testing.assert_series_equal(result["crp"], original["crp"])
+
+    expected = pd.DataFrame({"crp": [4.5, *np.arange(10.0)]})
+    assert client.calls == 3
+    pd.testing.assert_series_equal(result["crp"], expected["crp"])
     np.testing.assert_allclose(
         result["crp__scaled"],
-        ReferenceScaler().fit_transform(original[["crp"]])[:, 0],
-        equal_nan=True,
+        ReferenceScaler().fit_transform(expected)[:, 0],
     )
 
 

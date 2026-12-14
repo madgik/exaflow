@@ -414,6 +414,7 @@ def test_rejects_invalid_dictionary_enumerations(rules):
             {
                 "new_column_names": ["risk"],
                 "rules": rules,
+                "default_enumeration": "low",
             },
             {},
         )
@@ -438,6 +439,23 @@ def test_range_generation_and_metadata_contradictions():
         validate_output_metadata(resolved, resolved, [])
 
 
+@pytest.mark.parametrize(
+    "default",
+    [{}, {"default_enumeration": None}, {"default_enumeration": " "}],
+    ids=["omitted", "null", "blank"],
+)
+def test_categorical_creator_rejects_invalid_default_at_runtime(default):
+    with pytest.raises(BadUserInput, match="Enumeration values must be nonblank"):
+        CategoricalColumnCreator(
+            variables=["age"],
+            params={
+                "new_column_names": ["risk"],
+                "rules": {"high": {"id": "age", "operator": "greater", "value": 65}},
+                **default,
+            },
+        )
+
+
 def test_categorical_creator_transform_keeps_default():
     creator = CategoricalColumnCreator(
         variables=["age"],
@@ -448,8 +466,8 @@ def test_categorical_creator_transform_keeps_default():
         },
     )
     data, metadata = creator.transform_data_and_metadata(
-        data=pd.DataFrame({"age": [20, 80]}),
+        data=pd.DataFrame({"age": pd.array([20, 80, None], dtype="Int64")}),
         metadata={},
     )
-    assert data["risk"].tolist() == ["low", "high"]
+    assert data["risk"].tolist() == ["low", "high", "low"]
     assert metadata["risk"]["enumerations"] == {"high": "high", "low": "low"}

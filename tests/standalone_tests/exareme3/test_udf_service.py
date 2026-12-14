@@ -86,6 +86,20 @@ class _DropAllStep(_BaseStep):
         return data.iloc[0:0], metadata
 
 
+class _ColumnWritingStep(_BaseStep):
+    @property
+    def updated_variables(self):
+        return ["x"] if self._params["column"] == "x" else []
+
+    @property
+    def output_metadata(self):
+        return {} if self.updated_variables else {"derived": {"sql_type": "real"}}
+
+    def transform_data_and_metadata(self, *, data, metadata, agg_client=None):
+        result = data.assign(**{self._params["column"]: self._params["value"]})
+        return result, {**metadata, **self.output_metadata}
+
+
 class _FirstOrderedStep(_BaseStep):
     def transform_data_and_metadata(self, *, data, metadata, agg_client=None):
         self._params["calls"].append("first")
@@ -230,6 +244,58 @@ def test_apply_preprocessing_uses_request_order(monkeypatch):
     )
 
     assert calls == ["second", "first"]
+
+
+@pytest.mark.parametrize("column", ["derived", "x"])
+def test_apply_preprocessing_rejects_missing_values_in_written_columns(
+    monkeypatch, column
+):
+    monkeypatch.setitem(
+        udf_service.exareme3_preprocessing_step_classes, "write", _ColumnWritingStep
+    )
+    data = pd.DataFrame({"x": [1, 2]})
+
+    with pytest.raises(
+        AnalysisExecutionError,
+        match=rf"'write' produced missing values in columns: \['{column}'\]",
+    ):
+        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+            data=data,
+            metadata={},
+            preprocessing=[
+                {
+                    "name": "write",
+                    "variables": ["x"],
+                    "parameters": {"column": column, "value": pd.NA},
+                }
+            ],
+            agg_client=None,
+        )
+
+    pd.testing.assert_frame_equal(data, pd.DataFrame({"x": [1, 2]}))
+
+
+def test_apply_preprocessing_preserves_missing_values_in_unwritten_columns(monkeypatch):
+    monkeypatch.setitem(
+        udf_service.exareme3_preprocessing_step_classes, "write", _ColumnWritingStep
+    )
+    data = pd.DataFrame({"x": [1, 2], "selected": [None, "known"], "other": None})
+    expected = data.assign(derived=3)
+
+    result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data=data,
+        metadata={},
+        preprocessing=[
+            {
+                "name": "write",
+                "variables": ["x", "selected"],
+                "parameters": {"column": "derived", "value": 3},
+            }
+        ],
+        agg_client=None,
+    )
+
+    pd.testing.assert_frame_equal(result, expected)
 
 
 def test_preprocessing_step_base_detects_aggregation_server_component():

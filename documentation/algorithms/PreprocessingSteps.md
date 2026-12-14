@@ -69,7 +69,7 @@ subject, and visit identifiers to match records.
 | Outlier Winsorizer | `strategies` | Per-variable outlier clipping strategy. |
 | Outlier Winsorizer | `tails` | Per-variable tail selection. |
 | Outlier Winsorizer | `folds` | Per-variable clipping threshold. |
-| Categorical Column Creator | `rules`, `default_enumeration` | Category filters over the selected variables and an optional category for unmatched rows. |
+| Categorical Column Creator | `rules`, `default_enumeration` | Category filters over the selected variables and a required, nonblank category for unmatched rows. |
 | Standard Scaler | `new_column_names` | One new name per source, in the same order; sources are retained. |
 | Asinh / Square Root / Log1p | `new_column_names` | One output name per selected variable, in the same order. |
 | Min-Max / Max-Abs Scaler | `new_column_names` | One output name per selected variable, in the same order. |
@@ -98,35 +98,38 @@ Numerical variables can be clipped with Gaussian, IQR, MAD, or quantile bounds.
 See [Outlier Winsorizer](outlier_winsorizer.md) for the detailed clipping
 rules.
 
+### Categorical column creation
+
+Each row receives the category from its matching rule or `default_enumeration`
+if no rule matches. A row matching multiple rules causes the request to fail.
+The output metadata includes the category keys from `rules` and the default.
+
 ### Standard scaling
 
 `standard_scaler` subtracts the pooled mean and divides by population standard
-deviation (`ddof=0`). It appends one caller-named numerical output per source and retains
-the sources. Missing values do not enter the fit and remain missing in the
-output; constant scales use one. Empty sites contribute neutral statistics when
-allowed by the execution path. The scaler relies on existing worker and report
-privacy policies, without its own per-dataset/non-missing count floor or silent
-group exclusion. See [Standard Scaler](standard_scaler.md) for the numerical and privacy
-contracts.
+deviation (`ddof=0`). It appends one caller-named numerical output per source
+and retains the sources. Configure the earlier Missing Values Handler to drop
+or fill missing values in the selected sources so the scaled columns are
+complete. Constant scales use one. See
+[Standard Scaler](standard_scaler.md) for the numerical and privacy contracts.
 
 ### Pointwise numerical transformations
 
 `asinh_transformer`, `sqrt_transformer`, and `log1p_transformer` append real
-numerical outputs without estimating cohort parameters or running fitting
-collectives. Asinh accepts finite negative values; square root and log1p retain
-a nonnegative-source contract. Include Missing Values Handler earlier in the
-request. Remaining missing observations are preserved and empty inputs are
-supported by the transformations. See [Asinh](asinh_transformer.md),
+numerical outputs using local computations. Asinh accepts finite negative
+values. Square root and log1p require nonnegative values. Configure the earlier
+Missing Values Handler to drop or fill missing values in the selected sources.
+See [Asinh](asinh_transformer.md),
 [Square Root](sqrt_transformer.md), and [Log1p](log1p_transformer.md).
 
 ### Extrema-based scaling
 
 `minmax_scaler` uses pooled minima and maxima; `maxabs_scaler` uses pooled
-absolute maxima. Both retain sources, append one numerical output per source,
-and preserve missing observations. Before fitting, the runtime checks the total
+absolute maxima. Both retain sources and append one complete numerical output
+per source. Configure the earlier Missing Values Handler to drop or fill missing
+values in the selected sources. Before fitting, the runtime checks the total
 rows on each worker after earlier steps. See [Min-Max Scaler](minmax_scaler.md)
-and [Max-Abs Scaler](maxabs_scaler.md) for parameters and integration, and their
-linked library pages for mathematical and numerical contracts.
+and [Max-Abs Scaler](maxabs_scaler.md) for parameters and integration.
 
 ### Robust scaling
 
@@ -162,12 +165,6 @@ PCA column creation uses the features in a saved recipe or fits directly on
 the selected numerical variables. It produces one numerical score column
 per `selected_components` entry. Supply one output name per component in
 the same order.
-
-### Categorical column creation
-
-Filter rules define categories for a new nominal text column. Each row must
-match at most one rule; unmatched rows receive the configured default category
-or null. Overlapping matches are rejected.
 
 ## Federated computation
 
@@ -249,18 +246,23 @@ Output:
 - Mean and median imputation are restricted to numerical variables.
 - Constant categorical fills must be compatible with metadata categories.
 - Outlier winsorizer bounds are local and can differ across sites.
-- Standard scaler statistics are pooled. Existing worker row checks and report
-  privacy policies apply; the step adds no separate group/non-missing floor.
+- Standard, Min-Max, and Max-Abs Scalers fit pooled statistics. The minimum
+  row count applies to each worker's full input after earlier steps.
 - Longitudinal `diff` is restricted to numerical variables.
 - Longitudinal transformation requires exactly one strategy for every selected
-  `x` and `y` variable.
+  workflow variable.
 - KMeans and PCA column creators can replay stored models or fit independently.
 - KMeans cluster outputs are categorical covariates, not clinical diagnoses.
 - Preprocessing runs in request order. Each built-in step other than Missing
-  Values Handler requires it earlier in the list. Configure strategies for the
-  variables you want to handle.
+  Values Handler requires it earlier in the list. Supply a strategy for every
+  workflow column available to the handler.
 
 ## Outputs
+
+Each step other than Missing Values Handler must produce complete values in
+the columns it creates or replaces. For longitudinal reshaping, this applies
+to the transformed analysis columns in the paired result. The worker rejects
+an incomplete result before applying it.
 
 Column creators declare an `outputs` object containing `new_column_names_param`
 and ordered `columns`. Each definition produces one column unless its optional
@@ -270,8 +272,9 @@ length, according to the referenced parameter specification. The names
 parameter is a required list whose length equals the total expanded count.
 The categorical and K-means creators each produce one column and accept
 `new_column_names: ["chosen_name"]`. The PCA creator derives its score column
-count from `selected_components`. The standard scaler derives its
-output count from the step's `variables` list using `column_count_from_variables`.
+count from `selected_components`. Standard, Min-Max, and Max-Abs Scalers derive
+their output count from the step's `variables` list using
+`column_count_from_variables`.
 
 Each column has a physical `type` and statistical `stattype`. Numerical columns
 serialize `enumerations: null`. Fixed definitions serialize
@@ -280,7 +283,7 @@ Nominal columns require a source rule:
 `dict_keys` uses `source_parameter_name` and can include an
 `additional_value_parameter_name`; `prefixed_range` additionally requires
 `prefix_parameter_name` and generates one-based categories from the count.
-The categorical creator uses the keys of `rules` and any `default_enumeration`.
+The categorical creator uses the keys of `rules` and `default_enumeration`.
 K-means uses its fitted count and prefix. See the
 [API output contract](../api-specification.md#preprocessingoutputsspecificationdto)
 for the complete schema and a mixed fixed/dynamic numerical example.

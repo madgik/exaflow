@@ -59,6 +59,17 @@ def step(*, variables=("x",), **overrides):
     }
 
 
+def preprocessing_steps(selected, entry):
+    return [
+        {
+            "name": "missing_values_handler",
+            "variables": selected,
+            "parameters": {"strategies": {name: "drop" for name in selected}},
+        },
+        entry,
+    ]
+
+
 def validate(entry, cdes=None, selected=None):
     cdes = metadata() if cdes is None else cdes
     selected = list(metadata()) if selected is None else selected
@@ -68,14 +79,7 @@ def validate(entry, cdes=None, selected=None):
             "datasets": ["test"],
             "variables": selected,
         },
-        preprocessing=[
-            {
-                "name": "missing_values_handler",
-                "variables": selected,
-                "parameters": {"strategies": {name: "drop" for name in selected}},
-            },
-            entry,
-        ],
+        preprocessing=preprocessing_steps(selected, entry),
         algorithm={"name": "describe", "x": [], "y": selected, "parameters": {}},
     )
     return _validate_and_apply_preprocessing(
@@ -112,7 +116,7 @@ def test_worker_preserves_endpoints_with_asymmetric_output_bounds():
     entry = step(feature_range=[-1e20, -1.0])
     validate(entry, source_metadata, selected=["x"])
     message = worker_pb2.RunUdfRequest()
-    ParseDict({"preprocessing": [entry]}, message.system_args)
+    ParseDict({"preprocessing": preprocessing_steps(["x"], entry)}, message.system_args)
     transported = MessageToDict(message.system_args, preserving_proto_field_name=True)
     result, result_metadata = (
         udf_service._apply_preprocessing_steps_to_data_and_metadata(
@@ -153,7 +157,7 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
     def run(index, part):
         message = worker_pb2.RunUdfRequest()
         ParseDict(
-            {"preprocessing": [entry]},
+            {"preprocessing": preprocessing_steps(list(frame), entry)},
             message.system_args,
         )
         transported = MessageToDict(
@@ -177,11 +181,12 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
         ]
         results = [future.result(timeout=30) for future in futures]
     actual = pd.concat([result[0] for result in results])
+    cleaned = original.dropna()
     expected = ReferenceScaler(
         feature_range=(0, 1) if bounds is None else tuple(bounds)
-    ).fit_transform(frame[sources])
-    np.testing.assert_allclose(actual[names], expected, equal_nan=True)
-    pd.testing.assert_frame_equal(actual[original.columns], original)
+    ).fit_transform(cleaned[sources])
+    np.testing.assert_allclose(actual[names], expected)
+    pd.testing.assert_frame_equal(actual[original.columns], cleaned)
     pd.testing.assert_frame_equal(frame, original)
     assert original_metadata == metadata()
     for _, result_metadata in results:

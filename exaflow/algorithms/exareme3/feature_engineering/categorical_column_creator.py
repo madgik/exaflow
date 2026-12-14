@@ -23,10 +23,7 @@ class CategoricalColumnCreator(PreprocessingStep):
         self._code = next(iter(self.output_metadata))
         rules = self._params.get("rules", {})
         self._rules: Dict[str, dict] = dict(rules) if isinstance(rules, dict) else {}
-        default_enumeration = self._params.get("default_enumeration")
-        self._default_enumeration = (
-            str(default_enumeration) if default_enumeration is not None else None
-        )
+        self._default_enumeration = self._params["default_enumeration"]
 
     @classmethod
     def get_specification(cls) -> specs.PreprocessingStepSpecification:
@@ -38,9 +35,9 @@ class CategoricalColumnCreator(PreprocessingStep):
                 "Creates a nominal text variable by evaluating filter rules "
                 "against the requested source variables. Each rule key becomes "
                 "an enumeration. Rows matching exactly one rule receive that "
-                "enumeration; rows matching none receive the default enumeration "
-                "when provided, otherwise null. Rows matching multiple rules are "
-                "rejected. Supply one name in new_column_names for the created column."
+                "enumeration. Supply a nonblank default_enumeration for rows that "
+                "match no rule. Rows matching multiple rules are rejected. Supply "
+                "one name in new_column_names for the created column."
             ),
             label="Categorical Column Creator",
             enabled=True,
@@ -79,7 +76,7 @@ class CategoricalColumnCreator(PreprocessingStep):
                     label="Default enumeration",
                     desc="Enumeration assigned when no rule matches.",
                     types=[specs.ParameterType.TEXT],
-                    required=False,
+                    required=True,
                     multiple=False,
                 ),
             },
@@ -107,14 +104,10 @@ class CategoricalColumnCreator(PreprocessingStep):
         data: pd.DataFrame,
     ) -> pd.DataFrame:
         match_count = pd.Series(0, index=data.index)
-        output = pd.Series(
-            [self._default_enumeration] * len(data),
-            index=data.index,
-            dtype=object,
-        )
+        output = pd.Series(self._default_enumeration, index=data.index, dtype=object)
 
         for enumeration, filter_ in self._rules.items():
-            mask = _evaluate_filter(data, filter_)
+            mask = _evaluate_filter(data, filter_).fillna(False)
             match_count = match_count + mask.astype(int)
             output.loc[mask] = enumeration
 

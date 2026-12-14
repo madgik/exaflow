@@ -79,9 +79,13 @@ def resolve_output_metadata(
                         f"'{enums.source_parameter_name}' must be a nonempty dictionary."
                     )
                 categories = list(source)
-                if enums.additional_value_parameter_name is not None:
-                    additional = value(enums.additional_value_parameter_name)
-                    if additional is not None:
+                additional_parameter = enums.additional_value_parameter_name
+                if additional_parameter is not None:
+                    additional = value(additional_parameter)
+                    if (
+                        additional is not None
+                        or specification.parameters[additional_parameter].required
+                    ):
                         categories.append(additional)
             else:
                 prefix = value(enums.prefix_parameter_name)
