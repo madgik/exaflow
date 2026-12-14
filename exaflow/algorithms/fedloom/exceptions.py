@@ -464,6 +464,27 @@ class FedErrorReason(Enum):
     NUMERICAL_TRANSFORM_NONNEGATIVE_REQUIRED = error_reason(
         "{method} requires nonnegative observations.",
     )
+    IMPUTER_VOCABULARY_INVALID = error_reason(
+        "Provide an ordered, nonempty approved vocabulary for each categorical feature."
+    )
+    IMPUTER_UNKNOWN_CATEGORY = error_reason(
+        "Observed categorical values must match the approved vocabulary types and codes."
+    )
+    IMPUTER_STRATEGY_FEATURES_INVALID = error_reason(
+        "Mean and median require numerical features; most_frequent requires categorical features."
+    )
+    IMPUTER_FILL_VALUES_INVALID = error_reason(
+        "Fill values must match selected constant-fill features, be finite for numerical features, and approved codes for categorical features."
+    )
+    IMPUTER_CONFIGURATION_MISMATCH = error_reason(
+        "Participants must use the same ordered approved vocabulary and feature schema."
+    )
+    IMPUTER_STATISTICS_INVALID = error_reason(
+        "Imputation could not compute valid finite statistics."
+    )
+    IMPUTER_FITTED_STATE_INVALID = error_reason(
+        "Fitted imputation statistics and vocabulary must match the feature schema."
+    )
     STANDARD_SCALER_FITTED_PARAMETERS_INVALID = error_reason(
         "Fitted parameters must match the features, with finite means "
         "and positive finite scales.",

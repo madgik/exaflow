@@ -29,6 +29,7 @@ availability.
 | Step | Purpose | Runtime module |
 | --- | --- | --- |
 | Missing Values Handler | Drop or impute missing values per variable. | [missing_values/missing_values_handler.py](../../exaflow/algorithms/exareme3/missing_values/missing_values_handler.py) |
+| Simple Imputer | Create imputed outputs using pooled statistics or approved constants, retaining sources. | [missing_values/simple_imputer.py](../../exaflow/algorithms/exareme3/missing_values/simple_imputer.py) |
 | Outlier Winsorizer | Clip numerical outliers using configured bounds. | [outliers/outlier_winsorizer.py](../../exaflow/algorithms/exareme3/outliers/outlier_winsorizer.py) |
 | Categorical Column Creator | Create a categorical column from filter rules. | [feature_engineering/categorical_column_creator.py](../../exaflow/algorithms/exareme3/feature_engineering/categorical_column_creator.py) |
 | Standard Scaler | Create numerical columns standardized using pooled sufficient statistics, retaining the sources. | [feature_engineering/standard_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/standard_scaler.py) |
@@ -59,6 +60,7 @@ visit identifiers so records can be matched across visits.
 |---|---|---|
 | Missing Values Handler | `strategies` | Per-variable strategy: `drop`, `mean`, `median`, `most_frequent`, or `constant`. |
 | Missing Values Handler | `fill_values` | Replacement values for variables using `constant`. |
+| Simple Imputer | `source_variables`, `new_column_names`, `strategy`, `fill_values` | Ordered derived outputs; pooled numerical mean/estimated median, approved categorical mode, or per-source constants. |
 | Outlier Winsorizer | `strategies` | Per-variable outlier clipping strategy. |
 | Outlier Winsorizer | `tails` | Per-variable tail selection. |
 | Outlier Winsorizer | `folds` | Per-variable clipping threshold. |
@@ -81,6 +83,11 @@ visit identifiers so records can be matched across visits.
 Missing values can be dropped or replaced. Mean, median, and most-frequent
 imputation are computed from the data available at each site. Constant
 imputation uses user-provided scalar values.
+
+### Derived missing-value outputs
+
+The source-preserving [Simple Imputer](simple_imputer.md) is distinct from the
+local handler above: it fits pooled replacements and creates new columns.
 
 ### Outlier winsorization
 
@@ -147,7 +154,8 @@ or null. Overlapping matches are rejected.
 Preprocessing is applied without sharing row-level data. Most transformations
 are computed independently at each site. Steps that require alignment, such as
 longitudinal matching, use the requested fixed identifier columns. Standard
-scaling instead fits pooled statistics through aggregation; independent PCA and
+scaling and Simple Imputer instead fit pooled statistics through aggregation;
+independent PCA and
 K-means fitting also require aggregate computation.
 
 ### Aggregated quantities
@@ -155,6 +163,7 @@ K-means fitting also require aggregate computation.
 | Quantity | Purpose |
 |---|---|
 | Local means, medians, and modes | Impute missing values with per-site summaries. |
+| Pooled observed sums/counts, refined histograms, approved-category counts | Fit the source-preserving Simple Imputer without discovering categorical values. |
 | Local outlier bounds | Clip numerical variables before downstream computation. |
 | Pooled observed sums and counts | Fit the standard scaler's global mean without exchanging observations. |
 | Pooled squared and residual deviation sums | Fit its corrected two-pass population variance. |
