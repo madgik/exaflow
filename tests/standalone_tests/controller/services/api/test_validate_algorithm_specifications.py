@@ -108,6 +108,8 @@ def test_preprocessing_spec_dto_exposes_output_columns():
                 "type": "text",
                 "stattype": "nominal",
                 "column_count_param": None,
+                "source_variables_param": None,
+                "numerical_type": None,
                 "enumerations": {
                     "source_parameter_name": "rules",
                     "source_type": "dict_keys",

@@ -88,12 +88,15 @@ class PreprocessingStep(ABC):
         Preprocessing steps that declare ComponentType.AGGREGATION_SERVER can
         receive the aggregation client by using this base method and explicitly
         adding the configured aggregation client parameter to transform_data.
+        A step may also declare metadata to receive the current metadata mapping.
         """
         declared_outputs = resolve_output_metadata(
             self.get_specification(), self._params, metadata
         )
         transform_data_kwargs = {"data": data}
         transform_data_signature = inspect.signature(self.transform_data)
+        if "metadata" in transform_data_signature.parameters:
+            transform_data_kwargs["metadata"] = metadata
         if AGGREGATION_CLIENT_PARAMETER_NAME in transform_data_signature.parameters:
             transform_data_kwargs[AGGREGATION_CLIENT_PARAMETER_NAME] = agg_client
         transformed_data = self.transform_data(**transform_data_kwargs)

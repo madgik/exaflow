@@ -72,6 +72,8 @@ def test_preprocessing_specifications_include_kmeans_cluster_creator():
                 "type": "text",
                 "stattype": "nominal",
                 "column_count_param": None,
+                "source_variables_param": None,
+                "numerical_type": None,
                 "enumerations": {
                     "source_parameter_name": "k",
                     "source_type": "prefixed_range",

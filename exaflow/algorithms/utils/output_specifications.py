@@ -1,5 +1,6 @@
 """Resolve declared preprocessing columns without inspecting observation data."""
 
+from copy import deepcopy
 from numbers import Integral
 
 from exaflow.algorithms.specifications import InputDataStatType
@@ -23,7 +24,7 @@ def resolve_output_metadata(specification, parameters, existing_metadata):
         return source
 
     def output_width(column):
-        parameter_name = column.column_count_param
+        parameter_name = column.source_variables_param or column.column_count_param
         if parameter_name is None:
             return 1
         source = parameters.get(parameter_name)
@@ -61,9 +62,47 @@ def resolve_output_metadata(specification, parameters, existing_metadata):
 
     resolved = {}
     expanded_columns = (
-        column for column, width in zip(outputs.columns, widths) for _ in range(width)
+        (column, index)
+        for column, width in zip(outputs.columns, widths)
+        for index in range(width)
     )
-    for name, column in zip(names, expanded_columns):
+    for name, (column, index) in zip(names, expanded_columns):
+        if column.source_variables_param is not None:
+            source_name = parameters[column.source_variables_param][index]
+            if not isinstance(source_name, str) or not source_name.strip():
+                raise BadUserInput("Source variables must be nonblank column names.")
+            source = existing_metadata.get(source_name)
+            if source is None:
+                raise BadUserInput(
+                    "Source-derived outputs require existing source variables."
+                )
+            if not isinstance(source, dict):
+                source = source.model_dump()
+            nominal = source.get("is_categorical", False)
+            sql_type = source.get("sql_type")
+            if sql_type not in {"int", "real", "text"} or (
+                not nominal and sql_type == "text"
+            ):
+                raise BadUserInput(
+                    "Unsupported source metadata for a generated column."
+                )
+            metadata = {
+                "code": name,
+                "label": name,
+                "sql_type": sql_type
+                if nominal or column.numerical_type is None
+                else column.numerical_type.value,
+                "is_categorical": nominal,
+            }
+            if nominal:
+                enums = source.get("enumerations")
+                if not isinstance(enums, dict) or not enums:
+                    raise BadUserInput(
+                        "Categorical source outputs require approved enumerations."
+                    )
+                metadata["enumerations"] = deepcopy(enums)
+            resolved[name] = metadata
+            continue
         nominal = column.stattype == InputDataStatType.NOMINAL
         metadata = {
             "code": name,

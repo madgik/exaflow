@@ -158,8 +158,19 @@ def test_count_parameter_min_is_optional_and_dto_preserves_dynamic_reference(min
     dto = _convert_transformer_specification_to_dto(specification)
     columns = dto.model_dump(mode="json")["outputs"]["columns"]
     assert columns == [
-        {**NUMERICAL, "column_count_param": None, "enumerations": None},
-        {**DYNAMIC, "enumerations": None},
+        {
+            **NUMERICAL,
+            "column_count_param": None,
+            "enumerations": None,
+            "source_variables_param": None,
+            "numerical_type": None,
+        },
+        {
+            **DYNAMIC,
+            "enumerations": None,
+            "source_variables_param": None,
+            "numerical_type": None,
+        },
     ]
     assert dto.parameters["n_components"].min == minimum
 
