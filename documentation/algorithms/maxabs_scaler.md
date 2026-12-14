@@ -8,21 +8,29 @@ Runtime wrapper: [feature_engineering/maxabs_scaler.py](../../exaflow/algorithms
 absolute observations. Sources and stored datasets are unchanged. Derived
 columns are available to downstream analysis within the same request.
 
-Run Missing Values Handler before this step. Select ordered, distinct numerical
-sources in the step's required `variables` list.
+Configure the earlier Missing Values Handler to drop or fill missing values in
+the selected sources. Select ordered, distinct numerical sources in the step's
+required `variables` list.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
 | `new_column_names` | One unique, nonblank, noncolliding name per source in matching order. | Required |
 
 ```json
-{
-  "name": "maxabs_scaler",
-  "variables": ["crp", "subjectage"],
-  "parameters": {
-    "new_column_names": ["crp_maxabs", "age_maxabs"]
+[
+  {
+    "name": "missing_values_handler",
+    "variables": ["crp", "subjectage"],
+    "parameters": {"strategies": {"crp": "drop", "subjectage": "drop"}}
+  },
+  {
+    "name": "maxabs_scaler",
+    "variables": ["crp", "subjectage"],
+    "parameters": {
+      "new_column_names": ["crp_maxabs", "age_maxabs"]
+    }
   }
-}
+]
 ```
 
 Output count comes from the length of `variables`. Integer and real numerical
@@ -43,9 +51,9 @@ worker, so datasets with fewer rows can still contribute on an eligible worker.
 
 ## Outputs and limitations
 
-Sources retain their values and metadata. Missing values remain missing, and
-empty participants are neutral where the execution path permits them. Globally
-unobserved sources and infinite observations fail. Unrepresentable computations
+The step retains the source columns and their metadata. Each derived column must
+contain complete numerical values. Infinite observations and sources with no
+observed values fail. Unrepresentable computations
 follow the existing numerical-failure response path. Fitted state is internal.
 
 Zero observations stay zero; nonzero constant sources map to their sign.

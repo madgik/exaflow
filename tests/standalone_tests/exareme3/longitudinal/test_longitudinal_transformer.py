@@ -13,6 +13,10 @@ from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.column_names import DATASET_COL
 from exaflow.column_names import SUBJECT_ID_COL
 from exaflow.column_names import VISIT_ID_COL
+from exaflow.worker.exareme3.udf.udf_service import (
+    _apply_preprocessing_steps_to_data_and_metadata,
+)
+from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
 
 STRATEGY_FIRST = LongitudinalStrategy.FIRST.value
@@ -475,6 +479,43 @@ def test_transform_data_and_metadata_combines_both_transformations():
 
     _assert_frames_equal(transformed_data, expected_data)
     assert transformed_metadata == expected_metadata
+
+
+@pytest.mark.parametrize("strategy", [STRATEGY_FIRST, STRATEGY_SECOND, STRATEGY_DIFF])
+def test_worker_checks_values_in_the_paired_longitudinal_result(strategy):
+    data = pd.DataFrame(
+        {
+            DATASET_COL: ["d1", "d1"],
+            SUBJECT_ID_COL: ["s1", "s1"],
+            VISIT_ID_COL: ["BL", "FL1"],
+            "age": [10.0, np.nan],
+        }
+    )
+    steps = [
+        {
+            "name": "longitudinal_transformer",
+            "variables": ["age"],
+            "parameters": {
+                "visit1": "BL",
+                "visit2": "FL1",
+                "strategies": {"age": strategy},
+            },
+        }
+    ]
+    args = dict(data=data, metadata=BASE_METADATA, preprocessing=steps, agg_client=None)
+
+    if strategy == STRATEGY_FIRST:
+        result, _ = _apply_preprocessing_steps_to_data_and_metadata(**args)
+        pdt.assert_frame_equal(
+            result,
+            pd.DataFrame({SUBJECT_ID_COL: ["s1"], DATASET_COL: ["d1"], "age": [10.0]}),
+        )
+    else:
+        with pytest.raises(
+            AnalysisExecutionError,
+            match=r"'longitudinal_transformer' produced missing values.*\['age'\]",
+        ):
+            _apply_preprocessing_steps_to_data_and_metadata(**args)
 
 
 @pytest.mark.parametrize(

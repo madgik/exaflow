@@ -17,6 +17,7 @@ from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingRo
 from exaflow.algorithms.exareme3.utils.registry import AGGREGATION_CLIENT_PARAMETER_NAME
 from exaflow.algorithms.exareme3.utils.registry import exareme3_registry
 from exaflow.algorithms.fedloom.exceptions import FedError
+from exaflow.algorithms.specifications import PreprocessingStepName
 from exaflow.algorithms.utils.pandas_utils import convert_to_pandas_dataframe
 from exaflow.worker import config as worker_config
 from exaflow.worker.exareme3.lazy_aggregation import lazy_agg
@@ -252,6 +253,11 @@ def _apply_preprocessing_steps_to_data_and_metadata(
         )
         row_effect = preprocessing_step.row_effect
         if row_effect == PreprocessingRowEffect.RESHAPE:
+            _check_preprocessing_output_values(
+                name,
+                transformed_data,
+                [*variables, *preprocessing_step.output_metadata],
+            )
             data, metadata = transformed_data, transformed_metadata
             continue
 
@@ -264,15 +270,16 @@ def _apply_preprocessing_steps_to_data_and_metadata(
             raise AnalysisExecutionError(
                 f"Preprocessing step '{name}' misaligned rows."
             )
-        if len(expected_index) != len(data):
-            data = data.loc[expected_index]
-
         output_names = preprocessing_step.output_metadata
         if set(output_names).intersection(data.columns):
             raise AnalysisExecutionError(
                 f"Preprocessing step '{name}' overwrote a column."
             )
         changed_columns = [*preprocessing_step.updated_variables, *output_names]
+        _check_preprocessing_output_values(name, transformed_data, changed_columns)
+
+        if len(expected_index) != len(data):
+            data = data.loc[expected_index]
         for column in changed_columns:
             data[column] = transformed_data[column]
         metadata = {
@@ -284,6 +291,17 @@ def _apply_preprocessing_steps_to_data_and_metadata(
             },
         }
     return data, metadata
+
+
+def _check_preprocessing_output_values(name, data, columns):
+    if name == PreprocessingStepName.MISSING_VALUES_HANDLER:
+        return
+    missing = data.loc[:, columns].isna().any()
+    if missing.any():
+        raise AnalysisExecutionError(
+            f"Preprocessing step '{name}' produced missing values in columns: "
+            f"{missing[missing].index.tolist()}."
+        )
 
 
 def _execute_udf(

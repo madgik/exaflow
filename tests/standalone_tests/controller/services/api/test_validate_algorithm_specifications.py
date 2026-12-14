@@ -137,6 +137,7 @@ def test_preprocessing_spec_dto_exposes_output_columns():
         "new_column_names",
         "rules",
     }
+    assert serialized["parameters"]["default_enumeration"]["required"] is True
     assert serialized["outputs"] == {
         "new_column_names_param": "new_column_names",
         "columns": [

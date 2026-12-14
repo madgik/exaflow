@@ -236,6 +236,15 @@ ownership. Non-negotiable boundaries:
   registry flag applies at UDF execution. A worker-level check counts all rows
   on that worker. Apply a separate policy when eligibility is defined per dataset.
 
+### Preprocessing output completeness
+
+- Every preprocessing step other than Missing Values Handler must produce
+  complete values in the columns it creates or replaces. Declare new columns
+  with `outputs` and replacements with `updated_variables`. The worker checks
+  those columns before applying the result and raises `AnalysisExecutionError`
+  if any contain missing values. For longitudinal reshaping, the check applies
+  to the transformed analysis columns in the paired result.
+
 ## PR Expectations
 
 Every agent change should report:

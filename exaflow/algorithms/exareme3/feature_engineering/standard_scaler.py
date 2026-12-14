@@ -3,7 +3,6 @@
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.feature_engineering import StandardScaler
-from exaflow.worker_communication import BadUserInput
 
 
 class StandardScalerStep(PreprocessingStep):
@@ -24,10 +23,10 @@ class StandardScalerStep(PreprocessingStep):
                 "without sharing raw data. Select distinct numerical variables "
                 "and supply equally many new_column_names in matching order. "
                 "Each source is scaled independently. Constant or "
-                "numerically indistinguishable scales use one. Missing values "
-                "are ignored during fitting and remain missing in the output; "
-                "a source with no observed values is rejected. Infinite values "
-                "are rejected. Fitting uses data from sites that meet the "
+                "numerically indistinguishable scales use one. Configure the "
+                "earlier missing-values step to handle missing values in the "
+                "selected sources. Infinite values and sources with no observed "
+                "values are rejected. Fitting uses data from sites that meet the "
                 "configured minimum row count after earlier preprocessing. "
                 "The original columns are retained within the request. "
                 "The fitted object is internal to the execution; no recipe or "

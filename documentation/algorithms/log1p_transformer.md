@@ -42,8 +42,8 @@ See the [library method](../../exaflow/algorithms/fedloom/docs/log1p_transformer
 for the function, numerical decisions, domain, and reference comparisons.
 
 Non-missing observations must be nonnegative. Although the mathematical function also admits -1 < x < 0, this step retains its nonnegative source contract.
-Infinite observations are rejected. Missing inputs remain missing in the
-transformed columns. Empty inputs are supported.
+Infinite observations are rejected. The worker checks that each generated
+column is complete before passing it to later steps.
 
 The step declares no aggregation-server component. Fitting records source
 schema locally and performs no collective operation. An aggregation client

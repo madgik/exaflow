@@ -15,6 +15,8 @@ are unchanged.
 
 Select distinct numerical sources in the step's required `variables` list.
 The position of each source determines its matching output name.
+Include Missing Values Handler earlier in the request and configure strategies
+that drop or fill missing values in the selected sources.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
@@ -65,8 +67,9 @@ Within an eligible worker, a dataset with fewer rows can still influence the fit
 Paired summaries of source and scaled columns can reveal fitted parameters.
 
 Infinite inputs and globally unobserved sources use `BadUserInput` (HTTP 460).
-Nonfinite computed statistics use `AnalysisExecutionError` (HTTP 462). Invalid
-internal fitted state uses the existing system-error path, not a user-input error.
+Missing values in scaled columns and nonfinite computed statistics use
+`AnalysisExecutionError` (HTTP 462). Invalid internal fitted state uses the
+existing system-error path.
 Shared execution boundaries own error translation and aggregation cleanup.
 
 ## Outputs
