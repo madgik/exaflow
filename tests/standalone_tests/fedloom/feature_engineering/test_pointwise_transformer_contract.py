@@ -1,4 +1,4 @@
-"""Shared contracts exercised through the available pointwise primitives."""
+"""Shared contracts exercised through the three actual pointwise primitives."""
 
 import math
 
@@ -9,6 +9,7 @@ import pytest
 import exaflow.algorithms.fedloom as fedloom
 import exaflow.algorithms.fedloom.feature_engineering as feature_engineering
 from exaflow.algorithms.fedloom import AsinhTransformer
+from exaflow.algorithms.fedloom import Log1pTransformer
 from exaflow.algorithms.fedloom import SqrtTransformer
 from exaflow.algorithms.fedloom.compose import ColumnTransformer
 from exaflow.algorithms.fedloom.exceptions import FedStateError
@@ -28,8 +29,9 @@ class NoCollectives:
     params=[
         (AsinhTransformer, math.asinh),
         (SqrtTransformer, math.sqrt),
+        (Log1pTransformer, math.log1p),
     ],
-    ids=["asinh", "sqrt"],
+    ids=["asinh", "sqrt", "log1p"],
 )
 def primitive(request):
     return request.param
