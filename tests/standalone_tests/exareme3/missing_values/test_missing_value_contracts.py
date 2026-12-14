@@ -26,7 +26,7 @@ from tests.standalone_tests.exareme3.missing_values.missing_value_test_utils imp
 )
 
 
-@pytest.mark.parametrize("name", ["simple_imputer"])
+@pytest.mark.parametrize("name", ["simple_imputer", "missing_indicator"])
 def test_registry_specs_and_shared_base_are_native(name):
     step = exareme3_preprocessing_step_classes[name]
     assert "transform_data_and_metadata" not in step.__dict__
@@ -42,7 +42,7 @@ def test_registry_specs_and_shared_base_are_native(name):
     assert "recipe" not in dto["parameters"] and "n_variables" not in dto["parameters"]
 
 
-@pytest.mark.parametrize("name", ["simple_imputer"])
+@pytest.mark.parametrize("name", ["simple_imputer", "missing_indicator"])
 @pytest.mark.parametrize(
     "changes",
     [
@@ -66,7 +66,7 @@ def test_common_request_validation_is_not_bypassed(name, changes):
         )
 
 
-@pytest.mark.parametrize("name", ["simple_imputer"])
+@pytest.mark.parametrize("name", ["simple_imputer", "missing_indicator"])
 def test_source_metadata_constraints_remain_enforced_by_request_validation(name):
     meta = metadata()
     meta["x"]["sql_type"] = "text"
@@ -78,7 +78,7 @@ def test_source_metadata_constraints_remain_enforced_by_request_validation(name)
         )
 
 
-@pytest.mark.parametrize("name", ["simple_imputer"])
+@pytest.mark.parametrize("name", ["simple_imputer", "missing_indicator"])
 def test_infinite_inputs_translate_and_cleanup_without_breaking_next_request(
     monkeypatch, name
 ):
@@ -95,7 +95,7 @@ def test_infinite_inputs_translate_and_cleanup_without_breaking_next_request(
     assert following.closed and not following.unregistered
 
 
-@pytest.mark.parametrize("name", ["simple_imputer"])
+@pytest.mark.parametrize("name", ["simple_imputer", "missing_indicator"])
 def test_existing_worker_privacy_floor_is_unchanged(monkeypatch, name):
     monkeypatch.setattr(worker_config.privacy, "minimum_row_count", 10)
     client = Client()

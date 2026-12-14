@@ -1,5 +1,6 @@
 from .asinh_transformer import AsinhTransformer
 from .log1p_transformer import Log1pTransformer
+from .missing_indicator import MissingIndicator
 from .one_hot_encoder import OneHotEncoder
 from .ordinal_encoder import OrdinalEncoder
 from .simple_imputer import SimpleImputer
@@ -14,4 +15,5 @@ __all__ = [
     "SqrtTransformer",
     "StandardScaler",
     "SimpleImputer",
+    "MissingIndicator",
 ]

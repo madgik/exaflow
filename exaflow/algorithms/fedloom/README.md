@@ -63,6 +63,7 @@ standards, and focused checks, read the [library guide](AGENTS.md).
 - [SQRT_TRANSFORMER](docs/sqrt_transformer.md)
 - [LOG1P_TRANSFORMER](docs/log1p_transformer.md)
 - [SIMPLE_IMPUTER](docs/simple_imputer.md)
+- [MISSING_INDICATOR](docs/missing_indicator.md)
 
 ## outliers
 

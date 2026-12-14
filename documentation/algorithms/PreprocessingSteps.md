@@ -30,6 +30,7 @@ availability.
 | --- | --- | --- |
 | Missing Values Handler | Drop or impute missing values per variable. | [missing_values/missing_values_handler.py](../../exaflow/algorithms/exareme3/missing_values/missing_values_handler.py) |
 | Simple Imputer | Create imputed outputs using pooled statistics or approved constants, retaining sources. | [missing_values/simple_imputer.py](../../exaflow/algorithms/exareme3/missing_values/simple_imputer.py) |
+| Missing Indicator | Create a fixed-width numerical missingness flag per source, retaining sources. | [missing_values/missing_indicator.py](../../exaflow/algorithms/exareme3/missing_values/missing_indicator.py) |
 | Outlier Winsorizer | Clip numerical outliers using configured bounds. | [outliers/outlier_winsorizer.py](../../exaflow/algorithms/exareme3/outliers/outlier_winsorizer.py) |
 | Categorical Column Creator | Create a categorical column from filter rules. | [feature_engineering/categorical_column_creator.py](../../exaflow/algorithms/exareme3/feature_engineering/categorical_column_creator.py) |
 | Standard Scaler | Create numerical columns standardized using pooled sufficient statistics, retaining the sources. | [feature_engineering/standard_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/standard_scaler.py) |
@@ -61,6 +62,7 @@ visit identifiers so records can be matched across visits.
 | Missing Values Handler | `strategies` | Per-variable strategy: `drop`, `mean`, `median`, `most_frequent`, or `constant`. |
 | Missing Values Handler | `fill_values` | Replacement values for variables using `constant`. |
 | Simple Imputer | `source_variables`, `new_column_names`, `strategy`, `fill_values` | Ordered derived outputs; pooled numerical mean/estimated median, approved categorical mode, or per-source constants. |
+| Missing Indicator | `source_variables`, `new_column_names` | One numerical integer missingness flag per source, in source order. |
 | Outlier Winsorizer | `strategies` | Per-variable outlier clipping strategy. |
 | Outlier Winsorizer | `tails` | Per-variable tail selection. |
 | Outlier Winsorizer | `folds` | Per-variable clipping threshold. |
@@ -88,6 +90,9 @@ imputation uses user-provided scalar values.
 
 The source-preserving [Simple Imputer](simple_imputer.md) is distinct from the
 local handler above: it fits pooled replacements and creates new columns.
+[Missing Indicator](missing_indicator.md) always creates one `0/1` numerical
+column per source without fitting collectives. Put indicators before imputation
+to preserve the original missingness pattern.
 
 ### Outlier winsorization
 
