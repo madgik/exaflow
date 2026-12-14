@@ -33,6 +33,7 @@ availability.
 | Categorical Column Creator | Create a categorical column from filter rules. | [feature_engineering/categorical_column_creator.py](../../exaflow/algorithms/exareme3/feature_engineering/categorical_column_creator.py) |
 | Standard Scaler | Create numerical columns standardized using pooled sufficient statistics, retaining the sources. | [feature_engineering/standard_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/standard_scaler.py) |
 | Asinh | Create pointwise inverse-hyperbolic-sine outputs, retaining the sources. | [feature_engineering/asinh_transformer.py](../../exaflow/algorithms/exareme3/feature_engineering/asinh_transformer.py) |
+| Square Root | Create nonnegative-source square-root outputs, retaining the sources. | [feature_engineering/sqrt_transformer.py](../../exaflow/algorithms/exareme3/feature_engineering/sqrt_transformer.py) |
 | Longitudinal Transformer | Convert two-visit records into first, second, or difference variables. | [longitudinal/longitudinal_transformer.py](../../exaflow/algorithms/exareme3/longitudinal/longitudinal_transformer.py) |
 | KMeans Column Creator | Assign a categorical cluster using stored centers or an independently fitted model. | [cluster/kmeans_cluster_creator.py](../../exaflow/algorithms/exareme3/cluster/kmeans_cluster_creator.py) |
 | PCA Column Creator | Create selected numerical component scores using a stored or independently fitted model. | [decomposition/pca_column_creator.py](../../exaflow/algorithms/exareme3/decomposition/pca_column_creator.py) |
@@ -62,7 +63,7 @@ visit identifiers so records can be matched across visits.
 | Outlier Winsorizer | `folds` | Per-variable clipping threshold. |
 | Standard Scaler | `source_variables` | Ordered numerical sources to standardize independently. |
 | Standard Scaler | `new_column_names` | One new name per source, in the same order; sources are retained. |
-| Asinh | `source_variables`, `new_column_names` | Ordered numerical sources and equally many new names; sources are retained. |
+| Asinh / Square Root | `source_variables`, `new_column_names` | Ordered numerical sources and equally many new names; sources are retained. |
 | Longitudinal Transformer | `visit1`, `visit2` | Visit identifiers to align. |
 | Longitudinal Transformer | `strategies` | Per-variable strategy: `first`, `second`, or `diff`. |
 | Column creators | `new_column_names` | Ordered names for the created columns. |
@@ -99,10 +100,11 @@ contracts.
 
 ### Pointwise numerical transformations
 
-`asinh_transformer` appends real numerical outputs without estimating cohort
-parameters or running fitting collectives. Asinh accepts finite negative values.
-Missing values remain missing, and empty inputs are supported by the
-transformation. See [Asinh](asinh_transformer.md).
+`asinh_transformer` and `sqrt_transformer` append real numerical outputs without
+estimating cohort parameters or running fitting collectives. Asinh accepts finite
+negative values; square root retains a nonnegative-source contract. Missing values
+remain missing, and empty inputs are supported by the transformations. See
+[Asinh](asinh_transformer.md) and [Square Root](sqrt_transformer.md).
 
 ### Longitudinal transformation
 
@@ -154,7 +156,7 @@ K-means fitting also require aggregate computation.
 | Local outlier bounds | Clip numerical variables before downstream computation. |
 | Pooled observed sums and counts | Fit the standard scaler's global mean without exchanging observations. |
 | Pooled squared and residual deviation sums | Fit its corrected two-pass population variance. |
-| None for Asinh | Pointwise computation uses only local observations and fitted feature schema. |
+| None for Asinh / Square Root | Pointwise computation uses only local observations and fitted feature schema. |
 | Dataset, subject, and visit identifiers | Match records for longitudinal transformations. |
 | Updated metadata | Preserve transformed variable types, names, and ranges. |
 
