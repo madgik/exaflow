@@ -9,6 +9,7 @@ import pytest
 import exaflow.algorithms.fedloom as fedloom
 import exaflow.algorithms.fedloom.feature_engineering as feature_engineering
 from exaflow.algorithms.fedloom import AsinhTransformer
+from exaflow.algorithms.fedloom import SqrtTransformer
 from exaflow.algorithms.fedloom.compose import ColumnTransformer
 from exaflow.algorithms.fedloom.exceptions import FedStateError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
@@ -26,8 +27,9 @@ class NoCollectives:
 @pytest.fixture(
     params=[
         (AsinhTransformer, math.asinh),
+        (SqrtTransformer, math.sqrt),
     ],
-    ids=["asinh"],
+    ids=["asinh", "sqrt"],
 )
 def primitive(request):
     return request.param

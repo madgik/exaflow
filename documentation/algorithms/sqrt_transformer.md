@@ -1,0 +1,68 @@
+# Square Root transformation
+
+Runtime wrapper: [feature_engineering/sqrt_transformer.py](../../exaflow/algorithms/exareme3/feature_engineering/sqrt_transformer.py).
+
+## Overview
+
+`sqrt_transformer` appends one numerical output per selected source while
+retaining the original columns. Derived columns are available to downstream
+analysis within the same request; stored datasets are unchanged.
+
+## Inputs
+
+| Parameter | Description | Default |
+| --- | --- | --- |
+| `source_variables` | Ordered, distinct numerical variables available in the request. | Required |
+| `new_column_names` | One unique, nonblank, noncolliding name per source in matching order. | Required |
+
+```json
+{
+  "name": "sqrt_transformer",
+  "parameters": {
+    "source_variables": ["crp", "subjectage"],
+    "new_column_names": ["crp_prepared", "age_prepared"]
+  }
+}
+```
+
+Output count is inferred from the source-list length. Integer and real numerical
+sources are accepted; categorical sources are rejected. There are no method,
+count, recipe, or cross-request replay parameters.
+
+## Method and integration
+
+See the [library method](../../exaflow/algorithms/fedloom/docs/sqrt_transformer.md)
+for the function, numerical decisions, domain, and reference comparisons.
+
+Non-missing observations must be nonnegative; negative values are rejected.
+Missing observations remain missing, and infinite observations are rejected.
+Empty and all-missing inputs are supported by the transformation; downstream
+analysis retains its own sample requirements.
+
+The step declares no aggregation-server component. Fitting records source
+schema locally and performs no collective operation. An aggregation client
+needed by the downstream analysis does not make the transformation aggregate.
+
+## Outputs and limitations
+
+Outputs have real numerical metadata declared through the common outputs
+contract. Source values and metadata are retained. Ordered preprocessing steps
+can consume an earlier derived column using the existing request-list execution;
+no nested pipeline contract or shared pipeline implementation is added.
+
+Existing worker row checks, downstream suppression, cancellation, and cleanup
+remain unchanged. No per-dataset or per-feature privacy floor is added.
+Negative observations cause a request error, not silent row or participant removal.
+
+There is no new mathematical fit state to return to the client. A pointwise
+transformation is not differential privacy and does not guarantee normality.
+
+## Validation and rollback
+
+Standalone tests cover mathematical values, nullable data, empty partitions,
+zero collectives, specifications/DTOs, ordered outputs, metadata, transport,
+and the actual worker execution path. Production tests compare downstream
+summaries with independently prepared fixture references, including sequential
+requests after errors. No longitudinal cases are added.
+
+Rollback removes this step and its exports; no data migration is required.

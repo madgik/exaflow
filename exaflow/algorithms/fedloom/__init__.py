@@ -5,6 +5,7 @@ from exaflow.algorithms.fedloom.decomposition import PCA
 from exaflow.algorithms.fedloom.feature_engineering import AsinhTransformer
 from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.feature_engineering import OrdinalEncoder
+from exaflow.algorithms.fedloom.feature_engineering import SqrtTransformer
 from exaflow.algorithms.fedloom.feature_engineering import StandardScaler
 from exaflow.algorithms.fedloom.linear_model import OLS
 from exaflow.algorithms.fedloom.linear_model import ClassicalCoxRegression
@@ -48,6 +49,7 @@ __all__ = [
     "OrdinalEncoder",
     "StandardScaler",
     "AsinhTransformer",
+    "SqrtTransformer",
     "Passthrough",
     "Pipeline",
     "StackedCoxRegression",
