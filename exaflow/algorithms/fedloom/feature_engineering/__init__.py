@@ -1,5 +1,6 @@
 from .asinh_transformer import AsinhTransformer
 from .log1p_transformer import Log1pTransformer
+from .maxabs_scaler import MaxAbsScaler
 from .minmax_scaler import MinMaxScaler
 from .one_hot_encoder import OneHotEncoder
 from .ordinal_encoder import OrdinalEncoder
@@ -10,6 +11,7 @@ __all__ = [
     "AsinhTransformer",
     "Log1pTransformer",
     "MinMaxScaler",
+    "MaxAbsScaler",
     "OneHotEncoder",
     "OrdinalEncoder",
     "SqrtTransformer",

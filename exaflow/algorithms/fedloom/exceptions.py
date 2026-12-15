@@ -479,6 +479,13 @@ class FedErrorReason(Enum):
     MINMAX_SCALER_STATISTICS_INVALID = error_reason(
         "Computed min-max scaling parameters are not finite and representable.",
     )
+    MAXABS_SCALER_FITTED_PARAMETERS_INVALID = error_reason(
+        "Fitted max-absolute parameters require matching nonnegative finite "
+        "maxima and positive finite scales.",
+    )
+    MAXABS_SCALER_STATISTICS_INVALID = error_reason(
+        "Computed max-absolute scaling parameters must be finite and nonnegative.",
+    )
     NUMERICAL_TRANSFORM_OUTPUT_INVALID = error_reason(
         "Computed transformed observations are not finite and representable.",
     )

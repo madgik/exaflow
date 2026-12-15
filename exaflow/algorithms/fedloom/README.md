@@ -63,6 +63,7 @@ standards, and focused checks, read the [library guide](AGENTS.md).
 - [SQRT_TRANSFORMER](docs/sqrt_transformer.md)
 - [LOG1P_TRANSFORMER](docs/log1p_transformer.md)
 - [MINMAX_SCALER](docs/minmax_scaler.md)
+- [MAXABS_SCALER](docs/maxabs_scaler.md)
 
 ## outliers
 
