@@ -4,6 +4,7 @@ from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
 from exaflow.algorithms.fedloom.decomposition import PCA
 from exaflow.algorithms.fedloom.feature_engineering import AsinhTransformer
 from exaflow.algorithms.fedloom.feature_engineering import Log1pTransformer
+from exaflow.algorithms.fedloom.feature_engineering import MinMaxScaler
 from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
 from exaflow.algorithms.fedloom.feature_engineering import OrdinalEncoder
 from exaflow.algorithms.fedloom.feature_engineering import SqrtTransformer
@@ -52,6 +53,7 @@ __all__ = [
     "AsinhTransformer",
     "Log1pTransformer",
     "SqrtTransformer",
+    "MinMaxScaler",
     "Passthrough",
     "Pipeline",
     "StackedCoxRegression",

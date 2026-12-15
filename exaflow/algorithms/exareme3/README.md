@@ -20,6 +20,7 @@ all of them through `exaflow.exareme3_preprocessing_step_classes` and
 | Asinh transformer | [feature_engineering/asinh_transformer.py](feature_engineering/asinh_transformer.py) |
 | Square-root transformer | [feature_engineering/sqrt_transformer.py](feature_engineering/sqrt_transformer.py) |
 | Log1p transformer | [feature_engineering/log1p_transformer.py](feature_engineering/log1p_transformer.py) |
+| Min-max scaler | [feature_engineering/minmax_scaler.py](feature_engineering/minmax_scaler.py) |
 
 Outlier reporting reuses `OutlierWinsorizer.validate_outlier_configuration()`
 from `outliers/outlier_winsorizer.py`. K-means owns its replay models and
