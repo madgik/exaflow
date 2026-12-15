@@ -472,6 +472,16 @@ class FedErrorReason(Enum):
         "Computed standard-scaling parameters must match the features, with finite "
         "means and positive finite scales.",
     )
+    MINMAX_SCALER_FITTED_PARAMETERS_INVALID = error_reason(
+        "Fitted min-max parameters require matching finite ordered extrema, "
+        "positive finite scales, and an increasing finite feature range.",
+    )
+    MINMAX_SCALER_STATISTICS_INVALID = error_reason(
+        "Computed min-max scaling parameters are not finite and representable.",
+    )
+    NUMERICAL_TRANSFORM_OUTPUT_INVALID = error_reason(
+        "Computed transformed observations are not finite and representable.",
+    )
     TRANSFORMER_VARIABLE_LISTS_REQUIRED = error_reason(
         "Provide variable names as lists.",
     )
