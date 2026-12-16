@@ -40,6 +40,17 @@ Return the estimate and achieved fraction, or None when no range is usable.
 
 - The refinement budget is internal (`_MAX_ITERATIONS=5`), not a public option.
 - Constant real-valued ranges return the repeated value without interpolation.
+- Real-mode float16/float32 input is widened losslessly to float64 before
+  refinement. Histogram construction then uses the shared bounds' precision,
+  including on empty partitions whose input dtype would otherwise narrow edges.
+- In real mode, `num_bins` is an upper bound per refinement. If equal-width
+  float64 edges coincide, the bin count is reduced until the shared range has
+  strictly increasing edges, down to one bin for adjacent representable values.
+  The choice uses only the already aggregated extrema, so participants agree on
+  vector sizes without additional reductions. Original observations and bounds
+  are retained, and subsequent refinements start from the requested bin count.
+  This avoids a histogram-construction failure; it cannot recover distinctions
+  already lost when the input values were represented as floating-point numbers.
 - Real mode returns `None` for nonfinite global extrema; it does not promise
   to discard infinities and estimate from the finite subset.
 - Floating mode passes checked bounds to `SimpleHistogram`, bypassing its

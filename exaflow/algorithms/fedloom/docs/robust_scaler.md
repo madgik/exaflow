@@ -64,34 +64,49 @@ The scaler reuses [Percentile](quartiles.md), with `num_bins=20`,
 `is_integer=False` for every numerical feature (including integer-valued input),
 and the routine's existing five-refinement budget. Each requested quartile is
 computed separately, not from a single coarse fixed-range histogram. The scaler
-does not change percentile interpolation, termination, or its internal
-collectives. Before these calls, a vector-minimum reduction obtains a shared
-offset per feature. Histograms use `x - offset`, avoiding insufficient bin-edge
-resolution when the offset is large relative to the spread. Estimated quartiles
-are translated back before publishing the centers and IQRs. This preserves the
-median/IQR method, subject to ordinary floating-point rounding.
+retains percentile interpolation and the refinement budget. The shared percentile
+routine reduces the bin count only when a refinement's float64 edges would
+coincide. Its already aggregated bounds determine the same effective count on
+every participant, without an extra reduction. Before these calls, a
+vector-minimum reduction obtains a candidate
+shared offset per feature. When any candidate is nonzero, each participant checks
+that subtraction followed by addition reproduces every original non-missing
+observation exactly. One vector-minimum reduction of these `0/1` safety flags
+selects the same effective offsets everywhere: an unsafe feature uses zero.
+Empty and missing-only local columns contribute the neutral true flag.
+
+Histograms use `x - effective_offset`. Safe translations improve bin-edge
+resolution for large offsets with small spreads; unsafe translations are skipped
+so a distant low outlier cannot erase the ordinary observations' differences.
+Estimated quartiles are translated back before publishing the centers and IQRs.
+This protects observed input distinctions during translation, not against all
+floating-point rounding or histogram-approximation error.
 
 ### Aggregated quantities
 
 | Quantity | Purpose |
 | --- | --- |
-| Shared feature minima, in one vector reduction | Translate histogram inputs to improve resolution; reject globally unobserved features. |
+| Shared feature minima, in one vector reduction | Obtain candidate offsets; reject globally unobserved features. |
+| Per-feature lossless-translation flags, in at most one vector-minimum reduction | Use an offset only when every participant can reconstruct its original non-missing observations exactly. |
 | Global feature/subrange minima and maxima | Define each histogram's common bounds; detect constants and globally unobserved data. |
 | Histogram bin counts | Select and refine the bin containing the requested rank. |
 | Counts at or below a terminal estimate | Supply the percentile routine's terminal CDF diagnostic when needed. |
 
 Raw observation vectors and observed category unions are not exchanged. The
 number of percentile reductions depends on the selected features, quartiles, and
-refinement termination, in addition to the one vector-minimum reduction for the
-shared offsets. There are no scaler-specific count or configuration rounds.
-Transformation is entirely local.
+refinement termination, in addition to one vector-minimum reduction for candidate
+offsets and at most one vector-minimum reduction for translation safety. The
+safety round is skipped when every candidate offset is zero. There are no
+scaler-specific count or configuration rounds. Transformation is entirely local.
 
 ### Federated flow
 
 ```text
 Select ordered numerical features and convert nullable missing values to NaN.
 Aggregate feature minima; reject globally unobserved features.
-Subtract the shared offsets from the owned numerical array.
+If any candidate offset is nonzero, check local subtraction/addition round trips.
+Agree on lossless offsets across participants; replace unsafe offsets by zero.
+Subtract the effective shared offsets from the owned numerical array.
 For q in (0.25, 0.5, 0.75), in the same order on every participant:
     For each selected feature:
         Compute its percentile with the existing refined-histogram routine.
@@ -124,8 +139,15 @@ Transform local values using the fitted median and scale.
 Tests compare with scikit-learn RobustScaler and independent NumPy quantiles.
 Regular-grid examples match the reference exactly; normal, lognormal, and
 single-extreme-outlier examples use explicit approximation tolerances. Other
-tests cover ties, tiny IQRs, large offsets with small spreads, empty/uneven partitions, nullable columns, invalid
-state, atomic refitting, and native composition.
+tests cover ties, tiny IQRs, large offsets with small spreads, empty/uneven
+partitions, nullable columns, invalid state, atomic refitting, and native
+composition.
+Extreme-low-outlier regressions cover lossless translation decisions per feature,
+including participants with no rows or only the outlier.
+Narrow-cluster regressions combine a distant outlier with observations near
+positive and negative `1e12`, separated by approximately one float64 ULP. They
+check retained positive IQRs against independent sample quantiles, partition
+stability, and derived outputs without modifying the source.
 
 Histogram estimates need not equal NumPy/scikit-learn's linearly interpolated
 sample quantiles, particularly on small or highly discrete samples.
@@ -139,6 +161,12 @@ guarantee uniform accuracy for arbitrary distributions or representable floating
 point extremes. Nonfinite computed statistics fail rather than becoming a
 constant-feature fallback. Transformation itself uses ordinary floating-point
 arithmetic and can overflow for extreme new data or very small positive IQRs.
+The requested 20 bins are retained whenever representable. Fewer bins at the
+floating-point resolution limit may give coarser estimates within that range;
+the scaler still computes and validates the IQR rather than forcing unit scale.
+No histogram
+construction exception is swallowed or used to select a participant-local
+fallback; unrelated histogram failures still propagate.
 
 Unlike scikit-learn, this component exposes no `quantile_range`, `unit_variance`,
 or centering/scaling switches, and only exactly zero IQR uses scale one. It adds

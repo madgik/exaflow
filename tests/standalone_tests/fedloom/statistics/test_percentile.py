@@ -1,4 +1,5 @@
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pandas as pd
@@ -167,6 +168,76 @@ def percentile():
         worker_id=0, coordinator=AggregationCoordinator(n_workers=1)
     )
     return Percentile(NumpyAggregator(client))
+
+
+@pytest.mark.parametrize("q", [0.25, 0.5, 0.75])
+@pytest.mark.parametrize("partitioned", [False, True])
+def test_narrow_refinement_uses_shared_representable_bins(q, partitioned):
+    values = np.r_[0.0, 1e12 + np.arange(101) * 0.000125]
+    data = pd.Series(np.r_[values, np.nan])
+    original = data.copy(deep=True)
+    parts = (
+        [
+            data.iloc[:0].astype(np.float32),
+            data.iloc[-1:].astype(np.float32),
+            data.iloc[:1].astype(np.float32),
+            data.iloc[1:-1],
+        ]
+        if partitioned
+        else [data]
+    )
+    coordinator = AggregationCoordinator(len(parts))
+
+    def run(worker_id, part):
+        algo = Percentile(
+            NumpyAggregator(
+                SimulatedAggClient(worker_id=worker_id, coordinator=coordinator)
+            )
+        )
+        histogram = algo.simple_hist.compute
+        calls = []
+
+        def compute(x, num_bins, *, bounds):
+            calls.append((num_bins, bounds))
+            return histogram(x, num_bins, bounds=bounds)
+
+        algo.simple_hist.compute = compute
+        try:
+            return algo.compute(part, q), calls
+        except Exception as exc:
+            coordinator.abort(exc)
+            raise
+
+    with ThreadPoolExecutor(max_workers=len(parts)) as executor:
+        futures = [executor.submit(run, i, part) for i, part in enumerate(parts)]
+        results = [future.result(timeout=30) for future in futures]
+
+    expected = np.quantile(values, q, method="inverted_cdf")
+    for result, calls in results:
+        assert result == results[0][0]
+        assert calls == results[0][1]
+        assert result[0] == pytest.approx(expected, abs=np.spacing(1e12), rel=0)
+        assert calls[0][0] == 20
+        if q != 0.5:
+            assert any(num_bins < 20 for num_bins, _ in calls)
+        for num_bins, bounds in calls:
+            assert 1 <= num_bins <= 20
+            assert np.all(np.diff(np.linspace(*bounds, num_bins + 1)) > 0)
+            if np.all(np.diff(np.linspace(*bounds, 21)) > 0):
+                assert num_bins == 20
+    pd.testing.assert_series_equal(data, original)
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+@pytest.mark.parametrize("lower", [1e12, -1e12, 0.0])
+def test_adjacent_values_preserve_bounds_and_terminal_cdf(percentile, lower, dtype):
+    lower = dtype(lower)
+    upper = np.nextafter(lower, dtype(np.inf))
+    data = pd.Series([lower, upper], dtype=dtype)
+    result = percentile.compute(data, 0.75)
+    assert result == (upper, 1.0)
+    assert percentile.compute(data, 0.0) == (lower, None)
+    assert percentile.compute(data, 1.0) == (upper, None)
 
 
 @pytest.mark.parametrize("phase", ["floating", "integer_initial", "integer_refinement"])

@@ -109,6 +109,104 @@ def test_refinement_accuracy_against_independent_sample_quantiles(kind):
         )
 
 
+@pytest.mark.parametrize("partitioned", [False, True])
+def test_low_outlier_does_not_erase_the_observed_iqr(partitioned):
+    values = np.r_[-1e20, np.arange(1.0, 102.0)]
+    data = pd.DataFrame({"x": values})
+    original = data.copy(deep=True)
+    expected = np.quantile(values, [0.25, 0.75], method="inverted_cdf")
+    models = (
+        fit_partitions([data.iloc[:0], data.iloc[:1], data.iloc[1:]])
+        if partitioned
+        else [fit(data)]
+    )
+    for model in models:
+        np.testing.assert_array_equal(model.quantiles_[[0, 2], 0], expected)
+        np.testing.assert_array_equal(model.scale_, [expected[1] - expected[0]])
+        assert 50.0 <= model.center_[0] <= 51.0
+        assert model.scale_[0] != 1.0
+    pd.testing.assert_frame_equal(data, original)
+
+
+@pytest.mark.parametrize("partitioned", [False, True])
+@pytest.mark.parametrize("sign", [1.0, -1.0])
+def test_outlier_and_narrow_large_offset_cluster_keep_nonzero_iqr(partitioned, sign):
+    values = sign * np.r_[0.0, 1e12 + np.arange(101) * 0.000125]
+    data = pd.DataFrame({"x": np.r_[values, np.nan]})
+    original = data.copy(deep=True)
+    expected = np.quantile(values, [0.25, 0.5, 0.75], method="inverted_cdf")
+    models = (
+        fit_partitions([data.iloc[:0], data.iloc[-1:], data.iloc[:1], data.iloc[1:-1]])
+        if partitioned
+        else [fit(data)]
+    )
+    centralized = fit(data)
+    for model in models:
+        np.testing.assert_array_equal(model.quantiles_, centralized.quantiles_)
+        np.testing.assert_allclose(
+            model.quantiles_[:, 0], expected, atol=np.spacing(1e12), rtol=0
+        )
+        assert abs(model.scale_[0] - (expected[2] - expected[0])) <= np.spacing(1e12)
+        assert 0 < model.scale_[0] < 0.01
+        result = transform(model, data)
+        assert np.isfinite(result[:-1]).all()
+        assert np.isnan(result[-1]).all()
+        np.testing.assert_allclose(
+            np.diff(result[1:-1, 0]), np.diff(values[1:]) / model.scale_[0]
+        )
+    pd.testing.assert_frame_equal(data, original)
+
+
+@pytest.mark.parametrize("partitioned", [False, True])
+def test_unsafe_offset_for_one_feature_does_not_disable_safe_offsets(partitioned):
+    data = pd.DataFrame(
+        {
+            "outlier": np.r_[-1e20, np.arange(1.0, 102.0)],
+            "positive_offset": 1e12 + np.arange(102) * 0.001,
+            "negative_offset": -1e12 + np.arange(102) * 0.001,
+        }
+    )
+    reference = fit(data[["positive_offset", "negative_offset"]])
+    models = (
+        fit_partitions([data.iloc[:0], data.iloc[:1], data.iloc[1:51], data.iloc[51:]])
+        if partitioned
+        else [fit(data)]
+    )
+    for model in models:
+        assert model.scale_[0] == 51.0
+        np.testing.assert_array_equal(model.quantiles_[:, 1:], reference.quantiles_)
+        np.testing.assert_array_equal(model.center_[1:], reference.center_)
+        np.testing.assert_array_equal(model.scale_[1:], reference.scale_)
+
+
+@pytest.mark.parametrize(
+    "values,expected_flag",
+    [
+        ([0.0, 1.0, 2.0], None),
+        ([10.0, 11.0, 12.0], 1.0),
+        (np.r_[-1e20, np.arange(1.0, 102.0)], 0.0),
+    ],
+)
+def test_translation_safety_uses_at_most_one_shared_flag_vector(values, expected_flag):
+    class Client(DummyAggClient):
+        def __init__(self):
+            self.vector_minima = []
+
+        def min(self, value):
+            if np.ndim(value) == 1:
+                self.vector_minima.append(np.asarray(value).copy())
+            return super().min(value)
+
+        def union(self, value):
+            pytest.fail("Translation safety must not exchange observations")
+
+    client = Client()
+    fit(pd.DataFrame({"x": values}), client=client)
+    assert len(client.vector_minima) == (1 if expected_flag is None else 2)
+    if expected_flag is not None:
+        np.testing.assert_array_equal(client.vector_minima[1], [expected_flag])
+
+
 def test_empty_and_all_missing_local_features_participate_without_dropping_rows():
     populated = pd.DataFrame({"x": np.arange(101.0), "y": np.arange(101.0) + 7})
     missing = pd.DataFrame({"x": [np.nan] * 5, "y": np.arange(5.0)})
