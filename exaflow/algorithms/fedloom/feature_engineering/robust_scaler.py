@@ -49,13 +49,25 @@ class RobustScaler(FeatureTransformer):
             raise FedObservationError(
                 FedErrorReason.NUMERICAL_FEATURE_OBSERVATIONS_REQUIRED
             )
+        if np.any(offset != 0):
+            lossless = np.ones(array.shape[1], dtype=float)
+            with np.errstate(over="ignore", invalid="ignore"):
+                for column, value in enumerate(offset):
+                    observed = array[:, column]
+                    roundtrip = (observed - value) + value
+                    lossless[column] = np.all(
+                        np.isnan(observed) | (roundtrip == observed)
+                    )
+            # Every participant must use the same offset for each feature.
+            # Empty/missing-only local columns contribute the neutral true flag.
+            offset = np.where(aggregator.fed_min(lossless) == 1.0, offset, 0.0)
         percentile = Percentile(aggregator)
         quantiles = np.empty((3, array.shape[1]))
         cdf = np.empty_like(quantiles)
         try:
             with np.errstate(over="raise", invalid="raise"):
-                # Histogram edges need resolution relative to the spread, not a
-                # potentially much larger feature offset. This array is owned.
+                # Translate only when all original observations round-trip exactly.
+                # Unsafe features retain their original numerical coordinates.
                 array -= offset
                 for row, q in enumerate((0.25, 0.5, 0.75)):
                     for column in range(array.shape[1]):

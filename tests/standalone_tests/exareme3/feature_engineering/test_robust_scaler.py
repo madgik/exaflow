@@ -179,6 +179,45 @@ def test_integer_constant_has_real_output_and_preserves_rows():
     assert output_meta["scaled"]["sql_type"] == "real"
 
 
+def test_low_outlier_keeps_derived_values_centered_and_nonconstant():
+    frame = pd.DataFrame({"x": np.r_[-1e20, np.arange(1.0, 102.0)]})
+    original = frame.copy(deep=True)
+    meta = metadata()
+    result, output_meta = RobustScalerStep(params=params()).transform_data_and_metadata(
+        data=frame, metadata=meta, agg_client=DummyAggClient()
+    )
+    np.testing.assert_allclose(np.diff(result["scaled"].iloc[1:]), 1.0 / 51.0)
+    assert result["scaled"].iloc[50] <= 0.0 <= result["scaled"].iloc[51]
+    pd.testing.assert_frame_equal(result[["x"]], original)
+    assert output_meta["x"] == meta["x"]
+    assert output_meta["scaled"]["sql_type"] == "real"
+
+
+def test_narrow_large_offset_cluster_produces_valid_derived_column():
+    values = np.r_[0.0, 1e12 + np.arange(101) * 0.000125]
+    frame = pd.DataFrame({"x": np.r_[values, np.nan]})
+    original = frame.copy(deep=True)
+    meta = metadata()
+    meta["x"].update(min=0.0, max=float(values.max()))
+    result, output_meta = RobustScalerStep(params=params()).transform_data_and_metadata(
+        data=frame, metadata=meta, agg_client=DummyAggClient()
+    )
+    expected = np.quantile(values, [0.25, 0.5, 0.75], method="inverted_cdf")
+    scale = expected[2] - expected[0]
+    assert scale > 0
+    # One ULP of median approximation is acceptable; unit-scale fallback is not.
+    np.testing.assert_allclose(
+        result["scaled"].iloc[1:-1],
+        (values[1:] - expected[1]) / scale,
+        atol=np.spacing(1e12) / scale,
+        rtol=4 * np.finfo(float).eps,
+    )
+    assert np.isnan(result["scaled"].iloc[-1])
+    pd.testing.assert_frame_equal(result[["x"]], original)
+    assert output_meta["x"] == meta["x"]
+    assert output_meta["scaled"]["sql_type"] == "real"
+
+
 class Client(DummyAggClient):
     unregistered = False
     closed = False

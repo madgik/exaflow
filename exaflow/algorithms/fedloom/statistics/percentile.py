@@ -67,6 +67,10 @@ class Percentile:
         num_bins: int,
         _remaining: int = _MAX_ITERATIONS,
     ) -> Optional[Tuple[float, float]]:
+        # Match the shared bounds' precision even for empty float32 partitions.
+        # Widening these inputs preserves every original observation exactly.
+        if x.dtype.kind == "f" and x.dtype.itemsize < np.dtype(np.float64).itemsize:
+            x = x.astype(np.float64)
         # Constant (zero-range) data: the histogram would widen [v, v] to
         # [v, v+1] and the recursion would interpolate slightly above v, so
         # return the exact value up front. Because the examined subset is pushed
@@ -79,11 +83,21 @@ class Percentile:
             return None
         if min_val == max_val:
             return min_val, (0.0 if q == 0 else 1.0)
+        # A narrow range at a large offset may contain fewer representable
+        # float64 edges than requested. Use only distinct edges, choosing the
+        # same bin count on every participant from the already shared bounds.
+        # Keep the requested count for later refinements of the original data.
+        effective_bins = num_bins
+        while effective_bins > 1:
+            edges = np.linspace(min_val, max_val, effective_bins + 1)
+            if np.all(edges[1:] > edges[:-1]):
+                break
+            effective_bins = max(1, np.unique(edges).size - 1)
         # Passing checked bounds skips SimpleHistogram's bounds discovery and
         # its HISTOGRAM_FINITE_VALUES_REQUIRED failure. Wilkinson discovers its
         # own bounds and needs selective recovery; failures here must propagate.
         bin_count, bin_edges = self.simple_hist.compute(
-            x.values, num_bins, bounds=(min_val, max_val)
+            x.values, effective_bins, bounds=(min_val, max_val)
         )
 
         n = int(sum(bin_count))
