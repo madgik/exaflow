@@ -74,7 +74,7 @@ subject, and visit identifiers to match records.
 | Asinh / Square Root / Log1p | `new_column_names` | One output name per selected variable, in the same order. |
 | Min-Max / Max-Abs Scaler | `new_column_names` | One output name per selected variable, in the same order. |
 | Min-Max Scaler | `feature_range` | Finite increasing lower and upper output bounds; defaults to `[0, 1]`. |
-| Robust Scaler | `source_variables`, `new_column_names` | Ordered numerical sources and equally many new output names in matching order. |
+| Robust Scaler | `new_column_names` | One output name per selected variable, in the same order. |
 | Longitudinal Transformer | `visit1`, `visit2` | Visit identifiers to align. |
 | Longitudinal Transformer | `strategies` | Per-variable strategy: `first`, `second`, or `diff`. |
 | Column creators | `new_column_names` | Ordered names for the created columns. |
@@ -134,8 +134,9 @@ and [Max-Abs Scaler](maxabs_scaler.md) for parameters and integration.
 ### Robust scaling
 
 `robust_scaler` subtracts an estimated pooled median and divides by estimated
-pooled IQR. It reuses iteratively refined histograms, retains source columns,
-and preserves missing values. Exactly zero IQR uses one. See
+pooled IQR. It reuses iteratively refined histograms and retains source columns.
+Configure the earlier Missing Values Handler to drop or fill missing values in
+the selected sources. Exactly zero IQR uses one. See
 [Robust Scaler](robust_scaler.md) for its approximation and output contracts.
 
 ### Longitudinal transformation
@@ -246,7 +247,7 @@ Output:
 - Mean and median imputation are restricted to numerical variables.
 - Constant categorical fills must be compatible with metadata categories.
 - Outlier winsorizer bounds are local and can differ across sites.
-- Standard, Min-Max, and Max-Abs Scalers fit pooled statistics. The minimum
+- Standard, Min-Max, Max-Abs, and Robust Scalers fit pooled statistics. The minimum
   row count applies to each worker's full input after earlier steps.
 - Longitudinal `diff` is restricted to numerical variables.
 - Longitudinal transformation requires exactly one strategy for every selected

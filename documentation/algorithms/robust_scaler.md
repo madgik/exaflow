@@ -10,19 +10,27 @@ request; stored datasets remain unchanged.
 
 ## Inputs
 
+Select distinct numerical sources in the step's required `variables` list.
+Run Missing Values Handler first and configure it to drop or fill missing
+values in the selected sources.
+
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `source_variables` | Nonempty ordered list of distinct numerical variables available in the current input. Integer and real sources are accepted; categorical sources are rejected. | Required |
 | `new_column_names` | One nonblank unique new name per source in matching order, without collisions with existing variables. | Required |
 
 ```json
-{
-  "name": "robust_scaler",
-  "parameters": {
-    "source_variables": ["crp", "subjectage"],
-    "new_column_names": ["crp_robust", "age_robust"]
+[
+  {
+    "name": "missing_values_handler",
+    "variables": ["crp", "subjectage"],
+    "parameters": {"strategies": {"crp": "median", "subjectage": "median"}}
+  },
+  {
+    "name": "robust_scaler",
+    "variables": ["crp", "subjectage"],
+    "parameters": {"new_column_names": ["crp_robust", "age_robust"]}
   }
-}
+]
 ```
 
 Output count follows the source-list length automatically. There is no
@@ -32,10 +40,9 @@ cross-request replay parameter.
 ## Method
 
 Each source is centered by its estimated pooled median and divided by its
-estimated pooled IQR (75th minus 25th percentile); exactly zero IQR uses one.
-Missing values remain missing. Histograms are refined using the existing
-percentile machinery, not a single coarse histogram. Quartiles are approximate
-and need not equal linearly interpolated sample quantiles.
+estimated pooled IQR (75th minus 25th percentile). Exactly zero IQR uses one.
+The method refines histograms iteratively to estimate quartiles. These estimates
+can differ from linearly interpolated sample quantiles.
 For numerical stability, histograms use a shared translation; fitted centers
 and quartiles retain the original units.
 
@@ -46,19 +53,17 @@ decisions, reference comparisons, and limitations.
 ## Application integration
 
 The step fits all selected sources in common order, appends the derived columns,
-and declares numerical `REAL` metadata. Shared parameter/output validation checks
-membership, counts, and names. The step checks distinct selections and numerical
-source metadata; a column-name reference alone does not constrain its type.
-Fitted state stays internal to execution.
+and declares numerical `REAL` metadata. Shared validation checks the source
+selections and output names. Fitted state stays internal to execution.
 
-Empty sites participate when permitted by the existing execution path. The step
-adds no per-dataset or per-feature privacy floor or silent group exclusion.
-Common worker row checks and downstream masking remain unchanged. Paired source
-and derived summaries may reveal fitted statistics; this is not a differential
-privacy guarantee.
+Before fitting, each worker must meet the configured minimum row count after
+earlier preprocessing. The check counts that worker's full input, so individual
+datasets on an eligible worker can contribute even when they have fewer rows.
+Paired source and derived summaries can reveal fitted parameters.
 
 Infinite data and globally unobserved sources use `BadUserInput` (HTTP 460).
-Recognized numerical fitting failures use `AnalysisExecutionError` (HTTP 462).
+Incomplete scaled outputs and recognized numerical fitting failures use
+`AnalysisExecutionError` (HTTP 462).
 Invalid internal fitted state uses the existing system-error path. Shared
 execution boundaries own translation, distributed cancellation, and cleanup.
 
@@ -66,7 +71,7 @@ execution boundaries own translation, distributed cancellation, and cleanup.
 
 | Output | Description |
 | --- | --- |
-| Data | Original columns plus `new_column_names[i]` derived from `source_variables[i]`, preserving row order. |
+| Data | Original columns plus `new_column_names[i]` derived from `variables[i]`, preserving row order. |
 | Metadata | Original metadata plus numerical `REAL` declarations for generated columns. |
 
 This preprocessing step has no separate analysis response and releases no fitted

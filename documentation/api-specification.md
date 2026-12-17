@@ -488,8 +488,9 @@ rewritten. Clients previously using IDs outside this format must update them.
 
 Add the step-level `variables` field to each preprocessing step.
 
-- For Standard Scaler, Min-Max Scaler, Max-Abs Scaler, Asinh, Square Root,
-  and Log1p, move `parameters.source_variables` to the step's `variables` field.
+- For Standard Scaler, Min-Max Scaler, Max-Abs Scaler, Robust Scaler, Asinh,
+  Square Root, and Log1p, move `parameters.source_variables` to the step's
+  `variables` field.
 - For PCA Column Creator and K-means Column Creator, move `parameters.variables`
   to the step's `variables` field. Supply the recipe's feature list for replay.
 - For PCA Column Creator, remove `parameters.n_components`. Supply one entry in
@@ -499,8 +500,8 @@ Add the step-level `variables` field to each preprocessing step.
   `strategy` field and provide a nonblank `default_enumeration`.
 - Place `missing_values_handler` before every other built-in preprocessing step.
   Combine partial handlers into a single step and supply a strategy for every
-  workflow column. For Standard Scaler, those strategies must handle any missing
-  values in its sources.
+  workflow column. Those strategies must handle missing values in the sources
+  of scaling steps.
 
 Update the controller, workers, and request producers together. Revert the
 corresponding changes together on rollback.

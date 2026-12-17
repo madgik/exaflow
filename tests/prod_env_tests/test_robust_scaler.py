@@ -19,8 +19,8 @@ OUTPUT = "hippocampus_robust"
 def step(sources=None, names=None, **extra):
     return {
         "name": "robust_scaler",
+        "variables": [SOURCE] if sources is None else sources,
         "parameters": {
-            "source_variables": [SOURCE] if sources is None else sources,
             "new_column_names": [OUTPUT] if names is None else names,
             **extra,
         },
@@ -35,7 +35,14 @@ def payload(steps, sources, outputs, datasets):
             "filters": None,
             "variables": sources,
         },
-        "preprocessing": steps,
+        "preprocessing": [
+            {
+                "name": "missing_values_handler",
+                "variables": sources,
+                "parameters": {"strategies": {source: "drop" for source in sources}},
+            },
+            *steps,
+        ],
         "algorithm": {"name": "describe", "x": [], "y": outputs, "parameters": {}},
     }
 
@@ -71,9 +78,11 @@ def test_robust_scaler_public_specification():
     response = requests.get(preprocessing_specifications_url, timeout=10)
     response.raise_for_status()
     spec = next(item for item in response.json() if item["name"] == "robust_scaler")
-    assert set(spec["parameters"]) == {"source_variables", "new_column_names"}
-    assert spec["parameters"]["source_variables"]["multiple"]
-    assert spec["outputs"]["columns"][0]["column_count_param"] == "source_variables"
+    assert spec["required_preprocessing"] == ["missing_values_handler"]
+    assert spec["variables"]["required"]
+    assert spec["variables"]["min_count"] == 1
+    assert set(spec["parameters"]) == {"new_column_names"}
+    assert spec["outputs"]["columns"][0]["column_count_from_variables"]
     assert spec["outputs"]["columns"][0]["type"] == "real"
 
 
@@ -87,22 +96,24 @@ def test_robust_scaler_public_specification():
     ],
 )
 def test_reference_accuracy_sources_preserved_and_outputs_visible(datasets, sources):
-    # One-dataset requests also exercise participants with no local rows.
+    # One-dataset requests can skip workers with no selected rows.
     names = [f"robust_{i}" for i in range(len(sources))]
     baseline = post(payload([], sources, sources, datasets))
     assert baseline.status_code == 200, baseline.text
     response = post(payload([step(sources, names)], sources, sources + names, datasets))
     assert response.status_code == 200, response.text
-    for source, name in zip(sources, names):
+    fixture = np.column_stack(
+        [fixture_values(tuple(datasets), source) for source in sources]
+    )
+    complete_rows = ~np.isnan(fixture).any(axis=1)
+    for source, name, valid in zip(sources, names, fixture[complete_rows].T):
         before = global_stats(baseline.json(), source)
         original = global_stats(response.json(), source)
         output = global_stats(response.json(), name)
         for key in ["num_dtps", "num_na", "num_total", "mean", "std", "min", "max"]:
             assert original[key] == pytest.approx(before[key])
-        values = fixture_values(tuple(datasets), source)
-        valid = values[np.isfinite(values)]
         assert output["num_dtps"] == len(valid)
-        assert output["num_na"] == np.isnan(values).sum()
+        assert output["num_na"] == 0
         # On these fixtures refinement reaches observed order statistics exactly.
         # Use an independent empirical-CDF reference, not the production scaler.
         q25, median, q75 = np.quantile(valid, [0.25, 0.5, 0.75], method="inverted_cdf")
@@ -157,7 +168,7 @@ def test_categorical_reference_is_rejected():
         payload([step(["gender"], [OUTPUT])], ["gender"], ["gender"], ["edsd0"])
     )
     assert response.status_code == 460, response.text
-    assert "numerical source" in response.text
+    assert "preprocessing input" in response.text
 
 
 def test_empty_population_failure_releases_aggregation_for_next_request():
@@ -178,8 +189,8 @@ def test_empty_population_failure_releases_aggregation_for_next_request():
         ],
     }
     response = post(request)
-    assert response.status_code == 460, response.text
-    assert "no valid observations" in response.text
+    assert response.status_code == 461, response.text
+    assert "insufficient data" in response.text
     following = post(payload([step()], [SOURCE], [SOURCE, OUTPUT], ["edsd0"]))
     assert following.status_code == 200, following.text
     assert global_stats(following.json(), OUTPUT)["num_dtps"] > 1
