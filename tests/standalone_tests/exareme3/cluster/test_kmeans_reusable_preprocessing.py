@@ -102,6 +102,7 @@ def test_reusable_parameters_replay_same_assignments():
         data=pd.DataFrame({"x": [0.0, 9.0], "y": [1.0, 10.0]})
     )
 
+    assert creator.check_min_rows is False
     assert transformed["cluster"].tolist() == ["cluster_1", "cluster_2"]
 
 
