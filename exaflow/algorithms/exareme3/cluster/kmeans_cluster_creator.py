@@ -27,7 +27,7 @@ from exaflow.worker_communication import BadUserInput
 
 
 class KMeansClusterCreator(PreprocessingStep):
-    """Replay a fitted KMeans model using its stored centers."""
+    """Create a cluster column by fitting new centers or applying saved centers."""
 
     def __init__(self, *, variables: List[str], params: Dict[str, object]):
         super().__init__(variables=variables, params=params)
@@ -47,6 +47,10 @@ class KMeansClusterCreator(PreprocessingStep):
                 raise BadUserInput(
                     "K-means enumeration count or prefix does not match the replay model."
                 )
+
+    @property
+    def check_min_rows(self) -> bool:
+        return self._centers is None
 
     @classmethod
     def get_specification(cls) -> specs.PreprocessingStepSpecification:

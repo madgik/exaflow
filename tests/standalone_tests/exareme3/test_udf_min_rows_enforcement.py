@@ -123,6 +123,10 @@ def test_final_udf_checks_its_input_after_preprocessing(monkeypatch, two_row_wor
                 "new_column_names": ["pc1"],
             },
         ),
+        (
+            "kmeans_cluster_creator",
+            {"k": 2, "new_column_names": ["cluster"]},
+        ),
     ],
 )
 def test_fitted_step_checks_after_drops_even_when_udf_opts_out(

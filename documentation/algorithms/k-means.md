@@ -137,16 +137,22 @@ The result does not include per-observation cluster labels.
 ## K-means as preprocessing
 
 The `kmeans_cluster_creator` preprocessing step creates a categorical cluster
-variable for downstream algorithms. It uses the supplied fitted centers when
-`reusable_preprocessing` is provided and fits a new model otherwise.
+variable for downstream algorithms.
 
-The creator uses the existing worker minimum-row checks; it adds no separate
-per-cluster minimum for downstream analysis. Reporter release checks apply to
-the fitting cohort, not to populations changed by preprocessing or downstream
-algorithms. Such changes can produce small groups even when the total row count
-passes. The API executes preprocessing in request order and does not enforce a
-UI restriction on steps after cluster creation. Neither input authentication nor
-the existing row checks guarantee downstream group privacy or differential privacy.
+When `reusable_preprocessing` is omitted, the step fits shared centers from the
+current data. Each worker must meet the configured minimum row count after
+earlier preprocessing to contribute to the fit. When a saved K-means result is
+supplied, the step assigns rows to those fixed centers locally. The step-level
+minimum applies only when fitting centers. The downstream UDF applies its own
+row-count policy.
+
+The worker minimum counts all input rows on each worker. Reporter release checks
+apply to the fitting cohort, not to populations changed by preprocessing or
+downstream algorithms. Such changes can produce small groups even when the total
+row count passes. The API executes preprocessing in request order and does not
+enforce a UI restriction on steps after cluster creation. Neither input
+authentication nor the existing row checks guarantee downstream group privacy or
+differential privacy.
 
 Preprocessing requests accept `k` from 1 to 100, including when replaying a
 fitted model. The fitting parameters have the same accepted ranges as K-means:
