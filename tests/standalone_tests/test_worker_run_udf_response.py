@@ -1,4 +1,5 @@
 import concurrent.futures
+import json
 import logging
 import math
 
@@ -47,27 +48,31 @@ def test_worker_service_returns_json_bytes_run_udf_response(monkeypatch):
         lambda request_id: "mocked",
     )
     monkeypatch.setattr(grpc_server, "RunUdfSystemArgs", _DummyRunUdfSystemArgs)
-    struct_payloads = [{"alpha": 1}, {"system": "args"}]
-    monkeypatch.setattr(
-        grpc_server,
-        "_struct_to_dict",
-        lambda struct_message: struct_payloads.pop(0),
-    )
+    received = {}
     monkeypatch.setattr(
         grpc_server.udf_service,
         "run_udf",
-        lambda **kwargs: {"f_stat": float("inf")},
+        lambda **kwargs: received.update(kwargs) or {"f_stat": float("inf")},
     )
 
     service = grpc_server.WorkerService()
     response = service.RunUdf(
-        worker_pb2.RunUdfRequest(request_id="req", udf_registry_key="ols"),
+        worker_pb2.RunUdfRequest(
+            request_id="req",
+            udf_registry_key="ols",
+            kw_args=json.dumps({"positive_class": 1}).encode("utf-8"),
+            system_args=json.dumps({"system": "args"}).encode("utf-8"),
+        ),
         context=None,
     )
 
     assert response.result_format == UDF_RESULT_FORMAT_JSON_BYTES_V1
     decoded = decode_udf_result(response.result)
     assert decoded["f_stat"] == float("inf")
+    # The JSON-bytes wire keeps integer values exact (no float widening).
+    assert received["kw_args"] == {"positive_class": 1}
+    assert isinstance(received["kw_args"]["positive_class"], int)
+    assert received["system_args"] == {"validated": {"system": "args"}}
 
 
 def test_worker_tasks_handler_decodes_json_bytes_run_udf_response(monkeypatch):
@@ -92,6 +97,9 @@ def test_worker_tasks_handler_decodes_json_bytes_run_udf_response(monkeypatch):
     assert result == {"items": [1, {"value": 2.5}]}
     assert client.request.request_id == "req"
     assert client.request.udf_registry_key == "udf"
+    # RunUdfRequest carries JSON-encoded bytes, not protobuf Structs.
+    assert json.loads(client.request.kw_args) == {"alpha": 1}
+    assert json.loads(client.request.system_args) == {"metadata": {}}
 
 
 def test_worker_tasks_handler_decodes_linear_regression_infinite_f_stat(monkeypatch):

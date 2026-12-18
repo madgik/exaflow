@@ -58,6 +58,28 @@ def test_ordinal_encoder_unknown_maps_to_default():
     assert X.tolist() == [[0], [-1]]
 
 
+def test_ordinal_encoder_missing_column_raises_under_strict_handling():
+    data = pd.DataFrame({"sex": np.array(["M", "F"], dtype=object)})
+    categories = {"sex": ["F", "M"]}
+
+    encoder = OrdinalEncoder(
+        categories=categories,
+        handle_unknown="error",
+    )
+    encoder.fit(
+        agg_client=DummyAggClient(),
+        data=data,
+        categorical_vars=["sex"],
+    )
+
+    with pytest.raises(ValueError, match="Missing column 'sex'"):
+        encoder.transform(
+            pd.DataFrame({"other": np.array(["A", "B"], dtype=object)}),
+            categorical_vars=["sex"],
+            numerical_vars=[],
+        )
+
+
 def test_ordinal_encoder_missing_column_uses_unknown_value():
     data = pd.DataFrame({"sex": np.array(["M", "F"], dtype=object)})
     categories = {"sex": ["F", "M"]}

@@ -81,7 +81,7 @@ def test_kmeans_run_stores_centers_in_reusable_contract(monkeypatch):
         logger=Mock(),
         inputdata=Inputdata(
             data_model="dm:0.1",
-            datasets=["dataset"],
+            datasets=[1],
             variables=["age", "crp"],
             filters=None,
         ),
@@ -140,7 +140,7 @@ def test_privacy_failure_stops_analysis_before_replay_export(monkeypatch, select
         engine=SimpleNamespace(),
         logger=Mock(),
         inputdata=Inputdata(
-            data_model="dm:0.1", datasets=["dataset"], variables=["age", "crp"]
+            data_model="dm:0.1", datasets=[1], variables=["age", "crp"]
         ),
         y=["age", "crp"],
         parameters={"k_selection": selection, "k": 2, "k_min": 2, "k_max": 2},
@@ -258,7 +258,7 @@ def test_fitted_count_and_custom_prefix_survive_replay(monkeypatch, selection):
         engine=SimpleNamespace(),
         logger=Mock(),
         inputdata=Inputdata(
-            data_model="dm:0.1", datasets=["dataset"], variables=["age", "crp"]
+            data_model="dm:0.1", datasets=[1], variables=["age", "crp"]
         ),
         y=["age", "crp"],
         parameters={
@@ -293,7 +293,7 @@ def test_fitted_count_and_custom_prefix_survive_replay(monkeypatch, selection):
     ).transform_data(
         data=pd.DataFrame({"age": [0.0, 5.0], "crp": [0.0, 5.0]}),
     )
-    assert set(transformed["group"]) == {"group__9_1", "group__9_2"}
+    assert set(transformed["group"]) == {1, 2}
 
 
 def test_custom_prefix_and_one_based_ids_in_empty_cluster_warnings():
@@ -369,7 +369,7 @@ def test_rounded_report_sizes_and_replay_assignments_are_identical(monkeypatch):
     algorithm = KMeans(
         engine=SimpleNamespace(),
         logger=Mock(),
-        inputdata=Inputdata(data_model="dm:1", datasets=["ds"], variables=["x"]),
+        inputdata=Inputdata(data_model="dm:1", datasets=[1], variables=["x"]),
         y=["x"],
         parameters={"k": 2, "maxiter": 1, "tol": 0},
     )
@@ -393,7 +393,4 @@ def test_rounded_report_sizes_and_replay_assignments_are_identical(monkeypatch):
         variables=parameters["reusable_preprocessing"]["cluster_variables"],
         params=parameters,
     ).transform_data(data=data)
-    assert transformed["group"].value_counts().to_dict() == {
-        "cluster_1": 9,
-        "cluster_2": 11,
-    }
+    assert transformed["group"].value_counts().to_dict() == {1: 9, 2: 11}

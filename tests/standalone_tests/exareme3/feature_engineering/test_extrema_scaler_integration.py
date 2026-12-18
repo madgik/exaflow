@@ -23,8 +23,7 @@ def test_ordered_preprocessing_chain_uses_derived_source():
             "x": {
                 "code": "x",
                 "label": "x",
-                "sql_type": "real",
-                "is_categorical": False,
+                "type": "continuous",
             }
         },
         preprocessing=[
@@ -55,7 +54,7 @@ def test_ordered_preprocessing_chain_uses_derived_source():
     np.testing.assert_allclose(result["range_scaled"], np.linspace(-2, 2, 40))
     np.testing.assert_allclose(result["final_scaled"], np.linspace(-1, 1, 40))
     assert list(result) == ["x", "range_scaled", "final_scaled"]
-    assert metadata["final_scaled"]["sql_type"] == "real"
+    assert metadata["final_scaled"]["type"] == "continuous"
 
 
 @pytest.mark.parametrize("name", ["minmax_scaler", "maxabs_scaler"])
@@ -154,12 +153,11 @@ def test_worker_translates_errors_cleans_up_and_accepts_next_request(
                     "x": {
                         "code": "x",
                         "label": "x",
-                        "sql_type": "real",
-                        "is_categorical": False,
+                        "type": "continuous",
                     }
                 },
                 inputdata=Inputdata(
-                    data_model="test:0.1", datasets=["test"], variables=["x"]
+                    data_model="test:0.1", datasets=[1], variables=["x"]
                 ),
                 add_dataset_variable=False,
             ),

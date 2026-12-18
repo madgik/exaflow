@@ -29,19 +29,18 @@ from exaflow.controller.services.api.algorithm_spec_dtos import (
     algorithm_specifications_dtos,
 )
 from exaflow.controller.services.api.algorithm_spec_dtos import (
-    inputdata_specification_dto,
-)
-from exaflow.controller.services.api.algorithm_spec_dtos import (
     preprocessing_step_specifications_dtos,
 )
 from exaflow.controller.services.api.analysis_request_validator import BadRequest
+from exaflow.controller.services.api.inputdata_spec_dtos import (
+    inputdata_specification_dto,
+)
 from exaflow.controller.services.errors import ControllerShuttingDownError
 from exaflow.controller.services.errors import WorkerTaskTimeoutError
 from exaflow.controller.services.errors import WorkerUnresponsiveError
 from exaflow.controller.worker_client.app import WorkerMessageTooLargeError
 from exaflow.data_filters import FilterError
 from exaflow.worker_communication import BadUserInput
-from exaflow.worker_communication import CommonDataElement
 from exaflow.worker_communication import DataModelAttributes
 from exaflow.worker_communication import DataModelUnavailable
 from exaflow.worker_communication import DatasetUnavailable
@@ -98,7 +97,7 @@ class FakeWorkerLandscapeAggregator:
         return SimpleNamespace(datasets_variables=self._variables)
 
     def get_cdes_per_data_model(self):
-        return SimpleNamespace(data_models_cdes=self._cdes)
+        return self._cdes
 
     def get_data_models_attributes(self):
         return self._attributes
@@ -145,17 +144,25 @@ async def _post(path, json_body=None):
 
 @pytest.fixture
 def aggregator(monkeypatch):
-    cde = CommonDataElement(
-        code="variable",
-        label="Variable",
-        sql_type="int",
-        is_categorical=False,
-    )
     fake = FakeWorkerLandscapeAggregator(
         datasets={"data_model": ["dataset"]},
         locations={"data_model": {"dataset": "worker"}},
         variables={"data_model": {"dataset": ["variable"]}},
-        cdes={"data_model": SimpleNamespace(values={"variable": cde})},
+        cdes={
+            "data_model": {
+                "variable": {
+                    "code": "variable",
+                    "label": "Variable",
+                    "type": "binary",
+                    "enumerations": [
+                        {"code": 0, "label": "No"},
+                        {"code": 1, "label": "Yes"},
+                    ],
+                    "min": None,
+                    "max": None,
+                }
+            }
+        },
         attributes={
             "data_model": DataModelAttributes(tags=[], properties={"property": 1})
         },
@@ -190,9 +197,21 @@ def test_datasets_variables_route_contract(aggregator):
 
 def test_cdes_metadata_route_contract(aggregator):
     status, content_type, body = asyncio.run(_get("/cdes_metadata"))
+    # Enumerations are emitted as an ordered code/label array so the integer
+    # codes stay true JSON integers on the public API.
     expected = {
         "data_model": {
-            "variable": aggregator._cdes["data_model"].values["variable"].model_dump()
+            "variable": {
+                "code": "variable",
+                "label": "Variable",
+                "type": "binary",
+                "enumerations": [
+                    {"code": 0, "label": "No"},
+                    {"code": 1, "label": "Yes"},
+                ],
+                "min": None,
+                "max": None,
+            }
         }
     }
 

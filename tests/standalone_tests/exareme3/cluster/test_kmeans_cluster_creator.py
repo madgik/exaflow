@@ -28,10 +28,10 @@ def _params(**replay_overrides):
         },
         "source_context": {
             "data_model": "dm:0.1",
-            "datasets": ["dataset"],
+            "datasets": [1],
             "input_fingerprint": make_kmeans_input_fingerprint(
                 data_model="dm:0.1",
-                datasets=["dataset"],
+                datasets=[1],
                 filters=None,
                 feature_names=["x", "y"],
             ),
@@ -103,7 +103,7 @@ def test_creator_assigns_rows_to_supplied_centers_without_aggregation():
 
     transformed = creator.transform_data(data=data)
 
-    assert transformed["cluster"].tolist() == ["cluster_1", "cluster_2", "cluster_1"]
+    assert transformed["cluster"].tolist() == [1, 2, 1]
 
 
 def test_creator_can_fit_kmeans_without_a_reusable_recipe(monkeypatch):
@@ -111,15 +111,15 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe(monkeypatch):
     creator = KMeansClusterCreator(variables=["x", "y"], params=_independent_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
-        datasets=["dataset"],
+        datasets=[1],
         filters=None,
         variables=["x", "y"],
     )
     creator.validate_params(
         inputdata=inputdata,
         metadata={
-            "x": {"is_categorical": False, "sql_type": "real"},
-            "y": {"is_categorical": False, "sql_type": "real"},
+            "x": {"type": "continuous"},
+            "y": {"type": "continuous"},
         },
     )
 
@@ -133,7 +133,7 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe(monkeypatch):
         agg_client=_agg_client(),
     )
 
-    assert set(transformed["cluster"]) == {"cluster_1", "cluster_2"}
+    assert set(transformed["cluster"]) == {1, 2}
 
 
 @pytest.mark.parametrize(
@@ -142,7 +142,7 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe(monkeypatch):
         (
             Inputdata(
                 data_model="other:0.1",
-                datasets=["dataset"],
+                datasets=[1],
                 filters=None,
                 variables=["x", "y"],
             ),
@@ -151,7 +151,7 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe(monkeypatch):
         (
             Inputdata(
                 data_model="dm:0.1",
-                datasets=["other_dataset"],
+                datasets=[2],
                 filters=None,
                 variables=["x", "y"],
             ),
@@ -160,7 +160,7 @@ def test_creator_can_fit_kmeans_without_a_reusable_recipe(monkeypatch):
         (
             Inputdata(
                 data_model="dm:0.1",
-                datasets=["dataset"],
+                datasets=[1],
                 filters={"condition": "AND", "rules": []},
                 variables=["x", "y"],
             ),
@@ -179,7 +179,7 @@ def test_creator_accepts_replay_from_matching_input():
     creator = KMeansClusterCreator(variables=["x", "y"], params=_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
-        datasets=["dataset"],
+        datasets=[1],
         filters=None,
         variables=["x", "y"],
     )
@@ -193,14 +193,14 @@ def test_creator_rejects_invalid_replay_fingerprint():
         params=_params(
             source_context={
                 "data_model": "dm:0.1",
-                "datasets": ["dataset"],
+                "datasets": [1],
                 "input_fingerprint": "invalid",
             }
         ),
     )
     inputdata = Inputdata(
         data_model="dm:0.1",
-        datasets=["dataset"],
+        datasets=[1],
         filters=None,
         variables=["x", "y"],
     )
@@ -213,7 +213,7 @@ def test_creator_rejects_replay_when_clustering_features_are_not_requested():
     creator = KMeansClusterCreator(variables=["x"], params=_params())
     inputdata = Inputdata(
         data_model="dm:0.1",
-        datasets=["dataset"],
+        datasets=[1],
         filters=None,
         variables=["outcome"],
     )
@@ -244,10 +244,10 @@ def test_creator_metadata_contains_all_fitted_clusters():
 
     metadata = creator.transform_metadata(metadata={})
 
-    assert metadata["cluster"]["is_categorical"]
+    assert metadata["cluster"]["type"] == "nominal"
     assert metadata["cluster"]["enumerations"] == {
-        "cluster_1": "cluster_1",
-        "cluster_2": "cluster_2",
+        1: "cluster_1",
+        2: "cluster_2",
     }
 
 
@@ -285,8 +285,10 @@ def test_creator_uses_numeric_order_for_custom_prefix_and_twelve_clusters():
         data=pd.DataFrame({"x": [1.0, 2.0, 10.0, 12.0], "y": [1.0, 2.0, 10.0, 12.0]}),
         metadata={},
     )
-    assert transformed["cluster"].tolist() == [ids[0], ids[1], ids[9], ids[11]]
-    assert list(metadata["cluster"]["enumerations"]) == ids
+    assert transformed["cluster"].tolist() == [1, 2, 10, 12]
+    assert metadata["cluster"]["enumerations"] == {
+        i: name for i, name in enumerate(ids, start=1)
+    }
 
 
 @pytest.mark.parametrize(
