@@ -8,7 +8,7 @@ Runtime wrapper: [statistics/quartiles.py](../../exaflow/algorithms/exareme3/sta
 - `num_bins`: integer from 2 to 100, default 20.
 
 Quartile levels are fixed at 0.25, 0.5, and 0.75. Integer mode is derived from
-the selected variable's metadata. Refinement depth is internal; this request
+the selected variable's CDE `type` (`discrete`). Refinement depth is internal; this request
 does not expose `max_iterations` or `threshold` parameters.
 
 ## Method

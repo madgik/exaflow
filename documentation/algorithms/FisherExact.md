@@ -12,8 +12,8 @@ under fixed margins.
 
 | Input | Description |
 |---|---|
-| `y` | Binary nominal outcome variable. |
-| `x` | Binary nominal factor variable. |
+| `y` | Binary outcome variable. Only variables declared `binary` are accepted; a two-level `nominal` variable is rejected. |
+| `x` | Binary factor variable. Only variables declared `binary` are accepted; a two-level `nominal` variable is rejected. |
 
 ### Parameters
 
