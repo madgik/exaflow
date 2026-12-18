@@ -46,7 +46,7 @@ class LogisticRegressionCVTestCaseGenerator(TestCaseGenerator):
         ybin = data[yname]
 
         model = LogisticRegression(
-            penalty="none",
+            penalty=None,
             tol=1e-4,
             fit_intercept=True,
             solver="newton-cg",
