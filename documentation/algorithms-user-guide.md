@@ -17,6 +17,7 @@
 - [Advanced topics](#advanced-topics)
   - [UDF registry and decorator options](#udf-registry-and-decorator-options)
   - [Metadata and preprocessing helpers](#metadata-and-preprocessing-helpers)
+    - [CDE Coding Inside Algorithms](#cde-coding-inside-algorithms)
   - [Aggregation server (SUM/MIN/MAX)](#aggregation-server-summinmax)
 - [Best practices](#best-practices)
   - [Memory efficiency](#memory-efficiency)
@@ -56,8 +57,10 @@ for coordinating these computations and the data exchange between workers.
 
 ## Writing a federated algorithm
 
-In order to write a federated algorithm we need to define local and global
-computations and write an algorithm flow that ties the computations together.
+Before defining inputs, check [CDE Coding Inside Algorithms](#cde-coding-inside-algorithms)
+and the [API CDE storage and coding rules](api-specification.md#cde-types-storage-and-coding)
+for the values each variable type can contain. Then define the local and global
+computations and the algorithm flow that ties them together.
 
 Let's break down the steps one by one. We'll begin by writing a simple
 algorithm for computing the mean of a single variable. This algorithm will be
@@ -274,8 +277,7 @@ In our example the specs are
         "x": {
             "label": "Variable",
             "desc": "A unique numerical variable.",
-            "types": [ "real" ],
-            "stattypes": [ "numerical" ],
+            "types": [ "continuous", "discrete" ],
             "required": true,
             "multiple": false
         }
@@ -343,9 +345,15 @@ The migrated flows share a small set of helpers to keep `run()` methods tidy:
   `require_dependent_var`, `require_covariates`, `require_exact_covariates`)
   that raise `BadUserInput` (from `exaflow.worker_communication`) with a
   meaningful error message.
+- Categorical CDEs (including derived nominal columns) are stored as integer
+  codes (nullable `Int32`/`Int64`) and reach algorithms directly as native
+  integers without text conversion; see
+  [CDE Coding Inside Algorithms](#cde-coding-inside-algorithms) below and
+  [CDE Types, Storage, and Coding](api-specification.md#cde-types-storage-and-coding)
+  for storage types and API rules.
 - `metadata_utils.validate_metadata_vars` and
   `validate_metadata_enumerations` assert that the `metadata` dictionary
-  contains the keys needed by the algorithm (primarily `is_categorical` and
+  contains the keys needed by the algorithm (primarily the CDE `type` and
   category enumerations).
 - `preprocessing.get_dummy_categories` runs a helper UDF (usually something
   like `logistic_collect_categorical_levels`) on every worker to discover the
@@ -364,6 +372,51 @@ The migrated flows share a small set of helpers to keep `run()` methods tidy:
 Treat these helpers as building blocks: copy the patterns from
 `exaflow/algorithms/exareme3/logistic_regression.py`,
 `linear_regression.py`, or `describe.py` when you need similar logic.
+
+### CDE Coding Inside Algorithms
+
+Variable types are matched exactly: an algorithm slot that asks for `binary` or
+`ordinal` never accepts a `nominal` CDE and nothing is converted between
+categorical types.
+
+| CDE `type` | Coding as a covariate | Column name |
+| --- | --- | --- |
+| `continuous`, `discrete` | Used as is. | `var` |
+| `binary` | Raw `0.0`/`1.0` column directly from codes `[0, 1]`. | `var[1]` |
+| `ordinal` | One float/integer column directly from contiguous `0..K-1` codes. The model assumes equal spacing between consecutive levels. | `var` |
+| `nominal` | One-hot columns. The first level in sorted code order is the reference and is dropped. | `var[code]` |
+
+- A `binary` or `ordinal` covariate with fewer than two distinct observed
+  values after filtering (counted across all workers) stops the analysis with a
+  clear error such as: `Covariate 'X' has only one observed value after filtering; it cannot be estimated. Remove it or change the filters.` There is
+  no warning or silent drop. Nominal covariates are not checked. In
+  cross-validation the check runs on the full filtered data before splitting
+  it into folds and again on each training fold.
+
+- The `positive_class` of an outcome or event variable (logistic
+  regression, its cross-validation, the binary GLMM and both Cox regressions) is
+  always required and must be one of the integer codes declared for that
+  variable, never a string or boolean. Logistic regression and its
+  cross-validation accept `binary`, `ordinal` or `nominal` outcomes: the
+  selected code counts as `1` and every other declared code as `0`, which
+  converts a multi-level outcome into a one-vs-rest outcome. The binary GLMM
+  and both Cox regressions stay binary-only: `positive_class` is `0` or `1`,
+  and choosing `0` makes stored zeros count as events and stored ones count
+  as non-events.
+
+  For example, `dementia:0.1` codes `alzheimerstatus` as `0` for Alzheimer's
+  disease and `1` for no Alzheimer's disease. To model disease as the event,
+  set `positive_class` to `0`. In Cox regression, switching to `1` exchanges
+  events and censored observations, not just the labels in the output.
+
+- Level order for `ordinal` variables and for `binary` 0/1 coding comes from
+  the declared enumeration order. Workers that declare the same levels in a
+  different order make the data model incompatible, and it is not served.
+
+- `subjectid` is a `discrete` whole number and `visitid` is an integer-coded
+  ordinal variable (`0..K-1`); the longitudinal transformer's `visit1` and
+  `visit2` take integer visit codes (for example `0` for the baseline visit,
+  whose label may be `BL`).
 
 ### Aggregation-aware preprocessing steps
 
