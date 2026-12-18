@@ -32,7 +32,7 @@ def _make_algorithm(results):
         logger=Mock(),
         inputdata=Inputdata(
             data_model="dummy:0.1",
-            datasets=["d1"],
+            datasets=[1],
             variables=["x1", "y1"],
         ),
         x=["x1"],

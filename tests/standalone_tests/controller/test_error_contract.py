@@ -77,7 +77,7 @@ def _run(handlers):
         request_id="req-error-contract",
         context_id="ctx",
         tasks_handlers=handlers,
-        inputdata=Inputdata(data_model="dm:1", datasets=["ds"], variables=["x"]),
+        inputdata=Inputdata(data_model="dm:1", datasets=[1], variables=["x"]),
         metadata={},
     )
     return engine.run_udf(func=_udf, add_dataset_variable=False, kw_args={})

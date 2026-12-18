@@ -1,13 +1,12 @@
 """RobustScaler specification, controller validation and worker integration."""
 
+import json
 from copy import deepcopy
 from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import ParseDict
 from pydantic import ValidationError
 
 from exaflow import exareme3_preprocessing_step_classes
@@ -26,7 +25,6 @@ from exaflow.controller.services.api.analysis_request_dtos import AnalysisReques
 from exaflow.controller.services.api.analysis_request_validator import (
     _validate_and_apply_preprocessing,
 )
-from exaflow.protos.worker import worker_pb2
 from exaflow.worker import config as worker_config
 from exaflow.worker.exareme3.udf import udf_service
 from exaflow.worker_communication import AnalysisExecutionError
@@ -60,8 +58,7 @@ def metadata():
         name: {
             "code": name,
             "label": name,
-            "sql_type": "real",
-            "is_categorical": False,
+            "type": "continuous",
             "min": 0,
             "max": 100,
         }
@@ -86,7 +83,15 @@ def validate(entry, meta=None):
             "missing_values_handler": MissingValuesHandler.get_specification(),
             "robust_scaler": RobustScalerStep.get_specification(),
         },
-        {name: CommonDataElement(**value) for name, value in meta.items()},
+        {
+            **{name: CommonDataElement(**value) for name, value in meta.items()},
+            "dataset": CommonDataElement(
+                code="dataset",
+                label="dataset",
+                type="nominal",
+                enumerations={1: "test"},
+            ),
+        },
     )
 
 
@@ -111,9 +116,7 @@ def test_ordered_outputs_source_preservation_and_transport(sources):
     entry = step(variables=sources, new_column_names=names)
     validate(entry)
     # The actual protobuf Struct path must preserve lists, not normalize requests.
-    message = worker_pb2.RunUdfRequest()
-    ParseDict({"preprocessing": [entry]}, message.system_args)
-    transported = MessageToDict(message.system_args)["preprocessing"][0]
+    transported = json.loads(json.dumps({"preprocessing": [entry]}))["preprocessing"][0]
     assert transported == entry
     scaler_step = RobustScalerStep(
         variables=transported["variables"], params=transported["parameters"]
@@ -144,8 +147,7 @@ def test_ordered_outputs_source_preservation_and_transport(sources):
         assert output_meta[name] == {
             "code": name,
             "label": name,
-            "sql_type": "real",
-            "is_categorical": False,
+            "type": "continuous",
         }
     assert meta == metadata()
 
@@ -180,31 +182,31 @@ def test_request_requires_a_nonempty_variable_list(variables):
 @pytest.mark.parametrize(
     "changes",
     [
-        {"sql_type": "text"},
-        {"is_categorical": True},
-        {"sql_type": "int", "is_categorical": True},
+        {"type": "nominal"},
+        {"type": "ordinal"},
+        {"type": "binary"},
     ],
 )
 def test_column_references_still_require_numerical_metadata(changes):
     meta = deepcopy(metadata())
     meta["x"].update(changes)
-    if meta["x"]["is_categorical"]:
-        meta["x"]["enumerations"] = {"a": "a"}
-    with pytest.raises(BadUserInput, match="preprocessing input"):
+    if meta["x"]["type"] in ("nominal", "ordinal", "binary"):
+        meta["x"]["enumerations"] = {1: "a"}
+    with pytest.raises(BadUserInput, match="should NOT be categorical"):
         validate(step(), meta)
 
 
 def test_integer_constant_has_real_output_and_preserves_rows():
     frame = pd.DataFrame({"x": pd.Series([7, pd.NA, 7], dtype="Int64")})
     meta = metadata()
-    meta["x"]["sql_type"] = "int"
+    meta["x"]["type"] = "discrete"
     scaler_step = RobustScalerStep(variables=["x"], params=step()["parameters"])
     result, output_meta = scaler_step.transform_data_and_metadata(
         data=frame, metadata=meta, agg_client=DummyAggClient()
     )
     np.testing.assert_allclose(result["scaled"], [0.0, np.nan, 0.0], equal_nan=True)
     assert str(result["x"].dtype) == "Int64"
-    assert output_meta["scaled"]["sql_type"] == "real"
+    assert output_meta["scaled"]["type"] == "continuous"
 
 
 def test_low_outlier_keeps_derived_values_centered_and_nonconstant():
@@ -219,7 +221,7 @@ def test_low_outlier_keeps_derived_values_centered_and_nonconstant():
     assert result["scaled"].iloc[50] <= 0.0 <= result["scaled"].iloc[51]
     pd.testing.assert_frame_equal(result[["x"]], original)
     assert output_meta["x"] == meta["x"]
-    assert output_meta["scaled"]["sql_type"] == "real"
+    assert output_meta["scaled"]["type"] == "continuous"
 
 
 def test_narrow_large_offset_cluster_produces_valid_derived_column():
@@ -245,7 +247,7 @@ def test_narrow_large_offset_cluster_produces_valid_derived_column():
     assert np.isnan(result["scaled"].iloc[-1])
     pd.testing.assert_frame_equal(result[["x"]], original)
     assert output_meta["x"] == meta["x"]
-    assert output_meta["scaled"]["sql_type"] == "real"
+    assert output_meta["scaled"]["type"] == "continuous"
 
 
 class Client(DummyAggClient):
@@ -287,7 +289,7 @@ def run_worker(monkeypatch, frame, client):
             preprocessing=preprocessing_steps(["x"], step()),
             metadata=metadata(),
             inputdata=Inputdata(
-                data_model="test:0.1", datasets=["test"], variables=["x"]
+                data_model="test:0.1", datasets=[1], variables=["x"]
             ),
             add_dataset_variable=False,
         ),

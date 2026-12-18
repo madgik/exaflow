@@ -1,13 +1,12 @@
 """Inline specs, typed transport and no-collective worker preprocessing."""
 
+import json
 from copy import deepcopy
 from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import ParseDict
 
 from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.exareme3.feature_engineering.asinh_transformer import (
@@ -30,7 +29,6 @@ from exaflow.controller.services.api.analysis_request_dtos import AnalysisReques
 from exaflow.controller.services.api.analysis_request_validator import (
     _validate_and_apply_preprocessing,
 )
-from exaflow.protos.worker import worker_pb2
 from exaflow.worker.exareme3.udf import udf_service
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import CommonDataElement
@@ -52,8 +50,7 @@ def metadata():
         name: {
             "code": name,
             "label": name,
-            "sql_type": "int" if name == "constant" else "real",
-            "is_categorical": False,
+            "type": "discrete" if name == "constant" else "continuous",
         }
         for name in ("x", "y", "constant")
     }
@@ -93,7 +90,15 @@ def validate(method, parameters, *, sources=("x",), cdes=None, selected=None):
             name: step_cls.get_specification(),
             "missing_values_handler": MissingValuesHandler.get_specification(),
         },
-        {key: CommonDataElement(**value) for key, value in cdes.items()},
+        {
+            **{key: CommonDataElement(**value) for key, value in cdes.items()},
+            "dataset": CommonDataElement(
+                code="dataset",
+                label="dataset",
+                type="nominal",
+                enumerations={1: "test"},
+            ),
+        },
     )
 
 
@@ -107,7 +112,7 @@ def test_registration_inline_specs_and_dto_declare_no_aggregation(method):
     assert dto["variables"]["required"]
     assert dto["required_preprocessing"] == ["missing_values_handler"]
     assert dto["outputs"]["columns"][0]["column_count_from_variables"]
-    assert dto["outputs"]["columns"][0]["type"] == "real"
+    assert dto["outputs"]["columns"][0]["type"] == "continuous"
     assert step_cls.get_specification().components == []
     assert not udf_service._preprocessing_requires_aggregation_server(
         preprocessing_steps(name, ["x"], params(), ["x"])
@@ -134,12 +139,15 @@ def test_real_transport_and_worker_loop_preserve_sources_order_metadata_and_empt
     parameters = params(new_column_names=names)
     prepared = validate(method, parameters, sources=sources)
     assert prepared.transformed_inputdata.variables == list(frame) + names
-    message = worker_pb2.RunUdfRequest()
-    ParseDict(
-        {"preprocessing": preprocessing_steps(name, sources, parameters, list(frame))},
-        message.system_args,
+    transported = json.loads(
+        json.dumps(
+            {
+                "preprocessing": preprocessing_steps(
+                    name, sources, parameters, list(frame)
+                )
+            }
+        )
     )
-    transported = MessageToDict(message.system_args, preserving_proto_field_name=True)
     results = []
     for part in (frame.iloc[:split], frame.iloc[split:]):
         results.append(
@@ -165,10 +173,9 @@ def test_real_transport_and_worker_loop_preserve_sources_order_metadata_and_empt
             assert result_metadata[key] == {
                 "code": key,
                 "label": key,
-                "sql_type": "real",
-                "is_categorical": False,
+                "type": "continuous",
             }
-            assert prepared.transformed_cdes[key].sql_type == "real"
+            assert prepared.transformed_cdes[key].type == "continuous"
 
 
 @pytest.mark.parametrize(
@@ -193,8 +200,8 @@ def test_common_request_validation_rejects_invalid_contract(method, sources, ove
 @pytest.mark.parametrize(
     "updates, message",
     [
-        ({"is_categorical": True}, "should NOT be categorical"),
-        ({"sql_type": "text"}, "allowed types"),
+        ({"type": "nominal"}, "should NOT be categorical"),
+        ({"type": "ordinal"}, "should NOT be categorical"),
     ],
 )
 def test_numerical_source_metadata_requirement_is_not_a_name_enum_check(
@@ -202,8 +209,8 @@ def test_numerical_source_metadata_requirement_is_not_a_name_enum_check(
 ):
     cdes = metadata()
     cdes["x"].update(updates)
-    if updates.get("is_categorical"):
-        cdes["x"]["enumerations"] = {"a": "a"}
+    if updates.get("type") in ("nominal", "ordinal", "binary"):
+        cdes["x"]["enumerations"] = {1: "a"}
     with pytest.raises(BadUserInput, match=message):
         validate(method, params(), cdes=cdes)
 
@@ -251,7 +258,7 @@ def test_real_worker_never_constructs_an_aggregation_client_for_a_local_udf(
                 preprocessing=preprocessing_steps(name, ["x"], params(), ["x"]),
                 metadata=metadata(),
                 inputdata=Inputdata(
-                    data_model="test:0.1", datasets=["test"], variables=["x"]
+                    data_model="test:0.1", datasets=[1], variables=["x"]
                 ),
                 add_dataset_variable=False,
             ),

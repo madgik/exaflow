@@ -239,6 +239,17 @@ def test_adjacent_values_preserve_bounds_and_terminal_cdf(percentile, lower, dty
     assert percentile.compute(data, 0.0) == (lower, None)
     assert percentile.compute(data, 1.0) == (upper, None)
 
+@pytest.mark.parametrize("dtype, is_integer", [("Int32", True), ("Float64", False)])
+def test_percentile_excludes_nullable_missing_values(percentile, dtype, is_integer):
+    values = pd.Series([1, 2, pd.NA], dtype=dtype)
+    observed = pd.Series([1, 2])
+
+    expected = percentile.compute(observed, 0.75, is_integer=is_integer)
+
+    assert expected is not None
+    assert percentile.compute(values, 0.75, is_integer=is_integer) == expected
+    assert percentile.compute(values.iloc[[-1]], 0.75, is_integer=is_integer) is None
+
 
 @pytest.mark.parametrize("phase", ["floating", "integer_initial", "integer_refinement"])
 @pytest.mark.parametrize(

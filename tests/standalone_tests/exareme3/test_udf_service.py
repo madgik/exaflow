@@ -150,8 +150,7 @@ class _BaseTransformAggStep(PreprocessingStep):
             variables=specs.PreprocessingVariableSpecification(
                 label="Variables",
                 desc="Variables to transform.",
-                types=[specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.DISCRETE],
                 required=True,
             ),
             components=[specs.ComponentType.AGGREGATION_SERVER],
@@ -183,8 +182,7 @@ class _NoAggSpecStep(_BaseTransformAggStep):
             variables=specs.PreprocessingVariableSpecification(
                 label="Variables",
                 desc="Variables to transform.",
-                types=[specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.DISCRETE],
                 required=True,
             ),
         )
@@ -214,7 +212,7 @@ def test_apply_preprocessing_checks_only_the_opted_in_step(monkeypatch):
     with pytest.raises(InsufficientDataError, match="minimum required is 1"):
         udf_service._apply_preprocessing_steps_to_data_and_metadata(
             data=data,
-            metadata={"x": {"is_categorical": False}},
+            metadata={"x": {"type": "continuous"}},
             preprocessing=[
                 {"name": "drop_all", "variables": ["x"], "parameters": {}},
                 {"name": "checked", "variables": ["x"], "parameters": {"calls": calls}},
@@ -235,7 +233,7 @@ def test_apply_preprocessing_uses_request_order(monkeypatch):
 
     udf_service._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame({"x": [1, 2]}),
-        metadata={"x": {"is_categorical": False}},
+        metadata={"x": {"type": "continuous"}},
         preprocessing=[
             {"name": "second", "variables": ["x"], "parameters": {"calls": calls}},
             {"name": "first", "variables": ["x"], "parameters": {"calls": calls}},
@@ -319,7 +317,7 @@ def test_apply_preprocessing_passes_agg_client_only_to_steps_that_accept_it(
 
     udf_service._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame({"x": [1, 2]}),
-        metadata={"x": {"is_categorical": False}},
+        metadata={"x": {"type": "continuous"}},
         preprocessing=[
             {"name": "first", "variables": ["x"], "parameters": {"calls": []}},
             {
@@ -343,7 +341,7 @@ def test_base_transform_data_and_metadata_passes_agg_client_to_transform_data():
 
     data, _ = step.transform_data_and_metadata(
         data=pd.DataFrame({"x": [1, 2]}),
-        metadata={"x": {"is_categorical": False}},
+        metadata={"x": {"type": "continuous"}},
         agg_client=agg_client,
     )
 
@@ -398,7 +396,7 @@ def test_execute_udf_does_not_pass_preprocessing_only_agg_client_to_udf():
         udf=udf,
         kw_args={},
         data=pd.DataFrame({"x": [1, 2]}),
-        metadata={"x": {"is_categorical": False}},
+        metadata={"x": {"type": "continuous"}},
         agg_client=_DummyAggClient(),
         inject_agg_client=False,
     )
@@ -416,7 +414,7 @@ def test_execute_udf_passes_fixed_agg_client_name_to_aggregation_udf():
         udf=udf,
         kw_args={},
         data=pd.DataFrame({"x": [1, 2]}),
-        metadata={"x": {"is_categorical": False}},
+        metadata={"x": {"type": "continuous"}},
         agg_client=agg_client,
         inject_agg_client=True,
     )
@@ -455,7 +453,7 @@ def test_run_udf_converts_preprocessing_bad_input_to_bad_user_input(monkeypatch)
     system_args = SimpleNamespace(
         context_id="test-context",
         preprocessing=[{"name": "bad_input", "variables": ["x"], "parameters": {}}],
-        metadata={"x": {"is_categorical": False}},
+        metadata={"x": {"type": "continuous"}},
         inputdata=None,
         add_dataset_variable=False,
     )
@@ -473,7 +471,7 @@ def test_run_udf_converts_preprocessing_bad_input_to_bad_user_input(monkeypatch)
 
 
 def test_fisher_shape_error_reports_category_requirement_and_unregisters(monkeypatch):
-    data = pd.DataFrame({"factor": ["A", "B", "C"], "outcome": ["X", "Y", "X"]})
+    data = pd.DataFrame({"factor": [0, 0, 0], "outcome": [0, 1, 0]})
     agg_client = _DummyAggClient()
     monkeypatch.setattr(
         udf_service.worker_config.privacy, "minimum_row_count", len(data)
@@ -485,7 +483,10 @@ def test_fisher_shape_error_reports_category_requirement_and_unregisters(monkeyp
     system_args = SimpleNamespace(
         context_id="test-context",
         preprocessing=[],
-        metadata={},
+        metadata={
+            name: {"type": "binary", "enumerations": {0: "No", 1: "Yes"}}
+            for name in data.columns
+        },
         inputdata=None,
         add_dataset_variable=False,
     )
@@ -685,7 +686,7 @@ def test_run_udf_closes_agg_client_without_unregistering(monkeypatch, udf, expec
     system_args = SimpleNamespace(
         context_id="test-context",
         preprocessing=[],
-        metadata={"x": {"is_categorical": False}},
+        metadata={"x": {"type": "continuous"}},
         inputdata=None,
         add_dataset_variable=False,
     )
@@ -766,7 +767,7 @@ def test_run_udf_unregisters_once_before_closing_on_error(
     system_args = SimpleNamespace(
         context_id="test-context",
         preprocessing=preprocessing,
-        metadata={"x": {"is_categorical": False}},
+        metadata={"x": {"type": "continuous"}},
         inputdata=None,
         add_dataset_variable=False,
     )
@@ -780,3 +781,67 @@ def test_run_udf_unregisters_once_before_closing_on_error(
         )
 
     assert agg_client.cleanup_calls == ["unregister", "close"]
+
+
+def test_udf_service_has_no_text_bridge_and_preserves_integer_dtypes():
+    import pyarrow as pa
+
+    from exaflow.algorithms.exareme3.feature_engineering.nominal_column_creator import (
+        NominalColumnCreator,
+    )
+
+    assert not hasattr(udf_service, "integer_codes_to_text")
+    assert not hasattr(udf_service, "INTEGER_CODED_COLUMNS")
+
+    table = pa.table(
+        {
+            "flag": pa.array([0, 1, None, 1], type=pa.int32()),
+            "age": pa.array([50.0, 82.0, 60.0, 90.0], type=pa.float64()),
+        }
+    )
+    metadata = {
+        "flag": {
+            "type": "binary",
+            "enumerations": {0: "No", 1: "Yes"},
+        },
+        "age": {"type": "continuous"},
+    }
+    preprocessing = [
+        {
+            "name": NominalColumnCreator.get_specification().name,
+            "variables": ["flag", "age"],
+            "parameters": {
+                "new_column_names": ["risk_group"],
+                "strategy": "filter_rules",
+                "rules": {
+                    "high": {
+                        "condition": "AND",
+                        "rules": [
+                            {"id": "flag", "operator": "equal", "value": 1},
+                            {"id": "age", "operator": "greater_or_equal", "value": 80},
+                        ],
+                    }
+                },
+                "default_enumeration": "other",
+            },
+        }
+    ]
+
+    data, transformed_metadata = (
+        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+            data=table,
+            metadata=metadata,
+            preprocessing=preprocessing,
+            agg_client=None,
+        )
+    )
+
+    assert pd.api.types.is_integer_dtype(data["flag"].dtype)
+    assert str(data["flag"].dtype) == "Int32"
+    assert pd.isna(data["flag"].iloc[2])
+    assert data["risk_group"].dtype == "Int64"
+    assert data["risk_group"].tolist() == [2, 1, 2, 1]
+    assert transformed_metadata["risk_group"]["enumerations"] == {
+        1: "high",
+        2: "other",
+    }

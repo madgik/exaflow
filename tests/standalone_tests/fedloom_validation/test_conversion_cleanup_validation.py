@@ -110,6 +110,15 @@ def test_series_conversion_preserves_numpy_values_and_missing_value_behaviour(se
         np.testing.assert_array_equal(actual, expected)
 
 
+@pytest.mark.parametrize("dtype", ["Int32", "Int64"])
+def test_nullable_integer_codes_preserve_missing_positions_as_nan(dtype):
+    series = pd.Series([0, pd.NA, 1], dtype=dtype)
+
+    converted = as_numeric_array(series, input_name="Features")
+
+    np.testing.assert_array_equal(converted, [0.0, np.nan, 1.0])
+
+
 def test_numpy_backed_series_conversion_reuses_read_only_values():
     values = np.array([1.0, 2.0])
     values.setflags(write=False)

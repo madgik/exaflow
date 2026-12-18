@@ -1,13 +1,12 @@
 """MinMaxScaler specification, controller validation and worker integration."""
 
+import json
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 
 import numpy as np
 import pandas as pd
 import pytest
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import ParseDict
 from pydantic import ValidationError
 from sklearn.preprocessing import MinMaxScaler as ReferenceScaler
 
@@ -25,7 +24,6 @@ from exaflow.controller.services.api.analysis_request_dtos import AnalysisReques
 from exaflow.controller.services.api.analysis_request_validator import (
     _validate_and_apply_preprocessing,
 )
-from exaflow.protos.worker import worker_pb2
 from exaflow.worker.exareme3.udf import udf_service
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import CommonDataElement
@@ -41,8 +39,7 @@ def metadata():
         name: {
             "code": name,
             "label": name,
-            "sql_type": "int" if name == "constant" else "real",
-            "is_categorical": False,
+            "type": "discrete" if name == "constant" else "continuous",
         }
         for name in ("x", "y", "constant")
     }
@@ -88,7 +85,15 @@ def validate(entry, cdes=None, selected=None):
             "missing_values_handler": MissingValuesHandler.get_specification(),
             "minmax_scaler": MinMaxScalerStep.get_specification(),
         },
-        {name: CommonDataElement(**value) for name, value in cdes.items()},
+        {
+            **{name: CommonDataElement(**value) for name, value in cdes.items()},
+            "dataset": CommonDataElement(
+                code="dataset",
+                label="dataset",
+                type="nominal",
+                enumerations={1: "test"},
+            ),
+        },
     )
 
 
@@ -115,9 +120,9 @@ def test_worker_preserves_endpoints_with_asymmetric_output_bounds():
     source_metadata = {"x": metadata()["x"]}
     entry = step(feature_range=[-1e20, -1.0])
     validate(entry, source_metadata, selected=["x"])
-    message = worker_pb2.RunUdfRequest()
-    ParseDict({"preprocessing": preprocessing_steps(["x"], entry)}, message.system_args)
-    transported = MessageToDict(message.system_args, preserving_proto_field_name=True)
+    transported = json.loads(
+        json.dumps({"preprocessing": preprocessing_steps(["x"], entry)})
+    )
     result, result_metadata = (
         udf_service._apply_preprocessing_steps_to_data_and_metadata(
             data=frame,
@@ -128,7 +133,7 @@ def test_worker_preserves_endpoints_with_asymmetric_output_bounds():
     )
     np.testing.assert_array_equal(result["scaled"], [-1e20, -1.0] * 20)
     pd.testing.assert_frame_equal(result[["x"]], original)
-    assert result_metadata["scaled"]["sql_type"] == "real"
+    assert result_metadata["scaled"]["type"] == "continuous"
 
 
 @pytest.mark.parametrize("count", [1, 2, 3])
@@ -155,13 +160,8 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
     coordinator = AggregationCoordinator(2)
 
     def run(index, part):
-        message = worker_pb2.RunUdfRequest()
-        ParseDict(
-            {"preprocessing": preprocessing_steps(list(frame), entry)},
-            message.system_args,
-        )
-        transported = MessageToDict(
-            message.system_args, preserving_proto_field_name=True
+        transported = json.loads(
+            json.dumps({"preprocessing": preprocessing_steps(list(frame), entry)})
         )
         try:
             return udf_service._apply_preprocessing_steps_to_data_and_metadata(
@@ -196,10 +196,9 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
             assert result_metadata[name] == {
                 "code": name,
                 "label": name,
-                "sql_type": "real",
-                "is_categorical": False,
+                "type": "continuous",
             }
-            assert prepared.transformed_cdes[name].sql_type == "real"
+            assert prepared.transformed_cdes[name].type == "continuous"
 
 
 @pytest.mark.parametrize(
@@ -233,13 +232,13 @@ def test_request_requires_a_nonempty_variable_list(variables):
         validate(step(variables=variables))
 
 
-@pytest.mark.parametrize("updates", [{"is_categorical": True}, {"sql_type": "text"}])
+@pytest.mark.parametrize("updates", [{"type": "nominal"}, {"type": "ordinal"}])
 def test_controller_rejects_nonnumerical_sources(updates):
     cdes = metadata()
     cdes["x"].update(updates)
-    if updates.get("is_categorical"):
-        cdes["x"]["enumerations"] = {"a": "a"}
-    with pytest.raises(BadUserInput, match="preprocessing input"):
+    if updates.get("type") in ("nominal", "ordinal", "binary"):
+        cdes["x"]["enumerations"] = {1: "a"}
+    with pytest.raises(BadUserInput, match="should NOT be categorical"):
         validate(step(), cdes)
 
 
