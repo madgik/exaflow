@@ -13,7 +13,7 @@ def payload(sources, *, steps=None, outputs=None, datasets=None):
             "data_model": "dementia:0.1",
             "datasets": datasets
             if datasets is not None
-            else ["edsd0", "edsd1", "edsd2", "edsd3"],
+            else ["EDSD_0", "EDSD_1", "EDSD_2", "EDSD_3"],
             "filters": None,
             "variables": sources,
         },
@@ -65,10 +65,12 @@ def test_maxabs_scaler_public_specification():
     assert spec["variables"]["requires_all"] is False
     assert spec["variables"]["min_count"] == 1
     assert spec["outputs"]["columns"][0]["column_count_from_variables"]
-    assert spec["outputs"]["columns"][0]["type"] == "real"
+    assert spec["outputs"]["columns"][0]["type"] == "continuous"
 
 
-@pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])
+@pytest.mark.parametrize(
+    "datasets", [["EDSD_0"], ["EDSD_0", "EDSD_1", "EDSD_2", "EDSD_3"]]
+)
 @pytest.mark.parametrize(
     "sources",
     [

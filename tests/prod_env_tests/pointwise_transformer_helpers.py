@@ -52,11 +52,18 @@ def stats(result, variable):
     return records[0]["data"]
 
 
+def _dataset_csv_name(dataset: str) -> str:
+    if dataset.startswith("EDSD_"):
+        return f"edsd{dataset.removeprefix('EDSD_')}"
+    return dataset
+
+
 def fixture_values(sources, datasets):
     rows = []
     directory = Path(__file__).parents[1] / "test_data" / "dementia_v_0_1"
     for dataset in datasets:
-        with (directory / f"{dataset}.csv").open(
+        csv_name = _dataset_csv_name(dataset)
+        with (directory / f"{csv_name}.csv").open(
             newline="", encoding="utf-8"
         ) as stream:
             rows.extend(
@@ -79,7 +86,7 @@ def assert_public_specification(name):
     assert spec["variables"]["required"]
     assert spec["required_preprocessing"] == ["missing_values_handler"]
     assert spec["outputs"]["columns"][0]["column_count_from_variables"]
-    assert spec["outputs"]["columns"][0]["type"] == "real"
+    assert spec["outputs"]["columns"][0]["type"] == "continuous"
 
 
 def assert_transformed_outputs(name, operation, sources, datasets, *, centered=False):
@@ -127,13 +134,13 @@ def assert_invalid_contract_then_valid(name, selected, overrides):
     entry = step(name, selected, ["derived"])
     entry["parameters"].update(overrides)
     response = requests.post(
-        analysis_url, json=payload(sources, [entry], [], ["edsd0"]), timeout=(5, 60)
+        analysis_url, json=payload(sources, [entry], [], ["EDSD_0"]), timeout=(5, 60)
     )
     assert response.status_code == 460, response.text
     valid = requests.post(
         analysis_url,
         json=payload(
-            sources, [step(name, [SOURCE], ["derived"])], ["derived"], ["edsd0"]
+            sources, [step(name, [SOURCE], ["derived"])], ["derived"], ["EDSD_0"]
         ),
         timeout=(5, 120),
     )

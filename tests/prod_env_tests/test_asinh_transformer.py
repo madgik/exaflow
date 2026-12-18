@@ -21,7 +21,9 @@ def test_asinh_transformer_public_specification():
     assert_public_specification(NAME)
 
 
-@pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])
+@pytest.mark.parametrize(
+    "datasets", [["EDSD_0"], ["EDSD_0", "EDSD_1", "EDSD_2", "EDSD_3"]]
+)
 @pytest.mark.parametrize(
     "sources",
     [
@@ -49,6 +51,8 @@ def test_asinh_transformer_invalid_contract_then_valid_request(selected, overrid
     assert_invalid_contract_then_valid(NAME, selected, overrides)
 
 
-@pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])
+@pytest.mark.parametrize(
+    "datasets", [["EDSD_0"], ["EDSD_0", "EDSD_1", "EDSD_2", "EDSD_3"]]
+)
 def test_asinh_supports_negative_derived_sources(datasets):
     assert_transformed_outputs(NAME, np.arcsinh, [SOURCE], datasets, centered=True)

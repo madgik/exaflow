@@ -13,7 +13,7 @@ from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
 from tests.algorithm_validation_tests.exareme3.conftest import parse_response
 
 DATA_MODEL = "dementia:0.1"
-DATASETS = [f"edsd{index}" for index in range(10)]
+DATASETS = [f"EDSD_{index}" for index in range(10)]
 KMEANS_VARIABLES = ["leftamygdala", "rightamygdala"]
 GENERATED_CODE = "kmeans_cluster"
 
@@ -79,7 +79,7 @@ def test_saved_centers_replay_into_logistic_regression(creator_parameters):
         "algorithm": {
             "x": [GENERATED_CODE],
             "y": ["gender"],
-            "parameters": {"positive_class": "F"},
+            "parameters": {"positive_class": 1},
         },
     }
 
@@ -103,7 +103,7 @@ def test_controller_rejects_modified_or_unsigned_replay(creator_parameters, tamp
         replay["cluster_variables"].reverse()
         replay["source_context"]["input_fingerprint"] = make_kmeans_input_fingerprint(
             data_model=DATA_MODEL,
-            datasets=DATASETS,
+            datasets=replay["source_context"]["datasets"],
             filters=None,
             feature_names=replay["cluster_variables"],
         )
@@ -125,7 +125,7 @@ def test_controller_rejects_modified_or_unsigned_replay(creator_parameters, tamp
             "algorithm": {
                 "x": [GENERATED_CODE],
                 "y": ["gender"],
-                "parameters": {"positive_class": "F"},
+                "parameters": {"positive_class": 1},
             },
         },
         drop_na=False,
