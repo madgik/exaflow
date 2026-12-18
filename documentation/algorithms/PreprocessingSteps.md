@@ -30,7 +30,7 @@ availability.
 | --- | --- | --- |
 | Missing Values Handler | Drop or impute missing values per variable. | [missing_values/missing_values_handler.py](../../exaflow/algorithms/exareme3/missing_values/missing_values_handler.py) |
 | Outlier Winsorizer | Clip numerical outliers using configured bounds. | [outliers/outlier_winsorizer.py](../../exaflow/algorithms/exareme3/outliers/outlier_winsorizer.py) |
-| Categorical Column Creator | Create a categorical column from filter rules. | [feature_engineering/categorical_column_creator.py](../../exaflow/algorithms/exareme3/feature_engineering/categorical_column_creator.py) |
+| Nominal Column Creator | Create a nominal column from filter rules. | [feature_engineering/nominal_column_creator.py](../../exaflow/algorithms/exareme3/feature_engineering/nominal_column_creator.py) |
 | Standard Scaler | Create numerical columns standardized using pooled sufficient statistics, retaining the sources. | [feature_engineering/standard_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/standard_scaler.py) |
 | Asinh | Create pointwise inverse-hyperbolic-sine outputs, retaining the sources. | [feature_engineering/asinh_transformer.py](../../exaflow/algorithms/exareme3/feature_engineering/asinh_transformer.py) |
 | Square Root | Create nonnegative-source square-root outputs, retaining the sources. | [feature_engineering/sqrt_transformer.py](../../exaflow/algorithms/exareme3/feature_engineering/sqrt_transformer.py) |
@@ -277,9 +277,7 @@ count from `selected_components`. Standard, Min-Max, and Max-Abs Scalers derive
 their output count from the step's `variables` list using
 `column_count_from_variables`.
 
-Each column has a physical `type` and statistical `stattype`. Numerical columns
-serialize `enumerations: null`. Fixed definitions serialize
-`column_count_param: null`; unused enumeration-source references are also null.
+Each column declares a CDE `type` (`continuous`, `discrete`, `nominal`, `ordinal`, or `binary`). Numerical columns serialize `enumerations: null`. Fixed definitions serialize `column_count_param: null`; unused enumeration-source references are also null.
 Nominal columns require a source rule:
 `dict_keys` uses `source_parameter_name` and can include an
 `additional_value_parameter_name`; `prefixed_range` additionally requires

@@ -4,7 +4,7 @@ import pandas as pd
 from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
 from exaflow.algorithms.fedloom.compose.column_transformer import make_column_selector
 from exaflow.algorithms.fedloom.compose.passthrough import Passthrough
-from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
+from exaflow.algorithms.fedloom.feature_engineering.one_hot_encoder import OneHotEncoder
 
 
 class DummyAggClient:

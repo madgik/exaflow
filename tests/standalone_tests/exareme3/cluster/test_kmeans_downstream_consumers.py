@@ -23,7 +23,7 @@ def test_full_kmeans_column_can_be_consumed_as_categorical_covariate():
             },
             "source_context": {
                 "data_model": "dm:0.1",
-                "datasets": ["dataset"],
+                "datasets": [1],
                 "input_fingerprint": "fingerprint",
             },
             "available_outputs": [
@@ -55,4 +55,4 @@ def test_full_kmeans_column_can_be_consumed_as_categorical_covariate():
         data=pd.DataFrame({"x": [0.0, 9.0], "y": [1.0, 10.0]})
     )
 
-    assert transformed["cluster"].tolist() == ["cluster_1", "cluster_2"]
+    assert transformed["cluster"].tolist() == [1, 2]

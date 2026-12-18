@@ -199,36 +199,6 @@ class LogisticRegression(Estimator):
         return X, y
 
     @staticmethod
-    def coerce_positive_class(series, positive_class):
-        """
-        Try to cast `positive_class` to the dtype of the provided series.
-        This avoids mismatches such as comparing numeric columns to string labels.
-        """
-        if positive_class is None:
-            return positive_class
-
-        try:
-            dtype = series.dtype
-        except Exception:
-            return positive_class
-
-        try:
-            if hasattr(dtype, "type"):
-                return dtype.type(positive_class)
-        except Exception:
-            pass
-
-        try:
-            first_valid = series.dropna()
-            if len(first_valid):
-                sample = first_valid.iloc[0]
-                return type(sample)(positive_class)
-        except Exception:
-            pass
-
-        return positive_class
-
-    @staticmethod
     def _add_intercept(X: np.ndarray) -> np.ndarray:
         if X.ndim == 1:
             X = X.reshape(-1, 1)

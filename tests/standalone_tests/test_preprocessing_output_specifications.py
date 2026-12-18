@@ -5,8 +5,11 @@ import pytest
 from pydantic import ValidationError
 
 from exaflow.algorithms import specifications as specs
-from exaflow.algorithms.exareme3.feature_engineering.categorical_column_creator import (
-    CategoricalColumnCreator,
+from exaflow.algorithms.exareme3.feature_engineering.nominal_column_creator import (
+    NominalColumnCreator,
+)
+from exaflow.algorithms.exareme3.feature_engineering.nominal_column_creator import (
+    _evaluate_filter_rule,
 )
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.utils.output_specifications import resolve_output_metadata
@@ -47,11 +50,7 @@ def _spec(columns=None, **parameters):
         variables=specs.PreprocessingVariableSpecification(
             label="Variables",
             desc="Variables to project.",
-            types=[specs.InputDataType.INT, specs.InputDataType.TEXT],
-            stattypes=[
-                specs.InputDataStatType.NUMERICAL,
-                specs.InputDataStatType.NOMINAL,
-            ],
+            types=[specs.StatType.DISCRETE, specs.StatType.NOMINAL],
             required=True,
         ),
         parameters={
@@ -63,8 +62,8 @@ def _spec(columns=None, **parameters):
             "columns": columns
             if columns is not None
             else [
-                {"type": "real", "stattype": "numerical"},
-                {"type": "real", "stattype": "numerical"},
+                {"type": "continuous"},
+                {"type": "continuous"},
             ],
         },
     )
@@ -74,8 +73,7 @@ def _range_spec():
     return _spec(
         [
             {
-                "type": "text",
-                "stattype": "nominal",
+                "type": "nominal",
                 "enumerations": {
                     "source_parameter_name": "count",
                     "source_type": "prefixed_range",
@@ -141,7 +139,7 @@ def test_two_numerical_outputs_controller_and_worker_contract(monkeypatch):
     assert inputdata.variables[-2:] == ["pca_1", "pca_2"]
     assert transformed[["pca_1", "pca_2"]].values.tolist() == [[10, 40], [20, 80]]
     for name in params["new_column_names"]:
-        assert cdes[name].sql_type == metadata[name]["sql_type"] == "real"
+        assert cdes[name].type == metadata[name]["type"] == "continuous"
         assert not cdes[name].is_categorical
         assert cdes[name].enumerations is None
     serialized = _convert_transformer_specification_to_dto(_spec()).model_dump(
@@ -149,15 +147,13 @@ def test_two_numerical_outputs_controller_and_worker_contract(monkeypatch):
     )
     assert serialized["outputs"]["columns"] == [
         {
-            "type": "real",
-            "stattype": "numerical",
+            "type": "continuous",
             "column_count_param": None,
             "column_count_from_variables": False,
             "enumerations": None,
         },
         {
-            "type": "real",
-            "stattype": "numerical",
+            "type": "continuous",
             "column_count_param": None,
             "column_count_from_variables": False,
             "enumerations": None,
@@ -229,13 +225,11 @@ def test_rejects_invalid_names(names):
 @pytest.mark.parametrize(
     "column",
     [
-        {"type": "text", "stattype": "nominal"},
-        {"type": "text", "stattype": "numerical"},
-        {"type": "real", "stattype": "nominal"},
-        {"type": "jsonObject", "stattype": "numerical"},
+        {"type": "nominal"},
+        {"type": "real"},
+        {"type": "jsonObject"},
         {
-            "type": "real",
-            "stattype": "numerical",
+            "type": "continuous",
             "enumerations": {
                 "source_parameter_name": "count",
                 "source_type": "prefixed_range",
@@ -291,8 +285,7 @@ def test_rejects_empty_columns_and_invalid_parameter_references():
         _spec(
             [
                 {
-                    "type": "text",
-                    "stattype": "nominal",
+                    "type": "nominal",
                     "enumerations": {
                         "source_parameter_name": "missing",
                         "source_type": "dict_keys",
@@ -322,13 +315,12 @@ def test_rejects_invalid_range_parameter_references(name, parameter):
         specs.PreprocessingStepSpecification.model_validate(specification)
 
 
-def test_accepts_integer_numerical_and_nominal_columns():
+def test_accepts_discrete_and_ordinal_columns():
     specification = _spec(
         [
-            {"type": "int", "stattype": "numerical"},
+            {"type": "discrete"},
             {
-                "type": "int",
-                "stattype": "nominal",
+                "type": "ordinal",
                 "enumerations": {
                     "source_parameter_name": "rules",
                     "source_type": "dict_keys",
@@ -345,9 +337,9 @@ def test_accepts_integer_numerical_and_nominal_columns():
         },
         {},
     )
-    assert resolved["count"]["sql_type"] == resolved["category"]["sql_type"] == "int"
-    assert not resolved["count"]["is_categorical"]
-    assert resolved["category"]["enumerations"] == {"1": "1", "2": "2"}
+    assert resolved["count"]["type"] == "discrete"
+    assert resolved["category"]["type"] == "ordinal"
+    assert resolved["category"]["enumerations"] == {1: "1", 2: "2"}
 
 
 @pytest.mark.parametrize(
@@ -370,8 +362,7 @@ def test_independent_categories_and_mixed_outputs():
     specification = _spec(
         [
             {
-                "type": "text",
-                "stattype": "nominal",
+                "type": "nominal",
                 "enumerations": {
                     "source_parameter_name": "rules",
                     "source_type": "dict_keys",
@@ -379,14 +370,13 @@ def test_independent_categories_and_mixed_outputs():
                 },
             },
             {
-                "type": "text",
-                "stattype": "nominal",
+                "type": "nominal",
                 "enumerations": {
                     "source_parameter_name": "other_rules",
                     "source_type": "dict_keys",
                 },
             },
-            {"type": "real", "stattype": "numerical"},
+            {"type": "continuous"},
         ],
         rules=_parameter(specs.ParameterType.DICT),
         other_rules=_parameter(specs.ParameterType.DICT),
@@ -399,8 +389,8 @@ def test_independent_categories_and_mixed_outputs():
         "default": "low",
     }
     resolved = resolve_output_metadata(specification, params, {})
-    assert resolved["risk"]["enumerations"] == {"low": "low"}
-    assert resolved["response"]["enumerations"] == {"yes": "yes", "no": "no"}
+    assert resolved["risk"]["enumerations"] == {1: "low"}
+    assert resolved["response"]["enumerations"] == {1: "yes", 2: "no"}
     assert "enumerations" not in resolved["score"]
     params.pop("default")
     assert resolve_output_metadata(specification, params, {}) == resolved
@@ -410,7 +400,7 @@ def test_independent_categories_and_mixed_outputs():
 def test_rejects_invalid_dictionary_enumerations(rules):
     with pytest.raises(BadUserInput):
         resolve_output_metadata(
-            CategoricalColumnCreator.get_specification(),
+            NominalColumnCreator.get_specification(),
             {
                 "new_column_names": ["risk"],
                 "rules": rules,
@@ -430,9 +420,9 @@ def test_range_generation_and_metadata_contradictions():
         },
         {},
     )
-    assert list(resolved["group"]["enumerations"]) == [
-        f"custom__9_{i}" for i in range(1, 13)
-    ]
+    assert resolved["group"]["enumerations"] == {
+        i: f"custom__9_{i}" for i in range(1, 13)
+    }
     with pytest.raises(ValueError, match="metadata|Metadata"):
         validate_output_metadata(resolved, {"group": {}}, ["group"])
     with pytest.raises(ValueError, match="order"):
@@ -446,7 +436,7 @@ def test_range_generation_and_metadata_contradictions():
 )
 def test_categorical_creator_rejects_invalid_default_at_runtime(default):
     with pytest.raises(BadUserInput, match="Enumeration values must be nonblank"):
-        CategoricalColumnCreator(
+        NominalColumnCreator(
             variables=["age"],
             params={
                 "new_column_names": ["risk"],
@@ -457,7 +447,7 @@ def test_categorical_creator_rejects_invalid_default_at_runtime(default):
 
 
 def test_categorical_creator_transform_keeps_default():
-    creator = CategoricalColumnCreator(
+    creator = NominalColumnCreator(
         variables=["age"],
         params={
             "new_column_names": ["risk"],
@@ -469,5 +459,58 @@ def test_categorical_creator_transform_keeps_default():
         data=pd.DataFrame({"age": pd.array([20, 80, None], dtype="Int64")}),
         metadata={},
     )
-    assert data["risk"].tolist() == ["low", "high", "low"]
-    assert metadata["risk"]["enumerations"] == {"high": "high", "low": "low"}
+    assert data["risk"].tolist() == [2, 1, 2]
+    assert metadata["risk"]["enumerations"] == {1: "high", 2: "low"}
+
+
+def test_filter_rules_handle_nullable_integer_codes():
+    series = pd.Series([1, 2, 2, None], dtype="Int32")
+    assert _evaluate_filter_rule(
+        series, {"operator": "equal", "value": 1}
+    ).tolist() == [
+        True,
+        False,
+        False,
+        False,
+    ]
+    assert _evaluate_filter_rule(series, {"operator": "in", "value": [2]}).tolist() == [
+        False,
+        True,
+        True,
+        False,
+    ]
+    assert _evaluate_filter_rule(
+        series, {"operator": "not_in", "value": [1]}
+    ).tolist() == [
+        False,
+        True,
+        True,
+        False,
+    ]
+    assert _evaluate_filter_rule(
+        series, {"operator": "greater", "value": 1}
+    ).tolist() == [
+        False,
+        True,
+        True,
+        False,
+    ]
+    assert _evaluate_filter_rule(
+        series, {"operator": "between", "value": [1, 2]}
+    ).tolist() == [True, True, True, False]
+    assert _evaluate_filter_rule(
+        series, {"operator": "not_between", "value": [1, 1]}
+    ).tolist() == [False, True, True, False]
+
+    text_series = pd.Series(["a", "b"], dtype=object)
+    assert _evaluate_filter_rule(
+        text_series, {"operator": "equal", "value": "a"}
+    ).tolist() == [True, False]
+
+    text_digits = pd.Series(["1", "2"], dtype=object)
+    assert _evaluate_filter_rule(
+        text_digits, {"operator": "equal", "value": 1}
+    ).tolist() == [False, False]
+    assert _evaluate_filter_rule(
+        text_digits, {"operator": "in", "value": [1]}
+    ).tolist() == [False, False]

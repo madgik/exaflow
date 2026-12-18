@@ -56,16 +56,18 @@ class AnovaTwoWay(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Numerical outcome variable.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Factors",
                 desc="Two categorical factors.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
+                ],
                 required=True,
                 min_count=2,
                 max_count=2,
@@ -111,8 +113,10 @@ class AnovaTwoWay(Algorithm):
 @exareme3_udf(with_aggregation_server=True)
 def local_step(agg_client, data, x1, x2, y, sstype):
     aggregator = NumpyAggregator(agg_client)
-    levels_a = aggregator.fed_union(data[x1].to_numpy(copy=False)).tolist()
-    levels_b = aggregator.fed_union(data[x2].to_numpy(copy=False)).tolist()
+    # Factor levels are native CDE codes; passing the Series keeps integer
+    # codes integers instead of widening them through numpy conversions.
+    levels_a = aggregator.fed_union(data[x1]).tolist()
+    levels_b = aggregator.fed_union(data[x2]).tolist()
 
     model = FedloomAnovaTwoWay(agg_client=agg_client, sstype=sstype)
     model.fit(

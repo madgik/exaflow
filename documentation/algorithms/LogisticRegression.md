@@ -7,9 +7,10 @@ Shared federated cross-validation utilities remain under `model_selection`.
 
 ## Overview
 
-Logistic regression models a binary outcome as a function of numerical and/or
-categorical covariates. The selected positive class is encoded as `1`; all other
-outcome classes are encoded as `0`.
+Logistic regression models an outcome as a function of numerical and/or
+categorical covariates. The outcome may be `binary`, `ordinal`, or `nominal`;
+the selected positive class is encoded as `1` and every other declared level
+is encoded as `0`.
 
 ## Inputs
 
@@ -17,14 +18,14 @@ outcome classes are encoded as `0`.
 
 | Input | Description |
 |---|---|
-| `y` | Nominal outcome variable converted to binary using `positive_class`. |
+| `y` | Outcome variable. `binary`, `ordinal`, and `nominal` variables are accepted and converted to binary with `positive_class`. |
 | `x` | One or more numerical or categorical covariates. |
 
 ### Parameters
 
 | Parameter | Description | Default |
 |---|---|---|
-| `positive_class` | Outcome category treated as the positive outcome. | Required |
+| `positive_class` | One of the declared levels of `y`, treated as the positive outcome. | Required |
 
 ## Method
 
@@ -32,7 +33,14 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 
 ## Application integration
 
-The wrapper maps the selected `positive_class` to 1 and all other outcome levels to 0, one-hot encodes categorical covariates, and always includes an intercept. Required missing-value preprocessing runs before fitting.
+The wrapper accepts `binary`, `ordinal`, and `nominal` outcomes; the outcome
+is converted to binary rather than rejected. The selected `positive_class` is
+one of the declared levels of `y`; it is mapped to `1` and all other declared
+levels to `0`. Levels are never inferred or collapsed. Covariates are coded by
+CDE type (`binary` 0/1, `ordinal` `0..K-1` in declared level order, `nominal`
+one-hot), and a missing value or undeclared level in a `binary` or `ordinal`
+covariate raises an error. The model always includes an intercept. Required
+missing-value preprocessing runs before fitting.
 
 ## Outputs
 

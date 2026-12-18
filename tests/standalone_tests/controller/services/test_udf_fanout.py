@@ -77,9 +77,7 @@ def _make_engine(handlers):
         request_id="fanout-req",
         context_id="fanout-ctx",
         tasks_handlers=handlers,
-        inputdata=Inputdata(
-            data_model="data_model", datasets=["dataset"], variables=["x"]
-        ),
+        inputdata=Inputdata(data_model="data_model", datasets=[0], variables=["x"]),
         metadata={},
     )
 

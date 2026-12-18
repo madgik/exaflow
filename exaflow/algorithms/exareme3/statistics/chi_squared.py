@@ -19,8 +19,8 @@ class ChiSquaredResult(BaseModel):
     p_value: float
     dof: int
     expected: List[List[float]]
-    x_labels: List[str]
-    y_labels: List[str]
+    x_labels: List[int]
+    y_labels: List[int]
 
 
 class ChiSquared(Algorithm):
@@ -48,16 +48,22 @@ class ChiSquared(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Categorical outcome variable.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
+                ],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Factor",
                 desc="Categorical factor variable.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
+                ],
                 required=True,
                 max_count=1,
             ),

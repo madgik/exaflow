@@ -9,7 +9,9 @@ cross-validation utilities retain their `model_selection` location.
 
 `linear_regression_cv` fits an ordinary least squares model on each training
 fold and evaluates predictions on the corresponding held-out rows. The model
-includes an intercept and one-hot encoded categorical predictors. Results
+includes an intercept; binary predictors are one 0/1 column, ordinal predictors
+one integer column in declared level order, and nominal predictors are one-hot
+encoded. Results
 summarize RMSE, R-squared, MAE, and an F diagnostic across folds.
 
 ## Inputs

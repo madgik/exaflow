@@ -30,8 +30,7 @@ class Log1pTransformerStep(PreprocessingStep):
             variables=specs.PreprocessingVariableSpecification(
                 label="Source variables",
                 desc="Numerical variables to transform independently.",
-                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
                 min_count=1,
             ),
@@ -48,8 +47,7 @@ class Log1pTransformerStep(PreprocessingStep):
                 new_column_names_param="new_column_names",
                 columns=[
                     specs.PreprocessingOutputColumnSpecification(
-                        type=specs.InputDataType.REAL,
-                        stattype=specs.InputDataStatType.NUMERICAL,
+                        type=specs.StatType.CONTINUOUS,
                         column_count_from_variables=True,
                     )
                 ],

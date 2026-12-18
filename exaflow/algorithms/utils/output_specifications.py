@@ -2,8 +2,8 @@
 
 from numbers import Integral
 
-from exaflow.algorithms.specifications import InputDataStatType
 from exaflow.algorithms.specifications import PreprocessingOutputEnumerationSource
+from exaflow.datatypes import CATEGORICAL_STAT_TYPES
 
 
 def resolve_output_metadata(
@@ -63,14 +63,13 @@ def resolve_output_metadata(
         column for column, width in zip(outputs.columns, widths) for _ in range(width)
     )
     for name, column in zip(names, expanded_columns):
-        nominal = column.stattype == InputDataStatType.NOMINAL
+        categorical = column.type in CATEGORICAL_STAT_TYPES
         metadata = {
             "code": name,
             "label": name,
-            "sql_type": column.type.value,
-            "is_categorical": nominal,
+            "type": column.type.value,
         }
-        if nominal:
+        if categorical:
             enums = column.enumerations
             source = value(enums.source_parameter_name)
             if enums.source_type == PreprocessingOutputEnumerationSource.DICT_KEYS:
@@ -79,13 +78,9 @@ def resolve_output_metadata(
                         f"'{enums.source_parameter_name}' must be a nonempty dictionary."
                     )
                 categories = list(source)
-                additional_parameter = enums.additional_value_parameter_name
-                if additional_parameter is not None:
-                    additional = value(additional_parameter)
-                    if (
-                        additional is not None
-                        or specification.parameters[additional_parameter].required
-                    ):
+                if enums.additional_value_parameter_name is not None:
+                    additional = value(enums.additional_value_parameter_name)
+                    if additional is not None and additional not in categories:
                         categories.append(additional)
             else:
                 prefix = value(enums.prefix_parameter_name)
@@ -98,7 +93,9 @@ def resolve_output_metadata(
                 for category in categories
             ):
                 raise BadUserInput("Enumeration values must be nonblank strings.")
-            metadata["enumerations"] = {category: category for category in categories}
+            metadata["enumerations"] = {
+                index: category for index, category in enumerate(categories, start=1)
+            }
         resolved[name] = metadata
     return resolved
 
@@ -124,7 +121,9 @@ def validate_output_metadata(expected, metadata, variables):
             raise ValueError(
                 f"Metadata for output column '{name}' contradicts its specification."
             )
-        if not declared["is_categorical"] and actual.get("enumerations"):
+        if declared["type"] not in CATEGORICAL_STAT_TYPES and actual.get(
+            "enumerations"
+        ):
             raise ValueError(
                 f"Numerical output column '{name}' cannot have enumerations."
             )

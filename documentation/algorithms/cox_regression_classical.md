@@ -19,8 +19,8 @@ baseline hazard unspecified.
 
 | Parameter | Description | Default |
 |---|---|---|
-| `event_var` | Variable from `x` used to build the binary event vector. | Required |
-| `positive_class` | Event level mapped to `1`; other observed levels map to `0`. | Optional |
+| `event_var` | Variable from `x` used to build the binary event vector. Must be declared `binary`; `nominal` and `ordinal` variables are rejected, never converted. | Required |
+| `positive_class` | Level code of the binary event variable mapped to `1`; the other level maps to `0`. Must be one of the levels declared for `event_var`; nothing is inferred from the stored values. | Required |
 
 ## Method
 
@@ -28,7 +28,7 @@ The mathematical method, library API, aggregation flow, numerical decisions, ref
 
 ## Application integration
 
-The wrapper interprets `0/1` and Boolean event variables automatically; other categorical event variables require `positive_class`. It one-hot encodes categorical covariates and constructs the library target as `[time, event]`. Missing-value preprocessing precedes fitting.
+The wrapper requires `event_var` to be declared `binary` and `positive_class` to be one of its declared level codes; the selected level is mapped to `1` and the other level to `0`, and nothing is inferred from the stored values. Covariates are coded by CDE type (`binary` 0/1, `ordinal` `0..K-1` in declared level order, `nominal` one-hot), and a missing value or undeclared level in a `binary` or `ordinal` covariate raises an error. The library target is constructed as `[time, event]`. Missing-value preprocessing precedes fitting.
 
 ## Outputs
 

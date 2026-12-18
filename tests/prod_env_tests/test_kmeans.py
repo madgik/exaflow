@@ -46,6 +46,51 @@ def test_kmeans_reporting_returns_privacy_safe_report(hippocampus_payload):
     }
 
 
+def test_kmeans_reporting_elbow_returns_selected_k_and_elbow_payload():
+    payload = {
+        "inputdata": {
+            "data_model": "dementia:0.1",
+            "datasets": [
+                "EDSD_0",
+                "EDSD_1",
+                "EDSD_2",
+                "EDSD_3",
+                "EDSD_4",
+                "EDSD_5",
+                "EDSD_6",
+                "EDSD_7",
+                "EDSD_8",
+                "EDSD_9",
+            ],
+            "filters": None,
+            "variables": ["lefthippocampus", "righthippocampus"],
+        },
+        "preprocessing": None,
+        "algorithm": {
+            "x": None,
+            "y": ["lefthippocampus", "righthippocampus"],
+            "parameters": {
+                "k_selection": "elbow",
+                "k_min": 2,
+                "k_max": 4,
+                "tol": 0.0001,
+                "maxiter": 100,
+            },
+        },
+    }
+
+    response = analysis_request("kmeans", payload)
+    result = parse_response(response)
+
+    assert result["result_type"] == "privacy_safe_cluster_report"
+    assert result["k_selection"] == "elbow"
+    assert 2 <= result["selected_k"] <= 4
+    assert result["elbow"]["k_min"] == 2
+    assert result["elbow"]["k_max"] == 4
+    assert result["elbow"]["selected_k"] == result["selected_k"]
+    assert set(result["elbow"]["inertia_by_k"]) == {"2", "3", "4"}
+
+
 def test_manual_kmeans_rejects_small_clusters_without_exporting_centers(
     hippocampus_payload,
 ):

@@ -23,8 +23,7 @@ def test_sqrt_transformer_wrapper_retains_source_without_an_aggregation_client()
             "x": {
                 "code": "x",
                 "label": "x",
-                "sql_type": "real",
-                "is_categorical": False,
+                "type": "continuous",
             }
         },
     )
@@ -33,7 +32,6 @@ def test_sqrt_transformer_wrapper_retains_source_without_an_aggregation_client()
     assert metadata["derived"] == {
         "code": "derived",
         "label": "derived",
-        "sql_type": "real",
-        "is_categorical": False,
+        "type": "continuous",
     }
     assert not step.aggregation_server_required()

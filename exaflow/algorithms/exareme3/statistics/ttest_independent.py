@@ -54,16 +54,18 @@ class TTestIndependent(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Numerical variable compared between groups.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Grouping variable",
                 desc="Categorical variable containing the two groups.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
+                ],
                 required=True,
                 max_count=1,
             ),
@@ -93,7 +95,7 @@ class TTestIndependent(Algorithm):
                 "groupA": specs.ParameterSpecification(
                     label="Group A",
                     desc="Grouping-variable category used as group A.",
-                    types=[specs.ParameterType.TEXT, specs.ParameterType.INT],
+                    types=[specs.ParameterType.INT],
                     required=True,
                     multiple=False,
                     enums=specs.ParameterEnumSpecification(
@@ -104,7 +106,7 @@ class TTestIndependent(Algorithm):
                 "groupB": specs.ParameterSpecification(
                     label="Group B",
                     desc="Grouping-variable category used as group B.",
-                    types=[specs.ParameterType.TEXT, specs.ParameterType.INT],
+                    types=[specs.ParameterType.INT],
                     required=True,
                     multiple=False,
                     enums=specs.ParameterEnumSpecification(

@@ -3,6 +3,7 @@
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.feature_engineering import StandardScaler
+from exaflow.datatypes import StatType
 
 
 class StandardScalerStep(PreprocessingStep):
@@ -37,8 +38,7 @@ class StandardScalerStep(PreprocessingStep):
             variables=specs.PreprocessingVariableSpecification(
                 label="Source variables",
                 desc="Numerical variables to standardize.",
-                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
                 min_count=1,
             ),
@@ -55,8 +55,7 @@ class StandardScalerStep(PreprocessingStep):
                 new_column_names_param="new_column_names",
                 columns=[
                     specs.PreprocessingOutputColumnSpecification(
-                        type=specs.InputDataType.REAL,
-                        stattype=specs.InputDataStatType.NUMERICAL,
+                        type=StatType.CONTINUOUS,
                         column_count_from_variables=True,
                     )
                 ],

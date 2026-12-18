@@ -22,6 +22,7 @@ from exaflow.algorithms.fedloom.cluster.kmeans import INIT_RANDOM_RANGE
 from exaflow.algorithms.fedloom.cluster.kmeans import KMeans
 from exaflow.algorithms.fedloom.cluster.kmeans import assign_clusters
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
+from exaflow.datatypes import StatType
 from exaflow.utils import verify_output_signature
 from exaflow.worker_communication import BadUserInput
 
@@ -33,7 +34,9 @@ class KMeansClusterCreator(PreprocessingStep):
         super().__init__(variables=variables, params=params)
         declared = self.output_metadata
         self._code = next(iter(declared))
-        self._cluster_ids = list(declared[self._code]["enumerations"])
+        enumerations = declared[self._code]["enumerations"]
+        self._cluster_codes = list(enumerations.keys())
+        self._cluster_ids = list(enumerations.values())
         self._reusable_preprocessing = self._parse_reusable_preprocessing()
         self._cluster_variables = self._resolve_cluster_variables()
         self._centers = None
@@ -69,8 +72,7 @@ class KMeansClusterCreator(PreprocessingStep):
             variables=specs.PreprocessingVariableSpecification(
                 label="Clustering variables",
                 desc="Numerical variables used for clustering.",
-                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
                 min_count=1,
             ),
@@ -163,8 +165,7 @@ class KMeansClusterCreator(PreprocessingStep):
                 new_column_names_param="new_column_names",
                 columns=[
                     specs.PreprocessingOutputColumnSpecification(
-                        type=specs.InputDataType.TEXT,
-                        stattype=specs.InputDataStatType.NOMINAL,
+                        type=StatType.NOMINAL,
                         enumerations=specs.PreprocessingOutputEnumerationsSpecification(
                             source_parameter_name="k",
                             source_type=specs.PreprocessingOutputEnumerationSource.PREFIXED_RANGE,
@@ -253,11 +254,11 @@ class KMeansClusterCreator(PreprocessingStep):
                 for cluster_id in self._cluster_ids
             ]
         labels = assign_clusters(data.loc[:, self._cluster_variables], centers)
-        cluster_ids = self._cluster_ids
+        cluster_codes = self._cluster_codes
         data[self._code] = pd.Series(
-            [cluster_ids[int(label)] for label in labels],
+            [cluster_codes[int(label)] for label in labels],
             index=data.index,
-            dtype=object,
+            dtype="Int64",
         )
         return data
 

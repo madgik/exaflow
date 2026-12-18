@@ -8,14 +8,15 @@ from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom import DescriptiveStatistics
+from exaflow.datatypes import StatType
 
-HistogramBin = Union[float, str]
+HistogramBin = Union[int, float]
 
 
 class HistogramResultItem(BaseModel):
     var: str
     grouping_var: Optional[str] = None
-    grouping_enum: Optional[str] = None
+    grouping_enum: Optional[int] = None
     bins: List[HistogramBin]
     counts: List[Optional[int]]
 
@@ -56,13 +57,11 @@ class Histogram(Algorithm):
                 label="Variable",
                 desc="Numerical or categorical variable to bin into a histogram.",
                 types=[
-                    specs.InputDataType.REAL,
-                    specs.InputDataType.INT,
-                    specs.InputDataType.TEXT,
-                ],
-                stattypes=[
-                    specs.InputDataStatType.NUMERICAL,
-                    specs.InputDataStatType.NOMINAL,
+                    specs.StatType.CONTINUOUS,
+                    specs.StatType.DISCRETE,
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
                 ],
                 required=True,
                 max_count=1,
@@ -70,8 +69,11 @@ class Histogram(Algorithm):
             x=specs.InputDataSpecification(
                 label="Grouping variables",
                 desc="Optional categorical variables for grouped histograms.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
+                ],
                 required=False,
             ),
             parameters={
@@ -120,10 +122,7 @@ class Histogram(Algorithm):
         if histogram_type is None:
             histogram_type = default_histogram_type
 
-        is_integer = (
-            self.metadata.get(y_var, {}).get("sql_type")
-            == specs.InputDataType.INT.value
-        )
+        is_integer = self.metadata.get(y_var, {}).get("type") == StatType.DISCRETE
 
         payload = self.run_local_udf(
             func=local_step,
