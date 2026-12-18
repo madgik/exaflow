@@ -1,7 +1,7 @@
+import json
+
 import pandas as pd
 import pytest
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import ParseDict
 from pydantic import SecretBytes
 
 from exaflow.algorithms.exareme3.cluster.kmeans import KMeansReusablePreprocessing
@@ -23,7 +23,7 @@ from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 
 
 def _inputdata():
-    return Inputdata(data_model="dm:0.1", datasets=["dataset"], variables=["x", "y"])
+    return Inputdata(data_model="dm:0.1", datasets=[1], variables=["x", "y"])
 
 
 def _reusable():
@@ -39,10 +39,10 @@ def _reusable():
             },
             "source_context": {
                 "data_model": "dm:0.1",
-                "datasets": ["dataset"],
+                "datasets": [1],
                 "input_fingerprint": make_kmeans_input_fingerprint(
                     data_model="dm:0.1",
-                    datasets=["dataset"],
+                    datasets=[1],
                     filters=None,
                     feature_names=["x", "y"],
                 ),
@@ -103,7 +103,7 @@ def test_reusable_parameters_replay_same_assignments():
     )
 
     assert creator.check_min_rows is False
-    assert transformed["cluster"].tolist() == ["cluster_1", "cluster_2"]
+    assert transformed["cluster"].tolist() == [1, 2]
 
 
 def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch):
@@ -111,28 +111,29 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch
     parameters = build_kmeans_preprocessing_parameters(
         _reusable(), new_column_names=["cluster"]
     )
-    request = worker_pb2.RunUdfRequest()
-    ParseDict(
-        {
-            "preprocessing": [
-                {
-                    "name": "kmeans_cluster_creator",
-                    "variables": ["x", "y"],
-                    "parameters": parameters,
-                }
-            ]
-        },
-        request.system_args,
+    request = worker_pb2.RunUdfRequest(
+        system_args=json.dumps(
+            {
+                "preprocessing": [
+                    {
+                        "name": "kmeans_cluster_creator",
+                        "variables": ["x", "y"],
+                        "parameters": parameters,
+                    }
+                ]
+            }
+        ).encode("utf-8")
     )
-    system_args = MessageToDict(request.system_args)
+    system_args = json.loads(request.system_args)
     transported_parameters = system_args["preprocessing"][0]["parameters"]
-    assert type(transported_parameters["k"]) is float
+    # The JSON-bytes wire keeps integer parameters exact.
+    assert type(transported_parameters["k"]) is int
 
     KMeansClusterCreator(
         variables=["x", "y"], params=transported_parameters
     ).validate_params(
         inputdata=Inputdata(
-            data_model="dm:0.1", datasets=["dataset"], variables=["x", "y", "outcome"]
+            data_model="dm:0.1", datasets=[1], variables=["x", "y", "outcome"]
         ),
         metadata={},
     )
@@ -151,10 +152,10 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch
         preprocessing=system_args["preprocessing"],
         agg_client=DummyAggClient(),
     )
-    assert data["cluster"].tolist() == ["cluster_1"] * 12 + ["cluster_2"] * 12
+    assert data["cluster"].tolist() == [1] * 12 + [2] * 12
     assert metadata["cluster"]["enumerations"] == {
-        "cluster_1": "cluster_1",
-        "cluster_2": "cluster_2",
+        1: "cluster_1",
+        2: "cluster_2",
     }
     result = local_step(
         agg_client=DummyAggClient(),
@@ -163,6 +164,7 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch
         x_vars=["cluster"],
         categorical_vars=["cluster"],
         numerical_vars=[],
+        metadata=metadata,
     )
     assert result["n_obs"] == 24
     assert result["coefficients"] == pytest.approx([5.5, 12.0])
@@ -179,7 +181,7 @@ def test_reusable_signature_rejects_tampering_with_recomputed_fingerprint(change
     elif change == "feature_order":
         payload["cluster_variables"].reverse()
     elif change in {"data_model", "datasets"}:
-        value = "other:1" if change == "data_model" else ["other"]
+        value = "other:1" if change == "data_model" else [999]
         current = current.model_copy(update={change: value})
         payload["source_context"][change] = value
     else:

@@ -25,15 +25,15 @@ def _make_algorithm(params):
         logger=Mock(),
         inputdata=Inputdata(
             data_model="dm:0.1",
-            datasets=["d1"],
+            datasets=[1],
             variables=["x1", "x_cat", "y1"],
         ),
         x=["x1", "x_cat"],
         y=["y1"],
         metadata={
-            "x1": {"is_categorical": False},
-            "x_cat": {"is_categorical": True},
-            "y1": {"is_categorical": False},
+            "x1": {"type": "continuous"},
+            "x_cat": {"type": "nominal"},
+            "y1": {"type": "continuous"},
         },
         parameters=params,
     )
@@ -116,16 +116,10 @@ def test_validate_params_rejects_invalid_configuration(params, message):
 def test_get_specification_accepts_only_numerical_variables():
     spec = OutlierReport.get_specification()
 
-    assert spec.y.types == [
-        specs.InputDataType.REAL,
-        specs.InputDataType.INT,
-    ]
-    assert spec.x.types == [
-        specs.InputDataType.REAL,
-        specs.InputDataType.INT,
-    ]
-    assert spec.y.stattypes == [specs.InputDataStatType.NUMERICAL]
-    assert spec.x.stattypes == [specs.InputDataStatType.NUMERICAL]
+    assert not hasattr(spec.y, "stattypes")
+    assert not hasattr(spec.x, "stattypes")
+    assert spec.y.types == [specs.StatType.CONTINUOUS, specs.StatType.DISCRETE]
+    assert spec.x.types == [specs.StatType.CONTINUOUS, specs.StatType.DISCRETE]
 
 
 @pytest.mark.parametrize(

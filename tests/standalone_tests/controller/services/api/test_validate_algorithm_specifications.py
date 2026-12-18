@@ -1,11 +1,11 @@
+import json
+
 import pytest
 from pydantic import ValidationError
 
 from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import InputDataSpecification
-from exaflow.algorithms.specifications import InputDataStatType
-from exaflow.algorithms.specifications import InputDataType
 from exaflow.algorithms.specifications import ParameterDictValueType
 from exaflow.algorithms.specifications import ParameterEnumSpecification
 from exaflow.algorithms.specifications import ParameterEnumType
@@ -13,13 +13,14 @@ from exaflow.algorithms.specifications import ParameterSpecification
 from exaflow.algorithms.specifications import ParameterType
 from exaflow.algorithms.specifications import PreprocessingStepSpecification
 from exaflow.algorithms.specifications import PreprocessingVariableSpecification
+from exaflow.algorithms.specifications import StatType
 from exaflow.controller.services.api.algorithm_spec_dtos import (
     _convert_algorithm_specification_to_dto,
 )
 from exaflow.controller.services.api.algorithm_spec_dtos import (
     _convert_transformer_specification_to_dto,
 )
-from exaflow.controller.services.api.algorithm_spec_dtos import (
+from exaflow.controller.services.api.inputdata_spec_dtos import (
     inputdata_specification_dto,
 )
 from exaflow.controller.services.specifications import Specifications
@@ -29,8 +30,7 @@ def _input_spec(label="Outcome"):
     return InputDataSpecification(
         label=label,
         desc=label,
-        types=[InputDataType.TEXT],
-        stattypes=[InputDataStatType.NOMINAL],
+        types=[StatType.NOMINAL],
         required=True,
         min_count=1,
         max_count=1,
@@ -75,7 +75,7 @@ def test_algorithm_spec_required_preprocessing_defaults_to_empty_list():
 @pytest.mark.parametrize(
     "name",
     [
-        "categorical_column_creator",
+        "nominal_column_creator",
         "kmeans_cluster_creator",
         "longitudinal_transformer",
         "missing_values_handler",
@@ -108,13 +108,43 @@ def test_algorithm_spec_dto_exposes_flat_xy_without_inputdata_or_preprocessing()
     assert dto.y.label == "Outcome"
     assert dto.x.label == "Features"
     assert not hasattr(dto.x, "requires_all")
+    assert dto.y.types == [StatType.NOMINAL]
+    assert "stattypes" not in dto.y.model_dump()
+    assert "stattypes" not in dto.x.model_dump()
     assert dto.requires_validation_datasets is True
     assert dto.required_preprocessing == ["sample_preprocessing"]
     assert not hasattr(dto, "inputdata")
     assert not hasattr(dto, "preprocessing")
 
 
-def test_inputdata_specification_dto_exposes_variables_and_filters():
+_STAT_TYPE_VALUES = {member.value for member in StatType}
+
+
+def test_served_specifications_emit_stat_types():
+    from exaflow.controller.services.api.algorithm_spec_dtos import (
+        algorithm_specifications_dtos,
+    )
+
+    payload = algorithm_specifications_dtos.model_dump(mode="json")
+    dumped = json.dumps(payload)
+
+    assert "InputDataStatType" not in dumped
+    assert '"numerical"' not in dumped
+    saw_numerical = False
+    for algorithm in payload:
+        for slot in ("x", "y"):
+            slot_spec = algorithm.get(slot)
+            if slot_spec is None:
+                continue
+            types = slot_spec["types"]
+            assert types, algorithm["name"]
+            assert all(cde_type in _STAT_TYPE_VALUES for cde_type in types)
+            if types == ["continuous", "discrete"]:
+                saw_numerical = True
+    assert saw_numerical
+
+
+def test_inputdata_specification_dto_exposes_source_variables_and_filters():
     spec = inputdata_specification_dto.root
 
     assert spec.variables.required is True
@@ -124,12 +154,12 @@ def test_inputdata_specification_dto_exposes_variables_and_filters():
 
 
 def test_preprocessing_spec_dto_exposes_output_columns():
-    from exaflow.algorithms.exareme3.feature_engineering.categorical_column_creator import (
-        CategoricalColumnCreator,
+    from exaflow.algorithms.exareme3.feature_engineering.nominal_column_creator import (
+        NominalColumnCreator,
     )
 
     dto = _convert_transformer_specification_to_dto(
-        CategoricalColumnCreator.get_specification()
+        NominalColumnCreator.get_specification()
     )
     serialized = dto.model_dump(mode="json")
     assert set(serialized["parameters"]) == {
@@ -142,8 +172,7 @@ def test_preprocessing_spec_dto_exposes_output_columns():
         "new_column_names_param": "new_column_names",
         "columns": [
             {
-                "type": "text",
-                "stattype": "nominal",
+                "type": "nominal",
                 "column_count_param": None,
                 "column_count_from_variables": False,
                 "enumerations": {

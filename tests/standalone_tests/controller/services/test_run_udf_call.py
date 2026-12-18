@@ -83,7 +83,7 @@ def test_exareme3_run_udf_returns_the_worker_call(monkeypatch):
 
     monkeypatch.setattr(handler._worker_tasks_handler, "run_udf", run_udf)
     system_args = RunUdfSystemArgs(
-        inputdata={"data_model": "dm", "datasets": ["ds"], "variables": ["x"]},
+        inputdata={"data_model": "dm", "datasets": [1], "variables": ["x"]},
         metadata={},
         add_dataset_variable=False,
         context_id="test-context",

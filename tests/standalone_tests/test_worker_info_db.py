@@ -100,8 +100,8 @@ def metadata_db(tmp_path, monkeypatch):
         conn.executemany(
             "INSERT INTO datasets VALUES (?, 1, ?, ?, 'ENABLED', ?, NULL)",
             [
-                [1, "ds1", "ds1", "/data/ds1.csv"],
-                [2, "ds'2", "ds'2", "/data/ds2.csv"],
+                [1, 1, "ds'1", "/data/ds1.csv"],
+                [2, 2, "ds'2", "/data/ds2.csv"],
             ],
         )
     monkeypatch.setattr(duckdb_adapter, "_duckdb_path", db_path)
@@ -112,11 +112,14 @@ def metadata_db(tmp_path, monkeypatch):
 def test_dataset_infos_handle_quotes_in_identifiers(metadata_db):
     infos = worker_info_db.get_dataset_infos(DATA_MODEL)
 
-    assert sorted(info.code for info in infos) == ["ds'2", "ds1"]
+    assert sorted((info.code, info.label) for info in infos) == [
+        (1, "ds'1"),
+        (2, "ds'2"),
+    ]
 
 
 def test_dataset_csv_paths_handle_quotes_in_identifiers(metadata_db):
-    paths = worker_info_db.get_dataset_csv_paths(DATA_MODEL, ["ds'2"])
+    paths = worker_info_db.get_dataset_csv_paths(DATA_MODEL, [2])
 
     assert len(paths) == 1 and paths[0].endswith("/ds2.csv")
     assert worker_info_db.get_dataset_csv_paths(DATA_MODEL, []) == []

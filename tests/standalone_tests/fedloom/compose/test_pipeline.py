@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 
 from exaflow.algorithms.fedloom.compose.column_transformer import ColumnTransformer
-from exaflow.algorithms.fedloom.feature_engineering import OneHotEncoder
+from exaflow.algorithms.fedloom.feature_engineering.one_hot_encoder import OneHotEncoder
 from exaflow.algorithms.fedloom.linear_model.ols import OLS
 from exaflow.algorithms.fedloom.pipeline import Pipeline
 from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient

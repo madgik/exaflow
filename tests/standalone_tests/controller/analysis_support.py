@@ -72,8 +72,6 @@ def analysis_request() -> AnalysisRequestDTO:
 def build_strategy(strategy_cls, algorithm_name="sample_algo"):
     strategy = object.__new__(strategy_cls)
     strategy._analysis_request_dto = analysis_request()
-    source = Inputdata(**strategy._analysis_request_dto.inputdata.model_dump())
-    strategy._prepared = PreparedAnalysis(source, {}, source, {})
     strategy._algorithm_name = algorithm_name
     strategy._request_id = "req"
     strategy._context_id = "ctx"
@@ -82,9 +80,28 @@ def build_strategy(strategy_cls, algorithm_name="sample_algo"):
     strategy._controller = types.SimpleNamespace(
         task_timeout=300,
         worker_landscape_aggregator=types.SimpleNamespace(
-            get_metadata=lambda data_model, variable_names: {}
+            get_metadata=lambda data_model, variable_names: {},
+            get_dataset_codes=lambda data_model, labels: (
+                None
+                if not labels
+                else [int(label.removeprefix("ppmi")) for label in labels]
+            ),
         ),
     )
+    dto_inputdata = strategy._analysis_request_dto.inputdata
+    wla = strategy._controller.worker_landscape_aggregator
+    source = Inputdata(
+        data_model=dto_inputdata.data_model,
+        datasets=wla.get_dataset_codes(
+            dto_inputdata.data_model, dto_inputdata.datasets
+        ),
+        validation_datasets=wla.get_dataset_codes(
+            dto_inputdata.data_model, dto_inputdata.validation_datasets
+        ),
+        filters=dto_inputdata.filters,
+        variables=dto_inputdata.variables,
+    )
+    strategy._prepared = PreparedAnalysis(source, {}, source, {})
     return strategy
 
 

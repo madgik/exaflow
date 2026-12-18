@@ -72,26 +72,26 @@ def _data():
             ],
             TIME_VARIABLE: np.arange(1.0, 21.0),
             EVENT_VARIABLE: [
-                "no",
-                "yes",
-                "yes",
-                "no",
-                "yes",
-                "no",
-                "no",
-                "yes",
-                "no",
-                "yes",
-                "no",
-                "no",
-                "yes",
-                "yes",
-                "no",
-                "yes",
-                "no",
-                "yes",
-                "no",
-                "yes",
+                0,
+                1,
+                1,
+                0,
+                1,
+                0,
+                0,
+                1,
+                0,
+                1,
+                0,
+                0,
+                1,
+                1,
+                0,
+                1,
+                0,
+                1,
+                0,
+                1,
             ],
         },
         index=list(range(100, 120)),
@@ -103,8 +103,7 @@ def _metadata():
         variable: {
             "code": variable,
             "label": variable,
-            "sql_type": "real",
-            "is_categorical": False,
+            "type": "continuous",
             "enumerations": None,
         }
         for variable in PCA_VARIABLES + [TIME_VARIABLE]
@@ -112,9 +111,8 @@ def _metadata():
     metadata[EVENT_VARIABLE] = {
         "code": EVENT_VARIABLE,
         "label": EVENT_VARIABLE,
-        "sql_type": "text",
-        "is_categorical": True,
-        "enumerations": {"yes": "yes", "no": "no"},
+        "type": "binary",
+        "enumerations": {0: "no", 1: "yes"},
     }
     return metadata
 
@@ -185,8 +183,7 @@ def test_pca_pc1_is_consumed_by_classical_cox():
     assert transformed_metadata["pca_PC1"] == {
         "code": "pca_PC1",
         "label": "pca_PC1",
-        "sql_type": "real",
-        "is_categorical": False,
+        "type": "continuous",
     }
     assert {TIME_VARIABLE, EVENT_VARIABLE, *PCA_VARIABLES}.issubset(transformed.columns)
 
@@ -195,7 +192,7 @@ def test_pca_pc1_is_consumed_by_classical_cox():
         kw_args={
             "time_var": TIME_VARIABLE,
             "event_var": EVENT_VARIABLE,
-            "positive_class": "yes",
+            "positive_class": 1,
             "categorical_vars": [],
             "numerical_vars": ["pca_PC1"],
         },

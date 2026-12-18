@@ -302,7 +302,7 @@ def test_grouping_column_does_not_collide_with_internal_statistics(group_var):
 def test_exareme3_result_contains_only_json_safe_pairwise_smd_values():
     data = pd.DataFrame(
         {
-            "group": ["A"] * 10 + ["B"] * 10,
+            "group": [1] * 10 + [2] * 10,
             "value": np.arange(20, dtype=float),
         }
     )
@@ -316,8 +316,8 @@ def test_exareme3_result_contains_only_json_safe_pairwise_smd_values():
 
     assert len(comparisons) == 1
     assert set(comparisons[0]) == {"group1", "group2", "smd"}
-    assert comparisons[0]["group1"] == "A"
-    assert comparisons[0]["group2"] == "B"
+    assert comparisons[0]["group1"] == 1
+    assert comparisons[0]["group2"] == 2
     assert isinstance(comparisons[0]["smd"], float)
     json.dumps(comparisons)
 
@@ -334,7 +334,7 @@ def run_exareme3_smd(monkeypatch):
             engine=SimpleNamespace(run_udf=run_udf),
             logger=logging.getLogger(__name__),
             inputdata=Inputdata(
-                data_model="dm:1", datasets=["ds"], variables=["group", "value"]
+                data_model="dm:1", datasets=[1], variables=["group", "value"]
             ),
             x=["group"],
             y=["value"],
@@ -347,9 +347,9 @@ def run_exareme3_smd(monkeypatch):
 @pytest.mark.parametrize(
     "data",
     [
-        {"group": ["A", "A", "A"], "value": [1.0, 2.0, 3.0]},
+        {"group": [1, 1, 1], "value": [1.0, 2.0, 3.0]},
         {
-            "group": ["A", "A", "A", "B", "B", "B"],
+            "group": [1, 1, 1, 2, 2, 2],
             "value": [1.0, 2.0, 3.0, 4.0, 5.0, np.nan],
         },
     ],
@@ -366,12 +366,12 @@ def test_exareme3_smd_returns_eligible_pair_when_another_group_is_too_small(
     result = run_exareme3_smd(
         pd.DataFrame(
             {
-                "group": ["A", "A", "A", "B", "B", "B", "C", "C"],
+                "group": [1, 1, 1, 2, 2, 2, 3, 3],
                 "value": np.arange(1.0, 9.0),
             }
         )
     )
 
     assert result.model_dump() == {
-        "comparisons": [{"group1": "A", "group2": "B", "smd": -3.0}]
+        "comparisons": [{"group1": 1, "group2": 2, "smd": -3.0}]
     }
