@@ -17,8 +17,7 @@ from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import AlgorithmType
 from exaflow.algorithms.specifications import ComponentType
 from exaflow.algorithms.specifications import InputDataSpecification
-from exaflow.algorithms.specifications import InputDataStatType
-from exaflow.algorithms.specifications import InputDataType
+from exaflow.algorithms.specifications import StatType
 
 
 class AnovaResult(BaseModel):
@@ -54,16 +53,14 @@ class AnovaOneWay(Algorithm):
             y=InputDataSpecification(
                 label="Outcome",
                 desc="Numerical outcome variable.",
-                types=[InputDataType.REAL, InputDataType.INT],
-                stattypes=[InputDataStatType.NUMERICAL],
+                types=[StatType.CONTINUOUS, StatType.DISCRETE],
                 required=True,
                 max_count=1,
             ),
             x=InputDataSpecification(
                 label="Grouping variable",
                 desc="Categorical variable defining the groups.",
-                types=[InputDataType.TEXT],
-                stattypes=[InputDataStatType.NOMINAL],
+                types=[StatType.NOMINAL, StatType.ORDINAL, StatType.BINARY],
                 required=True,
                 max_count=1,
             ),
@@ -156,11 +153,13 @@ def local_step(agg_client, data, x_var, y_var):
     y_col = y_col.reset_index(drop=True)
     x_col = x_col.reset_index(drop=True)
     aggregator = NumpyAggregator(agg_client)
-    covar_enums = aggregator.fed_union(x_col.to_numpy(copy=False)).tolist()
+    # Levels are native CDE codes; passing the Series keeps integer codes
+    # integers instead of widening them through numpy conversions.
+    covar_enums = aggregator.fed_union(x_col).tolist()
 
     groups = []
     for category in covar_enums:
-        mask = x_col == category
+        mask = (x_col == category).fillna(False)
         groups.append(y_col[mask].to_numpy(dtype=float, copy=False))
 
     model = FedloomAnovaOneWay(agg_client=agg_client)

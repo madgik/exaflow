@@ -10,6 +10,9 @@ from pydantic import ConfigDict
 from pydantic import Field
 from pydantic import model_validator
 
+from exaflow.datatypes import CATEGORICAL_STAT_TYPES
+from exaflow.datatypes import StatType
+
 
 @unique
 class AlgorithmType(Enum):
@@ -19,20 +22,6 @@ class AlgorithmType(Enum):
 @unique
 class PreprocessingStepType(Enum):
     EXAREME3_PREPROCESSING_STEP = "exareme3_preprocessing_step"
-
-
-@unique
-class InputDataType(Enum):
-    REAL = "real"
-    INT = "int"
-    TEXT = "text"
-    JSONOBJECT = "jsonObject"
-
-
-@unique
-class InputDataStatType(Enum):
-    NUMERICAL = "numerical"
-    NOMINAL = "nominal"
 
 
 @unique
@@ -69,7 +58,7 @@ class ParameterEnumType(str, Enum):
 
 @unique
 class PreprocessingStepName(str, Enum):
-    CATEGORICAL_COLUMN_CREATOR = "categorical_column_creator"
+    NOMINAL_COLUMN_CREATOR = "nominal_column_creator"
     KMEANS_COLUMN_CREATOR = "kmeans_cluster_creator"
     LONGITUDINAL_TRANSFORMER = "longitudinal_transformer"
     MISSING_VALUES_HANDLER = "missing_values_handler"
@@ -125,8 +114,7 @@ class ImmutableBaseModel(BaseModel):
 class InputDataSpecification(ImmutableBaseModel):
     label: str
     desc: str
-    types: List[InputDataType]
-    stattypes: List[InputDataStatType]
+    types: List[StatType]
     required: bool
     min_count: Optional[int] = None
     max_count: Optional[int] = None
@@ -159,9 +147,12 @@ class PreprocessingVariableSpecification(InputDataSpecification):
 class ParameterEnumSpecification(ImmutableBaseModel):
     type: ParameterEnumType
     source: List[str]
+    model_config = ConfigDict(frozen=True, extra="forbid")
 
 
 class ParameterSpecification(ImmutableBaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
     label: str
     desc: str
     types: List[ParameterType]
@@ -203,8 +194,7 @@ class PreprocessingOutputEnumerationsSpecification(ImmutableBaseModel):
 class PreprocessingOutputColumnSpecification(ImmutableBaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    type: InputDataType
-    stattype: InputDataStatType
+    type: StatType
     column_count_param: Optional[str] = Field(default=None, min_length=1, pattern=r"\S")
     column_count_from_variables: bool = False
     enumerations: Optional[PreprocessingOutputEnumerationsSpecification] = None
@@ -213,16 +203,9 @@ class PreprocessingOutputColumnSpecification(ImmutableBaseModel):
     def validate_column_type(self):
         if self.column_count_from_variables and self.column_count_param is not None:
             raise ValueError("An output must specify at most one column count source.")
-        nominal = self.stattype == InputDataStatType.NOMINAL
-        allowed = (
-            (InputDataType.TEXT, InputDataType.INT)
-            if nominal
-            else (InputDataType.INT, InputDataType.REAL)
-        )
-        if self.type not in allowed:
-            raise ValueError("Unsupported output type and stattype combination.")
-        if nominal != (self.enumerations is not None):
-            raise ValueError("Only nominal outputs require enumerations.")
+        categorical = self.type in CATEGORICAL_STAT_TYPES
+        if categorical != (self.enumerations is not None):
+            raise ValueError("Only categorical outputs require enumerations.")
         return self
 
 
@@ -383,12 +366,6 @@ def _validate_parameter_with_enums_type_input_var_CDE_enums(param_value, cls_val
 
 
 def _validate_parameter_with_enums_type_input_var_names(param_value, cls_values):
-    if param_value.types != [ParameterType.TEXT]:
-        raise ValueError(
-            f"In algorithm '{cls_values['label']}', parameter '{param_value.label}' has enums type "
-            f"'{ParameterEnumType.INPUT_VAR_NAMES.value}' that supports ONLY 'types=[\"text\"]' but the 'types' "
-            f"provided were {[t.value for t in param_value.types]}."
-        )
     _validate_input_var_names_enum_sources(
         parameter_label=param_value.label,
         enum_spec=param_value.enums,

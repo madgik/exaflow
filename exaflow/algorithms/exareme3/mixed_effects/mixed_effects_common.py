@@ -3,7 +3,11 @@ from __future__ import annotations
 from typing import Iterable
 
 import numpy as np
+import pandas as pd
 
+from exaflow.datatypes import CATEGORICAL_STAT_TYPES
+from exaflow.datatypes import StatType
+from exaflow.datatypes import validate_enumeration_codes
 from exaflow.worker_communication import BadUserInput
 
 
@@ -41,8 +45,12 @@ def split_grouping_var(
             "Inputdata 'Covariates and grouping variable' must include at least "
             "one fixed-effect covariate."
         )
-    categorical_vars = [var for var in fixed_vars if metadata[var]["is_categorical"]]
-    numerical_vars = [var for var in fixed_vars if not metadata[var]["is_categorical"]]
+    categorical_vars = [
+        var for var in fixed_vars if metadata[var]["type"] in CATEGORICAL_STAT_TYPES
+    ]
+    numerical_vars = [
+        var for var in fixed_vars if metadata[var]["type"] not in CATEGORICAL_STAT_TYPES
+    ]
     return categorical_vars, numerical_vars
 
 
@@ -62,20 +70,29 @@ def get_group_ids(data, grouping_var: list[str]) -> np.ndarray:
 
 
 def encode_ordinal_response(
-    series, category_order: list[str | int]
-) -> tuple[np.ndarray, list[str]]:
+    series, category_order: list[int]
+) -> tuple[np.ndarray, list[int]]:
     if not isinstance(category_order, list) or len(category_order) < 2:
         raise BadUserInput(
             "Parameter 'category_order' must be a list with at least two "
             "ordered categories."
         )
 
-    order = [str(value) for value in category_order]
-    if len(order) != len(set(order)):
-        raise BadUserInput("Parameter 'category_order' must not contain duplicates.")
+    order = list(category_order)
+    try:
+        validate_enumeration_codes(StatType.ORDINAL, order)
+    except ValueError as exc:
+        raise BadUserInput(f"Invalid 'category_order': {exc}") from exc
 
-    values = series.astype(str)
-    observed = set(values.unique().tolist())
+    # Ordinal variables are integer coded; missing outcomes are not declared codes.
+    if series.isna().any():
+        raise BadUserInput(
+            "Parameter 'category_order' does not cover all observed y "
+            "categories: the outcome column contains missing values."
+        )
+    if not pd.api.types.is_integer_dtype(series.dtype):
+        raise BadUserInput("Ordinal outcomes must contain integer codes.")
+    observed = set(series.unique().tolist())
     allowed = set(order)
     if not observed.issubset(allowed):
         missing = sorted(observed - allowed)
@@ -84,6 +101,5 @@ def encode_ordinal_response(
             f"categories: {missing}"
         )
 
-    mapping = {label: idx for idx, label in enumerate(order)}
-    encoded = values.map(mapping).to_numpy(dtype=int, copy=False)
-    return encoded, order
+    # Ordinal CDEs are already stored as zero-based ranks 0..K-1.
+    return series.to_numpy(dtype=int, copy=False), order
