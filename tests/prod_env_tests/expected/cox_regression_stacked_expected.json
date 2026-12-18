@@ -11,7 +11,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "lefthippocampus",
                         "leftamygdala",
                         "timesincebaseline"
@@ -22,16 +22,16 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "lefthippocampus",
                             "leftamygdala"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "lefthippocampus": "first",
                                 "leftamygdala": "first"
                             }
@@ -40,7 +40,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "lefthippocampus",
                         "leftamygdala"
                     ],
@@ -48,8 +48,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "AD",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 0,
                         "time_grid_strategy": "distinct_event_times",
                         "n_time_bins": 10
                     }
@@ -68,7 +68,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "gender",
                         "agegroup",
                         "lefthippocampus",
@@ -80,17 +80,17 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "gender",
                             "agegroup",
                             "lefthippocampus"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "gender": "first",
                                 "agegroup": "first",
                                 "lefthippocampus": "diff"
@@ -100,7 +100,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "gender",
                         "agegroup",
                         "lefthippocampus"
@@ -109,8 +109,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "AD",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 0,
                         "time_grid_strategy": "distinct_event_times",
                         "n_time_bins": 10
                     }
@@ -129,7 +129,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "leftamygdala",
                         "righthippocampus",
                         "timesincebaseline"
@@ -140,16 +140,16 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "leftamygdala",
                             "righthippocampus"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "leftamygdala": "first",
                                 "righthippocampus": "first"
                             }
@@ -158,7 +158,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "leftamygdala",
                         "righthippocampus"
                     ],
@@ -166,8 +166,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "Other",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 1,
                         "time_grid_strategy": "distinct_event_times",
                         "n_time_bins": 10
                     }
@@ -186,7 +186,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "gender",
                         "leftamygdala",
                         "lefthippocampus",
@@ -198,17 +198,17 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "gender",
                             "leftamygdala",
                             "lefthippocampus"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "gender": "first",
                                 "leftamygdala": "diff",
                                 "lefthippocampus": "first"
@@ -218,7 +218,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "gender",
                         "leftamygdala",
                         "lefthippocampus"
@@ -227,8 +227,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "AD",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 0,
                         "time_grid_strategy": "uniform",
                         "n_time_bins": 6
                     }
@@ -247,7 +247,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "agegroup",
                         "leftamygdala",
                         "righthippocampus",
@@ -259,17 +259,17 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "agegroup",
                             "leftamygdala",
                             "righthippocampus"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "agegroup": "first",
                                 "leftamygdala": "first",
                                 "righthippocampus": "diff"
@@ -279,7 +279,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "agegroup",
                         "leftamygdala",
                         "righthippocampus"
@@ -288,8 +288,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "AD",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 0,
                         "time_grid_strategy": "uniform",
                         "n_time_bins": 8
                     }
@@ -308,7 +308,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "lefthippocampus",
                         "leftamygdala",
                         "rightpcggposteriorcingulategyrus",
@@ -320,17 +320,17 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "lefthippocampus",
                             "leftamygdala",
                             "rightpcggposteriorcingulategyrus"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "lefthippocampus": "diff",
                                 "leftamygdala": "first",
                                 "rightpcggposteriorcingulategyrus": "diff"
@@ -340,7 +340,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "lefthippocampus",
                         "leftamygdala",
                         "rightpcggposteriorcingulategyrus"
@@ -349,8 +349,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "Other",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 1,
                         "time_grid_strategy": "distinct_event_times",
                         "n_time_bins": 10
                     }
@@ -369,7 +369,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "gender",
                         "cerebellarvermallobulesviiix",
                         "leftacgganteriorcingulategyrus",
@@ -381,17 +381,17 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "gender",
                             "cerebellarvermallobulesviiix",
                             "leftacgganteriorcingulategyrus"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "gender": "first",
                                 "cerebellarvermallobulesviiix": "first",
                                 "leftacgganteriorcingulategyrus": "diff"
@@ -401,7 +401,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "gender",
                         "cerebellarvermallobulesviiix",
                         "leftacgganteriorcingulategyrus"
@@ -410,8 +410,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "AD",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 0,
                         "time_grid_strategy": "distinct_event_times",
                         "n_time_bins": 10
                     }
@@ -430,7 +430,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "agegroup",
                         "cerebellarvermallobulesviiix",
                         "rightpcggposteriorcingulategyrus",
@@ -442,17 +442,17 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "agegroup",
                             "cerebellarvermallobulesviiix",
                             "rightpcggposteriorcingulategyrus"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "agegroup": "first",
                                 "cerebellarvermallobulesviiix": "diff",
                                 "rightpcggposteriorcingulategyrus": "first"
@@ -462,7 +462,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "agegroup",
                         "cerebellarvermallobulesviiix",
                         "rightpcggposteriorcingulategyrus"
@@ -471,8 +471,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "Other",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 1,
                         "time_grid_strategy": "distinct_event_times",
                         "n_time_bins": 10
                     }
@@ -491,7 +491,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "leftamygdala",
                         "leftacgganteriorcingulategyrus",
                         "lefthippocampus",
@@ -503,17 +503,17 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "leftamygdala",
                             "leftacgganteriorcingulategyrus",
                             "lefthippocampus"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "leftamygdala": "diff",
                                 "leftacgganteriorcingulategyrus": "first",
                                 "lefthippocampus": "first"
@@ -523,7 +523,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "leftamygdala",
                         "leftacgganteriorcingulategyrus",
                         "lefthippocampus"
@@ -532,8 +532,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "AD",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 0,
                         "time_grid_strategy": "distinct_event_times",
                         "n_time_bins": 10
                     }
@@ -552,7 +552,7 @@
                     ],
                     "filters": null,
                     "variables": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "gender",
                         "agegroup",
                         "leftamygdala",
@@ -565,18 +565,18 @@
                         "name": "longitudinal_transformer",
                         "variables": [
                             "timesincebaseline",
-                            "alzheimerbroadcategory",
+                            "alzheimerstatus",
                             "gender",
                             "agegroup",
                             "leftamygdala",
                             "lefthippocampus"
                         ],
                         "parameters": {
-                            "visit1": "BL",
-                            "visit2": "FL2",
+                            "visit1": 0,
+                            "visit2": 2,
                             "strategies": {
                                 "timesincebaseline": "second",
-                                "alzheimerbroadcategory": "second",
+                                "alzheimerstatus": "second",
                                 "gender": "first",
                                 "agegroup": "first",
                                 "leftamygdala": "first",
@@ -587,7 +587,7 @@
                 ],
                 "algorithm": {
                     "x": [
-                        "alzheimerbroadcategory",
+                        "alzheimerstatus",
                         "gender",
                         "agegroup",
                         "leftamygdala",
@@ -597,8 +597,8 @@
                         "timesincebaseline"
                     ],
                     "parameters": {
-                        "event_var": "alzheimerbroadcategory",
-                        "positive_class": "Other",
+                        "event_var": "alzheimerstatus",
+                        "positive_class": 1,
                         "time_grid_strategy": "uniform",
                         "n_time_bins": 5
                     }

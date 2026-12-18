@@ -26,7 +26,7 @@ def _index_by_identity(histograms):
 
 
 def _bins_are_numerical(bins):
-    return all(isinstance(b, (int, float)) for b in bins)
+    return bool(bins) and all(isinstance(b, float) for b in bins)
 
 
 @pytest.mark.parametrize("test_input, expected", get_test_params(expected_file))
@@ -52,7 +52,7 @@ def test_histogram(test_input, expected):
         # Counts are ints (or None for privacy-masked) — exact equality.
         assert got["counts"] == exp["counts"], identity
         # Bin edges are floats for numerical histograms — allow tolerance;
-        # category labels are strings — exact equality.
+        # category labels (int or str) — exact equality.
         if _bins_are_numerical(exp["bins"]):
             assert_allclose(got["bins"], exp["bins"])
         else:
@@ -63,7 +63,7 @@ def test_histogram_insufficient_data_after_filters_returns_461():
     request_dict = {
         "inputdata": {
             "data_model": "dementia:0.1",
-            "datasets": ["edsd0"],
+            "datasets": ["EDSD_0"],
             "variables": ["lefthippocampus"],
             "filters": {
                 "condition": "AND",

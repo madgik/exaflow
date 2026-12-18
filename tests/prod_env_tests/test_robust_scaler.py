@@ -61,14 +61,20 @@ def global_stats(result, variable):
     return records[0]["data"]
 
 
+def _dataset_csv_name(dataset: str) -> str:
+    if dataset.startswith("EDSD_"):
+        return f"edsd{dataset.removeprefix('EDSD_')}"
+    return dataset
+
+
 @lru_cache(maxsize=None)
 def fixture_values(datasets, variable):
     root = Path(__file__).parents[1] / "test_data" / "dementia_v_0_1"
     return np.concatenate(
         [
-            pd.read_csv(root / f"{name}.csv", usecols=[variable])[variable].to_numpy(
-                dtype=float
-            )
+            pd.read_csv(root / f"{_dataset_csv_name(name)}.csv", usecols=[variable])[
+                variable
+            ].to_numpy(dtype=float)
             for name in datasets
         ]
     )
@@ -83,10 +89,12 @@ def test_robust_scaler_public_specification():
     assert spec["variables"]["min_count"] == 1
     assert set(spec["parameters"]) == {"new_column_names"}
     assert spec["outputs"]["columns"][0]["column_count_from_variables"]
-    assert spec["outputs"]["columns"][0]["type"] == "real"
+    assert spec["outputs"]["columns"][0]["type"] == "continuous"
 
 
-@pytest.mark.parametrize("datasets", [["edsd0"], ["edsd0", "edsd1", "edsd2", "edsd3"]])
+@pytest.mark.parametrize(
+    "datasets", [["EDSD_0"], ["EDSD_0", "EDSD_1", "EDSD_2", "EDSD_3"]]
+)
 @pytest.mark.parametrize(
     "sources",
     [
@@ -157,7 +165,7 @@ def test_invalid_public_contract_rejected(sources, names, extra):
         [step(sources, names, **extra)],
         list(dict.fromkeys(sources)),
         [SOURCE],
-        ["edsd0"],
+        ["EDSD_0"],
     )
     response = post(request)
     assert response.status_code == 460, response.text
@@ -165,16 +173,16 @@ def test_invalid_public_contract_rejected(sources, names, extra):
 
 def test_categorical_reference_is_rejected():
     response = post(
-        payload([step(["gender"], [OUTPUT])], ["gender"], ["gender"], ["edsd0"])
+        payload([step(["gender"], [OUTPUT])], ["gender"], ["gender"], ["EDSD_0"])
     )
     assert response.status_code == 460, response.text
     assert "preprocessing input" in response.text
 
 
 def test_empty_population_failure_releases_aggregation_for_next_request():
-    values = fixture_values(("edsd0",), SOURCE)
+    values = fixture_values(("EDSD_0",), SOURCE)
     upper = float(np.nanmax(values)) + 1
-    request = payload([step()], [SOURCE], [SOURCE, OUTPUT], ["edsd0"])
+    request = payload([step()], [SOURCE], [SOURCE, OUTPUT], ["EDSD_0"])
     request["inputdata"]["filters"] = {
         "condition": "AND",
         "rules": [
@@ -191,7 +199,7 @@ def test_empty_population_failure_releases_aggregation_for_next_request():
     response = post(request)
     assert response.status_code == 461, response.text
     assert "insufficient data" in response.text
-    following = post(payload([step()], [SOURCE], [SOURCE, OUTPUT], ["edsd0"]))
+    following = post(payload([step()], [SOURCE], [SOURCE, OUTPUT], ["EDSD_0"]))
     assert following.status_code == 200, following.text
     assert global_stats(following.json(), OUTPUT)["num_dtps"] > 1
 
@@ -201,7 +209,7 @@ def test_request_chain_can_use_previous_derived_output():
         [step(), step([OUTPUT], ["second_robust"])],
         [SOURCE],
         [SOURCE, OUTPUT, "second_robust"],
-        ["edsd0"],
+        ["EDSD_0"],
     )
     response = post(request)
     assert response.status_code == 200, response.text

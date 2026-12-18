@@ -12,8 +12,8 @@ PCA_VARIABLES = [
     "rightttgtransversetemporalgyrus",
     "leftpinsposteriorinsula",
 ]
-OUTCOME_VARIABLE = "alzheimerbroadcategory"
-POSITIVE_CLASS = "Other"
+OUTCOME_VARIABLE = "alzheimerstatus"
+POSITIVE_CLASS = 0
 
 
 def test_pca_reporter_recipe_creator_feeds_logistic_regression():

@@ -60,8 +60,8 @@ def get_parametrization_list_exception_cases():
     request_dict = {
         "inputdata": {
             "data_model": "dementia:0.1",
-            "datasets": ["edsd0"],
-            "variables": ["lefthippocampus", "alzheimerbroadcategory"],
+            "datasets": ["EDSD_0"],
+            "variables": ["lefthippocampus", "alzheimerstatus"],
             "filters": {
                 "condition": "AND",
                 "rules": [
@@ -85,11 +85,11 @@ def get_parametrization_list_exception_cases():
         "preprocessing": [
             {
                 "name": "missing_values_handler",
-                "variables": ["lefthippocampus", "alzheimerbroadcategory"],
+                "variables": ["lefthippocampus", "alzheimerstatus"],
                 "parameters": {
                     "strategies": {
                         "lefthippocampus": "drop",
-                        "alzheimerbroadcategory": "drop",
+                        "alzheimerstatus": "drop",
                     }
                 },
             }
@@ -97,8 +97,8 @@ def get_parametrization_list_exception_cases():
         "algorithm": {
             "name": algorithm_name,
             "x": ["lefthippocampus"],
-            "y": ["alzheimerbroadcategory"],
-            "parameters": {"positive_class": "AD"},
+            "y": ["alzheimerstatus"],
+            "parameters": {"positive_class": 0},
         },
     }
 
@@ -138,7 +138,7 @@ def test_post_algorithm_with_request_id():
         "inputdata": {
             "data_model": "dementia:0.1",
             "datasets": [
-                "desd-synthdata8",
+                "DESD-synthdata_8",
             ],
             "filters": None,
             "variables": ["lefthippocampus"],
