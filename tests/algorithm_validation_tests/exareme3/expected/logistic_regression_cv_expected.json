@@ -6,10 +6,10 @@
                 "inputdata": {
                     "data_model": "dementia:0.1",
                     "datasets": [
-                        "ppmi1",
-                        "edsd2",
-                        "desd-synthdata4",
-                        "edsd3"
+                        "PPMI_1",
+                        "EDSD_2",
+                        "DESD-synthdata_4",
+                        "EDSD_3"
                     ],
                     "filters": null,
                     "variables": [
@@ -17,7 +17,7 @@
                         "rightmsfgsuperiorfrontalgyrusmedialsegment",
                         "leftbasalforebrain",
                         "leftinflatvent",
-                        "alzheimerbroadcategory"
+                        "alzheimerstatus"
                     ]
                 },
                 "preprocessing": null,
@@ -29,10 +29,10 @@
                         "leftinflatvent"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerstatus"
                     ],
                     "parameters": {
-                        "positive_class": "AD",
+                        "positive_class": 0,
                         "n_splits": 3
                     }
                 }
@@ -71,10 +71,10 @@
                 "inputdata": {
                     "data_model": "dementia:0.1",
                     "datasets": [
-                        "desd-synthdata9",
-                        "edsd7",
-                        "desd-synthdata3",
-                        "ppmi5"
+                        "DESD-synthdata_9",
+                        "EDSD_7",
+                        "DESD-synthdata_3",
+                        "PPMI_5"
                     ],
                     "filters": null,
                     "variables": [
@@ -117,7 +117,7 @@
                         "edsdcategory"
                     ],
                     "parameters": {
-                        "positive_class": "AD",
+                        "positive_class": 1,
                         "n_splits": 3
                     }
                 }
@@ -140,11 +140,11 @@
                 ],
                 "fscore": [
                     0.7142857142857143,
-                    0.5106382978723405,
-                    0.4444444444444445
+                    0.5106382978723404,
+                    0.4444444444444444
                 ],
                 "auc": [
-                    0.861598440545809,
+                    0.8606237816764133,
                     0.6856856856856857,
                     0.6636636636636637
                 ]
@@ -156,30 +156,30 @@
                 "inputdata": {
                     "data_model": "dementia:0.1",
                     "datasets": [
-                        "ppmi0",
-                        "desd-synthdata0",
-                        "desd-synthdata2",
-                        "edsd8",
-                        "edsd6",
-                        "desd-synthdata4",
-                        "desd-synthdata6",
-                        "desd-synthdata3",
-                        "desd-synthdata1",
-                        "ppmi4",
-                        "desd-synthdata5",
-                        "ppmi2",
-                        "desd-synthdata7",
-                        "edsd4",
-                        "ppmi5",
-                        "edsd1",
-                        "edsd5",
-                        "edsd7",
-                        "ppmi9",
-                        "ppmi1",
-                        "ppmi7",
-                        "edsd3",
-                        "edsd2",
-                        "edsd9"
+                        "PPMI_0",
+                        "DESD-synthdata_0",
+                        "DESD-synthdata_2",
+                        "EDSD_8",
+                        "EDSD_6",
+                        "DESD-synthdata_4",
+                        "DESD-synthdata_6",
+                        "DESD-synthdata_3",
+                        "DESD-synthdata_1",
+                        "PPMI_4",
+                        "DESD-synthdata_5",
+                        "PPMI_2",
+                        "DESD-synthdata_7",
+                        "EDSD_4",
+                        "PPMI_5",
+                        "EDSD_1",
+                        "EDSD_5",
+                        "EDSD_7",
+                        "PPMI_9",
+                        "PPMI_1",
+                        "PPMI_7",
+                        "EDSD_3",
+                        "EDSD_2",
+                        "EDSD_9"
                     ],
                     "filters": null,
                     "variables": [
@@ -206,7 +206,7 @@
                         "neurodegenerativescategories"
                     ],
                     "parameters": {
-                        "positive_class": "AD",
+                        "positive_class": 2,
                         "n_splits": 4
                     }
                 }
@@ -216,7 +216,7 @@
                     0.746268656716418,
                     0.8109452736318408,
                     0.77,
-                    0.49
+                    0.495
                 ],
                 "recall": [
                     0.8160919540229885,
@@ -228,19 +228,19 @@
                     0.6698113207547169,
                     0.9298245614035088,
                     0.8571428571428571,
-                    0.44680851063829785
+                    0.45
                 ],
                 "fscore": [
                     0.7357512953367875,
                     0.7361111111111112,
                     0.676056338028169,
-                    0.5526315789473684
+                    0.5550660792951542
                 ],
                 "auc": [
-                    0.774148013712442,
+                    0.7739463601532567,
                     0.9229683403912079,
                     0.8315993472052223,
-                    0.5667785576238429
+                    0.5668802766758214
                 ]
             }
         },
@@ -250,16 +250,16 @@
                 "inputdata": {
                     "data_model": "dementia:0.1",
                     "datasets": [
-                        "ppmi4",
-                        "ppmi0",
-                        "edsd9",
-                        "ppmi7",
-                        "desd-synthdata0",
-                        "ppmi2",
-                        "edsd3",
-                        "desd-synthdata3",
-                        "edsd5",
-                        "ppmi8"
+                        "PPMI_4",
+                        "PPMI_0",
+                        "EDSD_9",
+                        "PPMI_7",
+                        "DESD-synthdata_0",
+                        "PPMI_2",
+                        "EDSD_3",
+                        "DESD-synthdata_3",
+                        "EDSD_5",
+                        "PPMI_8"
                     ],
                     "filters": null,
                     "variables": [
@@ -286,7 +286,7 @@
                         "agegroup"
                     ],
                     "parameters": {
-                        "positive_class": "50-59y",
+                        "positive_class": 1,
                         "n_splits": 2
                     }
                 }
@@ -309,8 +309,8 @@
                     0.03333333333333333
                 ],
                 "auc": [
-                    0.6153317763429043,
-                    0.5966478911938453
+                    0.6156065393598023,
+                    0.5967165819480698
                 ]
             }
         },
@@ -320,14 +320,14 @@
                 "inputdata": {
                     "data_model": "dementia:0.1",
                     "datasets": [
-                        "desd-synthdata4",
-                        "ppmi1",
-                        "desd-synthdata2",
-                        "edsd0",
-                        "edsd5",
-                        "edsd8",
-                        "ppmi8",
-                        "edsd6"
+                        "DESD-synthdata_4",
+                        "PPMI_1",
+                        "DESD-synthdata_2",
+                        "EDSD_0",
+                        "EDSD_5",
+                        "EDSD_8",
+                        "PPMI_8",
+                        "EDSD_6"
                     ],
                     "filters": null,
                     "variables": [
@@ -350,7 +350,7 @@
                         "edsdcategory"
                     ],
                     "parameters": {
-                        "positive_class": "CN",
+                        "positive_class": 3,
                         "n_splits": 6
                     }
                 }
@@ -382,8 +382,8 @@
                 ],
                 "fscore": [
                     0.5142857142857142,
-                    0.39999999999999997,
-                    0.606060606060606,
+                    0.4,
+                    0.6060606060606061,
                     0.5555555555555556,
                     0.4,
                     0.47058823529411764
