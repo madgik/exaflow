@@ -50,6 +50,12 @@ class Algorithm(ABC):
         return self._metadata
 
     def get_parameter(self, name, default=None) -> Any:
+        """Return the parameter value exactly as the request provided it.
+
+        Categorical level codes are native integers everywhere: request
+        values and the worker-side data columns they select are never
+        converted between text and int.
+        """
         return self._parameters.get(name, default)
 
     @property

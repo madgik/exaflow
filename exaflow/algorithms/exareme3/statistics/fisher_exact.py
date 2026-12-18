@@ -5,19 +5,23 @@ from pydantic import BaseModel
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
+from exaflow.algorithms.exareme3.utils.stat_types import declared_levels
+from exaflow.algorithms.exareme3.utils.stat_types import require_stat_type
 from exaflow.algorithms.fedloom.statistics.fisher_exact import (
     FisherExact as FedloomFisherExact,
 )
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
+from exaflow.datatypes import StatType
+from exaflow.worker_communication import BadUserInput
 
 
 class FisherExactResult(BaseModel):
     odds_ratio: float
     p_value: float
-    x_labels: List[str]
-    y_labels: List[str]
+    x_labels: List[int]
+    y_labels: List[int]
 
 
 class FisherExact(Algorithm):
@@ -42,17 +46,15 @@ class FisherExact(Algorithm):
             required_preprocessing=["missing_values_handler"],
             y=specs.InputDataSpecification(
                 label="Outcome",
-                desc="Categorical outcome variable.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                desc="Binary outcome variable (exactly two levels).",
+                types=[specs.StatType.BINARY],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Factor",
-                desc="Categorical factor variable.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                desc="Binary factor variable (exactly two levels).",
+                types=[specs.StatType.BINARY],
                 required=True,
                 max_count=1,
             ),
@@ -63,6 +65,8 @@ class FisherExact(Algorithm):
     def run(self):
         y_var = self.y[0]
         x_var = self.x[0]
+        require_stat_type(self.metadata, y_var, StatType.BINARY, role="outcome")
+        require_stat_type(self.metadata, x_var, StatType.BINARY, role="factor")
 
         results = self.run_local_udf(
             func=fisher_exact_local_step,
@@ -86,10 +90,18 @@ class FisherExact(Algorithm):
 @exareme3_udf(with_aggregation_server=True)
 def fisher_exact_local_step(agg_client, data, metadata, factor, outcome):
     aggregator = NumpyAggregator(agg_client)
-    factor_categories = aggregator.fed_union(data[factor].to_numpy(copy=False)).tolist()
-    outcome_categories = aggregator.fed_union(
-        data[outcome].to_numpy(copy=False)
-    ).tolist()
+    factor_categories = declared_levels(metadata, factor)
+    outcome_categories = declared_levels(metadata, outcome)
+    # Reindexing the contingency table would silently discard undeclared codes.
+    for variable, levels in (
+        (factor, factor_categories),
+        (outcome, outcome_categories),
+    ):
+        column = data[variable]
+        if not (column.isna() | column.isin(levels)).all():
+            raise BadUserInput(
+                f"Variable '{variable}' contains undeclared binary codes."
+            )
     model = FedloomFisherExact(aggregator=aggregator)
     res = model.compute(
         dataset=data,

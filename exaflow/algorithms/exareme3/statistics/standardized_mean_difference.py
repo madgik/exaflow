@@ -10,8 +10,8 @@ from exaflow.worker_communication import InsufficientDataError
 
 
 class StandardizedMeanDifferenceComparison(BaseModel):
-    group1: str | int
-    group2: str | int
+    group1: int
+    group2: int
     smd: float
 
 
@@ -48,16 +48,18 @@ class StandardizedMeanDifference(Algorithm):
             y=specs.InputDataSpecification(
                 label="Outcome",
                 desc="Numerical variable whose group means are compared.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Grouping variable",
                 desc="Categorical variable defining the groups compared pairwise.",
-                types=[specs.InputDataType.TEXT, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                types=[
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
+                ],
                 required=True,
                 max_count=1,
             ),

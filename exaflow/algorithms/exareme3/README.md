@@ -12,7 +12,7 @@ all of them through `exaflow.exareme3_preprocessing_step_classes` and
 | --- | --- |
 | Missing values handler | [missing_values/missing_values_handler.py](missing_values/missing_values_handler.py) |
 | Outlier winsorizer | [outliers/outlier_winsorizer.py](outliers/outlier_winsorizer.py) |
-| Categorical column creator | [feature_engineering/categorical_column_creator.py](feature_engineering/categorical_column_creator.py) |
+| Nominal column creator | [feature_engineering/nominal_column_creator.py](feature_engineering/nominal_column_creator.py) |
 | Longitudinal transformer | [longitudinal/longitudinal_transformer.py](longitudinal/longitudinal_transformer.py) |
 | K-means cluster creator | [cluster/kmeans_cluster_creator.py](cluster/kmeans_cluster_creator.py) |
 | PCA column creator | [decomposition/pca_column_creator.py](decomposition/pca_column_creator.py) |
@@ -85,7 +85,17 @@ are resolved recursively; duplicate filenames are rejected.
 
   - `inputdata` is the Pydantic model in
     `exaflow/algorithms/utils/inputdata_utils.Inputdata`.
-  - `metadata` is `dict[var] -> {is_categorical: bool, enumerations: {...}}`.
+  - `metadata` is `dict[var] -> {type: str, enumerations: dict[int, str] | None}`,
+    where `type` is a `StatType` string; `CATEGORICAL_STAT_TYPES` in
+    `exaflow.datatypes` lists the categorical ones. Categorical variables (`nominal`,
+    `ordinal`, `binary`, `dataset`, `visitid`, and derived nominal columns
+    created by preprocessing) are stored as integers (`binary`: `[0, 1]`,
+    `ordinal`: contiguous `0..K-1`, `nominal`: positive integers) and reach
+    algorithms natively as nullable integer columns (`Int32`/`Int64`, with
+    `pd.NA`/`None` for missing) without text conversion; `subjectid` is a
+    `discrete` integer without enumerations. Parameters naming a level take
+    integer codes. See
+    [CDE Types, Storage, and Coding](../../../documentation/api-specification.md#cde-types-storage-and-coding).
   - `parameters` is a plain dict validated against the specification.
 
 ## Specifications
@@ -134,7 +144,7 @@ are resolved recursively; duplicate filenames are rejected.
 ## Preprocessing and metadata helpers
 
 - Metadata validation: `metadata_utils.validate_metadata_vars` (requires
-  `is_categorical`), `validate_metadata_enumerations` (requires `enumerations`).
+  `type`), `validate_metadata_enumerations` (requires `enumerations`).
 - Variable checks: `validation_utils` has `require_dependent_var`,
   `require_covariates`, and exact-count variants.
 - Dummy encoding: use `preprocessing.get_dummy_categories` with

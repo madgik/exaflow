@@ -13,6 +13,7 @@ from exaflow.algorithms.exareme3.decomposition.pca import PCAReusablePreprocessi
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.decomposition.pca import PCA
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
+from exaflow.datatypes import StatType
 from exaflow.worker_communication import BadUserInput
 
 PCA_COLUMN_CREATOR_NAME = "pca_column_creator"
@@ -51,8 +52,7 @@ class PCAColumnCreator(PreprocessingStep):
             variables=specs.PreprocessingVariableSpecification(
                 label="PCA variables",
                 desc="Numerical variables used to compute component scores.",
-                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
                 min_count=1,
             ),
@@ -83,8 +83,7 @@ class PCAColumnCreator(PreprocessingStep):
                 new_column_names_param="new_column_names",
                 columns=[
                     specs.PreprocessingOutputColumnSpecification(
-                        type=specs.InputDataType.REAL,
-                        stattype=specs.InputDataStatType.NUMERICAL,
+                        type=StatType.CONTINUOUS,
                         column_count_param="selected_components",
                     )
                 ],
