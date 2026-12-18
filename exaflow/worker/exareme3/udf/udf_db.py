@@ -22,11 +22,6 @@ def quote_identifier(identifier: str) -> str:
     return f'"{escaped}"'
 
 
-def quote_literal(value: str) -> str:
-    escaped = value.replace("'", "''")
-    return f"'{escaped}'"
-
-
 def load_algorithm_arrow_table(
     inputdata: Inputdata,
     *,
@@ -60,8 +55,11 @@ def _fetch_with_duckdb(inputdata: Inputdata, required_columns: Set[str]) -> pa.T
 
     where_clauses = []
     params: list = []
-    datasets_clause = ", ".join(quote_literal(value) for value in datasets)
+    # Dataset codes are integers in the data table (the names are enumeration
+    # labels); they are bound as SQL parameters, never stringified.
+    datasets_clause = ", ".join("?" for _ in datasets)
     where_clauses.append(f"{quote_identifier(DATASET_COL)} IN ({datasets_clause})")
+    params.extend(datasets)
 
     if inputdata.filters:
         filter_sql, filter_params = build_filter_clause(inputdata.filters)
