@@ -1,9 +1,9 @@
+import json
 from ipaddress import IPv4Address
 from logging import Logger
 
 import grpc
 from google.protobuf import json_format
-from google.protobuf import struct_pb2
 
 from exaflow.controller.services.controller_shutdown import register_inflight_rpc
 from exaflow.controller.worker_client.app import WorkerClientFactory
@@ -73,21 +73,12 @@ def _proto_common_data_elements(
 ) -> CommonDataElements:
     values = {}
     for code, element in response.cdes.values.items():
-        enumerations_map = dict(element.enumerations)
-        if element.enumerations_order:
-            ordered_items = []
-            for enum_code in element.enumerations_order:
-                if enum_code in enumerations_map:
-                    ordered_items.append((enum_code, enumerations_map.pop(enum_code)))
-            ordered_items.extend(enumerations_map.items())
-            enumerations = dict(ordered_items)
-        else:
-            enumerations = enumerations_map
+        # The repeated proto field preserves the declared level order.
+        enumerations = {level.code: level.label for level in element.enumerations}
         values[code] = CommonDataElement(
             code=element.code,
             label=element.label,
-            sql_type=element.sql_type,
-            is_categorical=element.is_categorical,
+            type=element.type,
             enumerations=enumerations or None,
             min=element.min.value if element.HasField("min") else None,
             max=element.max.value if element.HasField("max") else None,
@@ -108,12 +99,6 @@ def _proto_attributes_to_model(
     return DataModelAttributes(
         tags=list(response.attributes.tags or []), properties=properties
     )
-
-
-def _dict_to_struct(data: dict) -> struct_pb2.Struct:
-    message = struct_pb2.Struct()
-    json_format.ParseDict(data, message, ignore_unknown_fields=True)
-    return message
 
 
 class WorkerTasksHandler:
@@ -214,8 +199,9 @@ class WorkerTasksHandler:
             worker_pb2.RunUdfRequest(
                 request_id=request_id,
                 udf_registry_key=udf_registry_key,
-                kw_args=_dict_to_struct(kw_args),
-                system_args=_dict_to_struct(system_args),
+                # JSON bytes keep integer codes exact and preserve key order.
+                kw_args=json.dumps(kw_args).encode("utf-8"),
+                system_args=json.dumps(system_args).encode("utf-8"),
             ),
             timeout,
         )
