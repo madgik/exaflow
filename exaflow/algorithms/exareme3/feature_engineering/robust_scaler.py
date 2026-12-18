@@ -37,8 +37,7 @@ class RobustScalerStep(PreprocessingStep):
             variables=specs.PreprocessingVariableSpecification(
                 label="Source variables",
                 desc="Numerical variables to scale using median and IQR.",
-                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
                 min_count=1,
             ),
@@ -55,8 +54,7 @@ class RobustScalerStep(PreprocessingStep):
                 new_column_names_param="new_column_names",
                 columns=[
                     specs.PreprocessingOutputColumnSpecification(
-                        type=specs.InputDataType.REAL,
-                        stattype=specs.InputDataStatType.NUMERICAL,
+                        type=specs.StatType.CONTINUOUS,
                         column_count_from_variables=True,
                     )
                 ],

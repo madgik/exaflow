@@ -10,10 +10,13 @@ import pandas as pd
 from sklearn.impute import SimpleImputer
 
 from exaflow.algorithms import specifications as specs
-from exaflow.algorithms.exareme3.utils.metadata import promote_int_variables_to_real
+from exaflow.algorithms.exareme3.utils.metadata import (
+    promote_discrete_variables_to_continuous,
+)
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingRowEffect
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
+from exaflow.datatypes import CATEGORICAL_STAT_TYPES
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import InsufficientDataError
 
@@ -78,13 +81,11 @@ class MissingValuesHandler(PreprocessingStep):
                 label="Variables",
                 desc="Variables whose missing values will be handled.",
                 types=[
-                    specs.InputDataType.INT,
-                    specs.InputDataType.REAL,
-                    specs.InputDataType.TEXT,
-                ],
-                stattypes=[
-                    specs.InputDataStatType.NUMERICAL,
-                    specs.InputDataStatType.NOMINAL,
+                    specs.StatType.CONTINUOUS,
+                    specs.StatType.DISCRETE,
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
                 ],
                 required=True,
                 requires_all=True,
@@ -129,10 +130,16 @@ class MissingValuesHandler(PreprocessingStep):
         metadata: Dict[str, dict],
     ) -> None:
         for var, strategy in self._strategies.items():
-            if strategy in (
-                MissingValueStrategy.MEAN.value,
-                MissingValueStrategy.MEDIAN.value,
-            ) and metadata.get(var, {}).get("is_categorical"):
+            if var not in metadata:
+                raise BadUserInput(f"Variable '{var}' is missing from metadata.")
+            if (
+                strategy
+                in (
+                    MissingValueStrategy.MEAN.value,
+                    MissingValueStrategy.MEDIAN.value,
+                )
+                and metadata.get(var, {}).get("type") in CATEGORICAL_STAT_TYPES
+            ):
                 raise BadUserInput(
                     f"Strategy '{strategy}' can only be used for numerical variables. "
                     f"Variable '{var}' is categorical."
@@ -165,9 +172,9 @@ class MissingValuesHandler(PreprocessingStep):
         *,
         metadata: Dict[str, dict],
     ) -> Dict[str, dict]:
-        return promote_int_variables_to_real(
+        return promote_discrete_variables_to_continuous(
             metadata=metadata,
-            variables=self._variables_promoted_to_real(),
+            variables=self._variables_promoted_to_continuous(),
         )
 
     def transform_data(
@@ -254,12 +261,18 @@ class MissingValuesHandler(PreprocessingStep):
             ):
                 imputer_kwargs["fill_value"] = fill_values[column]
 
+            column_dtype = transformed[column].dtype
             try:
                 imputer = SimpleImputer(**imputer_kwargs)
-                transformed[column] = imputer.fit_transform(
-                    transformed[[column]]
-                ).reshape(-1)
-            except (TypeError, ValueError) as exc:
+                imputed = imputer.fit_transform(transformed[[column]]).reshape(-1)
+                transformed[column] = _restore_imputed_values(
+                    imputed=imputed,
+                    index=transformed.index,
+                    original_dtype=column_dtype,
+                    strategy=strategy,
+                    fill_value=imputer_kwargs.get("fill_value"),
+                )
+            except (TypeError, ValueError, OverflowError) as exc:
                 raise BadUserInput(
                     "Could not apply missing values strategy "
                     f"'{strategy}' for variable '{column}': {exc}"
@@ -267,7 +280,7 @@ class MissingValuesHandler(PreprocessingStep):
 
         return transformed
 
-    def _variables_promoted_to_real(self) -> List[str]:
+    def _variables_promoted_to_continuous(self) -> List[str]:
         promoted_variables = []
         for variable, strategy in self._strategies.items():
             if strategy in (
@@ -289,7 +302,7 @@ class MissingValuesHandler(PreprocessingStep):
         for var, strategy in self._strategies.items():
             if (
                 strategy == MissingValueStrategy.CONSTANT.value
-                and metadata.get(var, {}).get("is_categorical")
+                and metadata.get(var, {}).get("type") in CATEGORICAL_STAT_TYPES
                 and var not in self._fill_values
             ):
                 raise BadUserInput(
@@ -299,17 +312,23 @@ class MissingValuesHandler(PreprocessingStep):
                 )
 
         for var, fill_value in self._fill_values.items():
-            if not metadata.get(var, {}).get("is_categorical"):
+            if metadata.get(var, {}).get("type") not in CATEGORICAL_STAT_TYPES:
                 continue
             allowed_enum_codes = _get_allowed_categorical_codes(metadata, var)
-            if not isinstance(fill_value, str):
+            if not (
+                isinstance(fill_value, (int, str)) and not isinstance(fill_value, bool)
+            ):
                 raise BadUserInput(
-                    f"'fill_values[{var}]' should be a text categorical enum code."
+                    f"'fill_values[{var}]' should be an integer or text "
+                    "categorical enum code."
                 )
+            # Enum codes are native integers; fill values are compared without
+            # string coercion.
             if fill_value not in allowed_enum_codes:
                 raise BadUserInput(
                     f"'fill_values[{var}]' should be one of the variable "
-                    f"categorical enum codes: {sorted(allowed_enum_codes)}."
+                    f"categorical enum codes: "
+                    f"{sorted(allowed_enum_codes, key=str)}."
                 )
 
 
@@ -317,11 +336,40 @@ def _is_supported_fill_value(value: object) -> bool:
     return isinstance(value, (str, int, float, bool)) or value is None
 
 
+def _restore_imputed_values(
+    *,
+    imputed: np.ndarray,
+    index: pd.Index,
+    original_dtype: Any,
+    strategy: str,
+    fill_value: object,
+) -> pd.Series:
+    """Restore integer codes that SimpleImputer widened to float.
+
+    SimpleImputer converts nullable integer columns to float64. Strategies
+    that keep integer codes intact (constant fills with an integer code, and
+    most-frequent imputation on integer columns) cast the imputed values back
+    to the original integer dtype so CDE codes stay integers.
+    """
+    keeps_integer_codes = strategy == MissingValueStrategy.MOST_FREQUENT.value or (
+        strategy == MissingValueStrategy.CONSTANT.value
+        and (
+            fill_value is None
+            or (isinstance(fill_value, int) and not isinstance(fill_value, bool))
+        )
+    )
+    if keeps_integer_codes and pd.api.types.is_integer_dtype(original_dtype):
+        return pd.Series(imputed, index=index).astype(original_dtype)
+    return pd.Series(imputed, index=index)
+
+
 def _get_allowed_categorical_codes(
     metadata: Dict[str, dict],
     variable: str,
-) -> set[str]:
+) -> set:
+    # Enum keys stay native integers. Never stringify so fill values are
+    # compared as typed.
     enums = metadata.get(variable, {}).get("enumerations") or {}
     if isinstance(enums, dict):
-        return {str(code) for code in enums.keys()}
-    return {str(code) for code in enums}
+        return set(enums.keys())
+    return set(enums)

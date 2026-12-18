@@ -7,10 +7,11 @@ from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
 from exaflow.algorithms.exareme3.utils.metadata_enums import get_enum_codes
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.naive_bayes import GaussianNB
+from exaflow.algorithms.fedloom.utils import sort_levels
 
 
 class NaiveBayesGaussianResult(BaseModel):
-    classes: List[str]
+    classes: List[int]
     class_count: List[float]
     class_prior: List[float]
     theta: List[List[float]]
@@ -25,10 +26,10 @@ class NaiveBayesGaussian(Algorithm):
             name="naive_bayes_gaussian",
             desc="Gaussian Naive Bayes classification for numerical features.",
             documentation=(
-                "Fits a Gaussian Naive Bayes classifier for a nominal outcome "
-                "using numerical features. Feature values are modeled with "
-                "class-conditional Gaussian distributions, and missing values "
-                "are not imputed by the classifier.\n\n"
+                "Fits a Gaussian Naive Bayes classifier for a categorical "
+                "outcome using numerical features. Feature values are modeled "
+                "with class-conditional Gaussian distributions, and missing "
+                "values are not imputed by the classifier.\n\n"
                 "The result includes class labels, class counts, class priors, "
                 "per-class feature means, per-class feature variances, and "
                 "feature names.\n\n"
@@ -41,17 +42,19 @@ class NaiveBayesGaussian(Algorithm):
             required_preprocessing=["missing_values_handler"],
             y=specs.InputDataSpecification(
                 label="Outcome",
-                desc="Nominal outcome variable.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                desc="Categorical outcome variable.",
+                types=[
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
+                ],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Features",
                 desc="Numerical features used for classification.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
             ),
             type=specs.AlgorithmType.EXAREME3,
@@ -61,7 +64,7 @@ class NaiveBayesGaussian(Algorithm):
     def run(self) -> NaiveBayesGaussianResult:
         y_var = self.y[0]
         x_vars = list(self.x)
-        labels = sorted(get_enum_codes(self.metadata, y_var))
+        labels = sort_levels(get_enum_codes(self.metadata, y_var))
 
         params = self.run_local_udf(
             func=local_step,

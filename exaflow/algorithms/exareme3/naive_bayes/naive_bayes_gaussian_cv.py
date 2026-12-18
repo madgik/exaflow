@@ -20,6 +20,7 @@ from exaflow.algorithms.fedloom.model_selection.cross_validation.scorer_multicla
     multiclass_classification_summary,
 )
 from exaflow.algorithms.fedloom.naive_bayes import GaussianNB
+from exaflow.algorithms.fedloom.utils import sort_levels
 
 VAR_SMOOTHING = 1e-9  # same as original GaussianNB _fit_global
 
@@ -32,7 +33,7 @@ class NaiveBayesGaussianCV(Algorithm):
             desc="Gaussian Naive Bayes evaluated with K-fold cross-validation.",
             documentation=(
                 "Evaluates a Gaussian Naive Bayes classifier with K-fold "
-                "cross-validation for a nominal outcome and numerical "
+                "cross-validation for a categorical outcome and numerical "
                 "features. Missing values are not imputed by the classifier.\n\n"
                 "The 'n_splits' setting controls the number of cross-validation "
                 "folds. It must be between 2 and 20. Default is 5.\n\n"
@@ -48,17 +49,19 @@ class NaiveBayesGaussianCV(Algorithm):
             required_preprocessing=["missing_values_handler"],
             y=specs.InputDataSpecification(
                 label="Outcome",
-                desc="Nominal outcome variable.",
-                types=[specs.InputDataType.TEXT],
-                stattypes=[specs.InputDataStatType.NOMINAL],
+                desc="Categorical outcome variable.",
+                types=[
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
+                ],
                 required=True,
                 max_count=1,
             ),
             x=specs.InputDataSpecification(
                 label="Features",
                 desc="Numerical features used for classification.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
             ),
             parameters={
@@ -81,7 +84,7 @@ class NaiveBayesGaussianCV(Algorithm):
         y_var = self.y[0]
         x_vars = list(self.x)
         n_splits = self.get_parameter("n_splits")
-        labels = sorted(get_enum_codes(self.metadata, y_var))
+        labels = sort_levels(get_enum_codes(self.metadata, y_var))
 
         # Run CV UDF (with aggregation server)
         metrics = self.run_local_udf(

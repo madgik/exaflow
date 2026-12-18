@@ -54,7 +54,7 @@ class KMeansElbowReport(BaseModel):
 
 class KMeansReplaySourceContext(BaseModel):
     data_model: str
-    datasets: List[str]
+    datasets: List[int]
     input_fingerprint: str
 
 
@@ -183,8 +183,7 @@ class KMeans(Algorithm):
             y=specs.InputDataSpecification(
                 label="Variables",
                 desc="Numerical variables used for clustering.",
-                types=[specs.InputDataType.REAL, specs.InputDataType.INT],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
             ),
             parameters={
@@ -510,7 +509,7 @@ def _build_reusable_preprocessing(
 def make_kmeans_input_fingerprint(*, data_model, datasets, filters, feature_names):
     payload = {
         "data_model": data_model,
-        "datasets": sorted(str(dataset) for dataset in datasets),
+        "datasets": sorted(datasets),
         "filters": filters,
         "feature_names": list(feature_names),
     }

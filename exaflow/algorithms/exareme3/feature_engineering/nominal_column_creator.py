@@ -9,10 +9,11 @@ import pandas as pd
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
+from exaflow.datatypes import StatType
 from exaflow.worker_communication import BadUserInput
 
 
-class CategoricalColumnCreator(PreprocessingStep):
+class NominalColumnCreator(PreprocessingStep):
     def __init__(
         self,
         *,
@@ -21,37 +22,41 @@ class CategoricalColumnCreator(PreprocessingStep):
     ):
         super().__init__(variables=variables, params=params)
         self._code = next(iter(self.output_metadata))
+        enumerations = self.output_metadata[self._code]["enumerations"]
+        self._label_to_code = {label: code for code, label in enumerations.items()}
         rules = self._params.get("rules", {})
         self._rules: Dict[str, dict] = dict(rules) if isinstance(rules, dict) else {}
-        self._default_enumeration = self._params["default_enumeration"]
+        default_enumeration = self._params.get("default_enumeration")
+        if default_enumeration is None or not str(default_enumeration).strip():
+            raise BadUserInput("Enumeration values must be nonblank.")
+        self._default_enumeration = str(default_enumeration)
 
     @classmethod
     def get_specification(cls) -> specs.PreprocessingStepSpecification:
         return specs.PreprocessingStepSpecification(
-            name="categorical_column_creator",
+            name="nominal_column_creator",
             required_preprocessing=["missing_values_handler"],
-            desc="Creates a new categorical column based on filter rules.",
+            desc="Creates a new nominal column based on filter rules.",
             documentation=(
-                "Creates a nominal text variable by evaluating filter rules "
-                "against the requested source variables. Each rule key becomes "
-                "an enumeration. Rows matching exactly one rule receive that "
-                "enumeration. Supply a nonblank default_enumeration for rows that "
-                "match no rule. Rows matching multiple rules are rejected. Supply "
-                "one name in new_column_names for the created column."
+                "Creates an integer-coded nominal variable by evaluating filter "
+                "rules against the requested source variables. Each rule key "
+                "becomes an enumeration label coded 1..K in declaration order. "
+                "Rows matching exactly one rule receive that code; rows matching "
+                "none receive the default enumeration code. Rows matching "
+                "multiple rules are rejected. "
+                "Supply one name in new_column_names for the created column."
             ),
-            label="Categorical Column Creator",
+            label="Nominal Column Creator",
             enabled=True,
             variables=specs.PreprocessingVariableSpecification(
                 label="Rule variables",
                 desc="Variables used by the category rules.",
                 types=[
-                    specs.InputDataType.INT,
-                    specs.InputDataType.REAL,
-                    specs.InputDataType.TEXT,
-                ],
-                stattypes=[
-                    specs.InputDataStatType.NUMERICAL,
-                    specs.InputDataStatType.NOMINAL,
+                    specs.StatType.CONTINUOUS,
+                    specs.StatType.DISCRETE,
+                    specs.StatType.NOMINAL,
+                    specs.StatType.ORDINAL,
+                    specs.StatType.BINARY,
                 ],
                 required=True,
                 min_count=1,
@@ -59,7 +64,7 @@ class CategoricalColumnCreator(PreprocessingStep):
             parameters={
                 "new_column_names": specs.ParameterSpecification(
                     label="New column names",
-                    desc="Names assigned to the new categorical columns.",
+                    desc="Names assigned to the new nominal columns.",
                     types=[specs.ParameterType.TEXT],
                     required=True,
                     multiple=True,
@@ -84,8 +89,7 @@ class CategoricalColumnCreator(PreprocessingStep):
                 new_column_names_param="new_column_names",
                 columns=[
                     specs.PreprocessingOutputColumnSpecification(
-                        type=specs.InputDataType.TEXT,
-                        stattype=specs.InputDataStatType.NOMINAL,
+                        type=StatType.NOMINAL,
                         enumerations=specs.PreprocessingOutputEnumerationsSpecification(
                             source_parameter_name="rules",
                             source_type=specs.PreprocessingOutputEnumerationSource.DICT_KEYS,
@@ -98,23 +102,46 @@ class CategoricalColumnCreator(PreprocessingStep):
             components=[],
         )
 
+    def validate_params(
+        self,
+        *,
+        inputdata: Inputdata,
+        metadata: Dict[str, dict],
+    ) -> None:
+        if self._code in metadata:
+            raise BadUserInput(
+                f"Preprocessing step 'nominal_column_creator' cannot create variable '{self._code}' because it already exists."
+            )
+        if not self._rules:
+            raise BadUserInput("'rules' parameter should not be blank.")
+        invalid_enumerations = [
+            key for key in self._rules.keys() if not isinstance(key, str) or not key
+        ]
+        if invalid_enumerations:
+            raise BadUserInput(
+                f"Rule enumeration values should be non-empty strings: {invalid_enumerations}."
+            )
+
     def transform_data(
         self,
         *,
         data: pd.DataFrame,
     ) -> pd.DataFrame:
         match_count = pd.Series(0, index=data.index)
-        output = pd.Series(self._default_enumeration, index=data.index, dtype=object)
+        default_code = self._label_to_code[self._default_enumeration]
+        output = pd.Series(
+            [default_code] * len(data),
+            index=data.index,
+            dtype="Int64",
+        )
 
         for enumeration, filter_ in self._rules.items():
             mask = _evaluate_filter(data, filter_).fillna(False)
             match_count = match_count + mask.astype(int)
-            output.loc[mask] = enumeration
+            output.loc[mask] = self._label_to_code[enumeration]
 
         if (match_count > 1).any():
-            raise BadUserInput(
-                "Rows matched multiple categorical_column_creator rules."
-            )
+            raise BadUserInput("Rows matched multiple nominal_column_creator rules.")
 
         data[self._code] = output
         return data
@@ -151,28 +178,32 @@ def _evaluate_filter(data: pd.DataFrame, filter_: dict) -> pd.Series:
 def _evaluate_filter_rule(series: pd.Series, rule: Dict[str, Any]) -> pd.Series:
     operator = rule["operator"]
     value = rule.get("value")
+
     if operator == "equal":
-        return series == value
-    if operator == "not_equal":
-        return series != value
-    if operator == "less":
-        return series < value
-    if operator == "greater":
-        return series > value
-    if operator == "less_or_equal":
-        return series <= value
-    if operator == "greater_or_equal":
-        return series >= value
-    if operator == "between":
-        return series.between(value[0], value[1])
-    if operator == "not_between":
-        return ~series.between(value[0], value[1])
-    if operator == "is_null":
-        return series.isnull()
-    if operator == "is_not_null":
-        return series.notnull()
-    if operator == "in":
-        return series.isin(value)
-    if operator == "not_in":
-        return ~series.isin(value)
-    raise BadUserInput(f"Operator: {operator} is not acceptable.")
+        mask = series == value
+    elif operator == "not_equal":
+        mask = (series != value) & series.notna()
+    elif operator == "less":
+        mask = series < value
+    elif operator == "greater":
+        mask = series > value
+    elif operator == "less_or_equal":
+        mask = series <= value
+    elif operator == "greater_or_equal":
+        mask = series >= value
+    elif operator == "between":
+        mask = series.between(value[0], value[1])
+    elif operator == "not_between":
+        mask = ~series.between(value[0], value[1]) & series.notna()
+    elif operator == "is_null":
+        mask = series.isnull()
+    elif operator == "is_not_null":
+        mask = series.notnull()
+    elif operator == "in":
+        mask = series.isin(value)
+    elif operator == "not_in":
+        mask = ~series.isin(value) & series.notna()
+    else:
+        raise BadUserInput(f"Operator: {operator} is not acceptable.")
+
+    return mask.fillna(False).astype(bool)

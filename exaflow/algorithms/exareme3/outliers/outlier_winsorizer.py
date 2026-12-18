@@ -7,7 +7,9 @@ from typing import Optional
 import pandas as pd
 
 from exaflow.algorithms import specifications as specs
-from exaflow.algorithms.exareme3.utils.metadata import promote_int_variables_to_real
+from exaflow.algorithms.exareme3.utils.metadata import (
+    promote_discrete_variables_to_continuous,
+)
 from exaflow.algorithms.exareme3.utils.preprocessing_step import PreprocessingStep
 from exaflow.algorithms.fedloom.outliers.outlier_report import DEFAULT_FOLDS
 from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierRule
@@ -77,8 +79,7 @@ class OutlierWinsorizer(PreprocessingStep):
             variables=specs.PreprocessingVariableSpecification(
                 label="Variables to clip",
                 desc="Numerical variables to winsorize.",
-                types=[specs.InputDataType.INT, specs.InputDataType.REAL],
-                stattypes=[specs.InputDataStatType.NUMERICAL],
+                types=[specs.StatType.CONTINUOUS, specs.StatType.DISCRETE],
                 required=True,
                 min_count=1,
             ),
@@ -173,7 +174,7 @@ class OutlierWinsorizer(PreprocessingStep):
         *,
         metadata: Dict[str, dict],
     ) -> Dict[str, dict]:
-        transformed_metadata = promote_int_variables_to_real(
+        transformed_metadata = promote_discrete_variables_to_continuous(
             metadata=metadata,
             variables=self._strategies,
         )
@@ -209,10 +210,16 @@ class OutlierWinsorizer(PreprocessingStep):
                 "Preprocessing step 'outlier_winsorizer' requires complete numerical "
                 f"values in columns: {invalid_columns}."
             )
+        for variable in rules:
+            # Promote clipped integers to float so fractional bounds (e.g. IQR)
+            # do not fail when clipping nullable Int32 columns.
+            data[variable] = pd.to_numeric(data[variable], errors="coerce").astype(
+                float
+            )
 
         metadata_bounds: Dict[str, tuple[Optional[float], Optional[float]]] = {}
         for variable, rule in rules.items():
-            values = numeric[variable]
+            values = data[variable]
             bounds = WinsorizationHelper.compute_bounds(values, rule)
             data[variable] = values.clip(lower=bounds.lower, upper=bounds.upper)
             metadata_bounds[variable] = (bounds.lower, bounds.upper)
