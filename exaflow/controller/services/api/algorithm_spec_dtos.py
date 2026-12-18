@@ -11,8 +11,6 @@ from pydantic import RootModel
 from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import AlgorithmType
 from exaflow.algorithms.specifications import InputDataSpecification
-from exaflow.algorithms.specifications import InputDataStatType
-from exaflow.algorithms.specifications import InputDataType
 from exaflow.algorithms.specifications import ParameterDictValueType
 from exaflow.algorithms.specifications import ParameterEnumSpecification
 from exaflow.algorithms.specifications import ParameterEnumType
@@ -22,32 +20,30 @@ from exaflow.algorithms.specifications import PreprocessingOutputColumnSpecifica
 from exaflow.algorithms.specifications import PreprocessingOutputsSpecification
 from exaflow.algorithms.specifications import PreprocessingStepSpecification
 from exaflow.controller.services.specifications import specifications
+from exaflow.datatypes import StatType
 
 
 class ImmutableBaseModel(BaseModel, ABC):
     model_config = ConfigDict(frozen=True)
 
 
-class InputDataSpecificationDTO(ImmutableBaseModel):
+class AlgorithmInputDataSpecificationDTO(ImmutableBaseModel):
     label: str
     desc: str
-    types: List[InputDataType]
+    types: List[StatType]
     required: bool
-    stattypes: Optional[List[InputDataStatType]] = None
     min_count: Optional[int] = None
     max_count: Optional[int] = None
 
 
-class PreprocessingVariableSpecificationDTO(InputDataSpecificationDTO):
-    requires_all: bool
-
-
-class AnalysisInputDataSpecificationDTO(ImmutableBaseModel):
-    data_model: InputDataSpecificationDTO
-    datasets: InputDataSpecificationDTO
-    filters: InputDataSpecificationDTO
-    variables: InputDataSpecificationDTO
-    validation_datasets: Optional[InputDataSpecificationDTO] = None
+class PreprocessingVariableSpecificationDTO(ImmutableBaseModel):
+    label: str
+    desc: str
+    types: List[StatType]
+    required: bool
+    min_count: Optional[int] = None
+    max_count: Optional[int] = None
+    requires_all: bool = False
 
 
 class ParameterEnumSpecificationDTO(ImmutableBaseModel):
@@ -91,8 +87,8 @@ class AlgorithmSpecificationDTO(ImmutableBaseModel):
     desc: str
     documentation: str
     label: str
-    y: InputDataSpecificationDTO
-    x: Optional[InputDataSpecificationDTO] = None
+    y: AlgorithmInputDataSpecificationDTO
+    x: Optional[AlgorithmInputDataSpecificationDTO] = None
     requires_validation_datasets: bool = False
     parameters: Optional[Dict[str, ParameterSpecificationDTO]] = None
     required_preprocessing: List[str]
@@ -109,93 +105,14 @@ class PreprocessingStepSpecificationsDTO(
     pass
 
 
-class AnalysisInputDataSpecificationsDTO(RootModel[AnalysisInputDataSpecificationDTO]):
-    pass
-
-
 def _convert_inputdata_specification_to_dto(self: InputDataSpecification):
-    # The only difference of the DTO is that it's stattypes is Optional,
-    # due to the fact that the datasets/data_model variables are added.
-    return InputDataSpecificationDTO(
+    return AlgorithmInputDataSpecificationDTO(
         label=self.label,
         desc=self.desc,
         types=self.types,
-        stattypes=self.stattypes,
         required=self.required,
         min_count=self.min_count,
         max_count=self.max_count,
-    )
-
-
-def _get_data_model_input_data_specification_dto():
-    return InputDataSpecificationDTO(
-        label="Data model of the data.",
-        desc="The data model that the algorithm will run on.",
-        types=[InputDataType.TEXT],
-        required=True,
-        stattypes=None,
-        min_count=None,
-        max_count=1,
-    )
-
-
-def _get_validation_datasets_input_data_specification_dto(required: bool = False):
-    return InputDataSpecificationDTO(
-        label="Set of data to validate.",
-        desc="The set of data to validate the algorithm model on.",
-        types=[InputDataType.TEXT],
-        required=required,
-        stattypes=None,
-        min_count=None,
-        max_count=None,
-    )
-
-
-def _get_datasets_input_data_specification_dto():
-    return InputDataSpecificationDTO(
-        label="Set of data to use.",
-        desc="The set of data to run the algorithm on.",
-        types=[InputDataType.TEXT],
-        required=True,
-        stattypes=None,
-        min_count=None,
-        max_count=None,
-    )
-
-
-def _get_filters_input_data_specification_dto():
-    return InputDataSpecificationDTO(
-        label="Filters on the data.",
-        desc="Filter rules applied before preprocessing and analysis execution.",
-        types=[InputDataType.JSONOBJECT],
-        required=False,
-        stattypes=None,
-        min_count=None,
-        max_count=1,
-    )
-
-
-def _get_variables_input_data_specification_dto():
-    return InputDataSpecificationDTO(
-        label="Variables.",
-        desc="Source variables available to preprocessing and analysis execution.",
-        types=[InputDataType.TEXT],
-        required=True,
-        stattypes=None,
-        min_count=1,
-        max_count=None,
-    )
-
-
-def _get_analysis_inputdata_specification_dto():
-    return AnalysisInputDataSpecificationsDTO(
-        root=AnalysisInputDataSpecificationDTO(
-            validation_datasets=_get_validation_datasets_input_data_specification_dto(),
-            data_model=_get_data_model_input_data_specification_dto(),
-            datasets=_get_datasets_input_data_specification_dto(),
-            filters=_get_filters_input_data_specification_dto(),
-            variables=_get_variables_input_data_specification_dto(),
-        )
     )
 
 
@@ -313,9 +230,6 @@ def _get_preprocessing_step_specifications_dtos(
             for spec in preprocessing_steps_specs
         ]
     )
-
-
-inputdata_specification_dto = _get_analysis_inputdata_specification_dto()
 
 
 preprocessing_step_specifications_dtos = _get_preprocessing_step_specifications_dtos(

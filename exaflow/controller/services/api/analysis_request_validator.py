@@ -8,8 +8,6 @@ from typing import Optional
 from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import InputDataSpecification
-from exaflow.algorithms.specifications import InputDataStatType
-from exaflow.algorithms.specifications import InputDataType
 from exaflow.algorithms.specifications import ParameterDictValueType
 from exaflow.algorithms.specifications import ParameterEnumSpecification
 from exaflow.algorithms.specifications import ParameterSpecification
@@ -24,7 +22,13 @@ from exaflow.controller.services.api.analysis_request_dtos import AnalysisReques
 from exaflow.controller.services.worker_landscape_aggregator.worker_landscape_aggregator import (
     WorkerLandscapeAggregator,
 )
+from exaflow.controller.services.worker_landscape_aggregator.worker_landscape_aggregator import (
+    dataset_codes,
+)
 from exaflow.data_filters import validate_filter
+from exaflow.datatypes import CATEGORICAL_STAT_TYPES
+from exaflow.datatypes import NUMERICAL_STAT_TYPES
+from exaflow.datatypes import StatType
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import CommonDataElement
 
@@ -173,7 +177,9 @@ def _validate_and_apply_preprocessing(
     preprocessing_steps_specs: Dict[str, PreprocessingStepSpecification],
     data_model_cdes: Dict[str, CommonDataElement],
 ) -> PreparedAnalysis:
-    source_inputdata = _build_source_inputdata(analysis_request_dto)
+    source_inputdata = _build_source_inputdata(
+        analysis_request_dto, data_model_cdes
+    )
     source_cdes = _select_available_cdes(
         analysis_request_dto.inputdata.variables, data_model_cdes
     )
@@ -314,13 +320,18 @@ def _validate_and_apply_preprocessing(
 
 def _build_source_inputdata(
     analysis_request_dto: AnalysisRequestDTO,
+    data_model_cdes: Dict[str, CommonDataElement],
 ) -> Inputdata:
+    # Requests name datasets by label; the data hold the dataset code.
+    inputdata = analysis_request_dto.inputdata
     return Inputdata(
-        data_model=analysis_request_dto.inputdata.data_model,
-        datasets=analysis_request_dto.inputdata.datasets,
-        validation_datasets=analysis_request_dto.inputdata.validation_datasets,
-        filters=analysis_request_dto.inputdata.filters,
-        variables=analysis_request_dto.inputdata.variables,
+        data_model=inputdata.data_model,
+        datasets=dataset_codes(data_model_cdes, inputdata.datasets),
+        validation_datasets=dataset_codes(
+            data_model_cdes, inputdata.validation_datasets
+        ),
+        filters=inputdata.filters,
+        variables=inputdata.variables,
     )
 
 
@@ -544,12 +555,6 @@ def _validate_inputdata_value(
         inputdata_value_metadata,
         input_kind=input_kind,
     )
-    _validate_inputdata_stattypes(
-        inputdata_value,
-        inputdata_specs,
-        inputdata_value_metadata,
-        input_kind=input_kind,
-    )
 
 
 def _get_cde_metadata(cde, data_model_cdes):
@@ -567,41 +572,59 @@ def _validate_inputdata_types(
     *,
     input_kind="Algorithm",
 ):
-    dtype = InputDataType(inputdata_value_metadata.sql_type)
-    dtypes = inputdata_specs.types
-    if dtype in dtypes:
-        return
-    if InputDataType.REAL in dtypes and dtype in (
-        InputDataType.INT,
-        InputDataType.REAL,
-    ):
-        return
-    raise BadUserInput(
-        f"The variable '{inputdata_value}', of {input_kind.lower()} input '{inputdata_specs.label}', "
-        f"doesn't have one of the allowed types "
-        f"'{inputdata_specs.types}'."
+    _validate_stat_type(
+        variable_code=inputdata_value,
+        slot_description=f"of algorithm input '{inputdata_specs.label}'",
+        allowed_types=inputdata_specs.types,
+        variable=inputdata_value_metadata,
     )
+    if (
+        inputdata_value_metadata.is_categorical
+        and not inputdata_value_metadata.enumerations
+    ):
+        raise BadUserInput(
+            f"The variable '{inputdata_value}', of algorithm input '{inputdata_specs.label}', "
+            f"is categorical without enumerations and cannot be analysed."
+        )
 
 
-def _validate_inputdata_stattypes(
-    inputdata_value: str,
-    inputdata_specs: InputDataSpecification,
-    inputdata_value_metadata: CommonDataElement,
+def _validate_stat_type(
     *,
-    input_kind="Algorithm",
+    variable_code: str,
+    slot_description: str,
+    allowed_types: List[StatType],
+    variable: CommonDataElement,
 ):
-    can_be_numerical = InputDataStatType.NUMERICAL in inputdata_specs.stattypes
-    can_be_nominal = InputDataStatType.NOMINAL in inputdata_specs.stattypes
-    if not inputdata_value_metadata.is_categorical and not can_be_numerical:
+    """
+    Match the variable type to the allowed types one-to-one. A nominal variable is
+    never accepted where only binary or ordinal is allowed (and vice versa); nothing
+    is converted between the categorical types.
+    """
+    stat_type = StatType(variable.type)
+    if stat_type in allowed_types:
+        return
+
+    allowed = [allowed_type.value for allowed_type in allowed_types]
+    variable_is_categorical = stat_type in CATEGORICAL_STAT_TYPES
+    slot_is_categorical = any(
+        allowed_type in CATEGORICAL_STAT_TYPES for allowed_type in allowed_types
+    )
+    slot_is_numerical = any(
+        allowed_type in NUMERICAL_STAT_TYPES for allowed_type in allowed_types
+    )
+    if variable_is_categorical and not slot_is_categorical:
         raise BadUserInput(
-            f"The variable '{inputdata_value}', of {input_kind.lower()} input '{inputdata_specs.label}', "
-            f"should be categorical."
+            f"The variable '{variable_code}', {slot_description}, should NOT be categorical."
         )
-    if inputdata_value_metadata.is_categorical and not can_be_nominal:
+    if not variable_is_categorical and not slot_is_numerical:
         raise BadUserInput(
-            f"The variable '{inputdata_value}', of {input_kind.lower()} input '{inputdata_specs.label}', "
-            f"should NOT be categorical."
+            f"The variable '{variable_code}', {slot_description}, should be categorical."
         )
+    raise BadUserInput(
+        f"The variable '{variable_code}', {slot_description}, has type "
+        f"'{stat_type.value}' but only {allowed} is accepted. Variable types are "
+        f"matched exactly and are never converted into one another."
+    )
 
 
 def _validate_parameters(
@@ -846,6 +869,9 @@ def _validate_param_enums_of_type_input_var_CDE_enums(
             f"Parameter's '{parameter_spec_label}' enums source '{param_spec_enums_source}' was not provided."
         )
     input_var = input_vars[0]  # multiple=true is not allowed
+    # Enumeration keys keep their native type: integers for CDE categoricals,
+    # text for derived categorical columns. Level parameters are compared
+    # without coercion, so a string level never matches an integer code.
     input_var_CDE_enums = data_model_cdes[input_var].enumerations.keys()
     if parameter_value not in input_var_CDE_enums:
         raise BadUserInput(
