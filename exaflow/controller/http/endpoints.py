@@ -16,21 +16,21 @@ from exaflow.controller.services.api.algorithm_spec_dtos import (
     AlgorithmSpecificationsDTO,
 )
 from exaflow.controller.services.api.algorithm_spec_dtos import (
-    AnalysisInputDataSpecificationsDTO,
-)
-from exaflow.controller.services.api.algorithm_spec_dtos import (
     PreprocessingStepSpecificationsDTO,
 )
 from exaflow.controller.services.api.algorithm_spec_dtos import (
     algorithm_specifications_dtos,
 )
 from exaflow.controller.services.api.algorithm_spec_dtos import (
-    inputdata_specification_dto,
-)
-from exaflow.controller.services.api.algorithm_spec_dtos import (
     preprocessing_step_specifications_dtos,
 )
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
+from exaflow.controller.services.api.inputdata_spec_dtos import (
+    AnalysisInputDataSpecificationsDTO,
+)
+from exaflow.controller.services.api.inputdata_spec_dtos import (
+    inputdata_specification_dto,
+)
 from exaflow.controller.services.controller_shutdown import SHUTDOWN_CLEANUP_TIMEOUT
 from exaflow.controller.services.controller_shutdown import SHUTDOWN_RPC_CANCEL_TIMEOUT
 from exaflow.controller.services.controller_shutdown import begin_controller_shutdown
@@ -95,13 +95,7 @@ async def get_datasets_variables():
 
 @router.get("/cdes_metadata")
 async def get_cdes_metadata():
-    cdes_per_data_model = get_worker_landscape_aggregator().get_cdes_per_data_model()
-    return {
-        data_model: {
-            column: metadata.model_dump() for column, metadata in cdes.values.items()
-        }
-        for data_model, cdes in cdes_per_data_model.data_models_cdes.items()
-    }
+    return get_worker_landscape_aggregator().get_cdes_per_data_model()
 
 
 @router.get("/data_models_attributes")
