@@ -1,5 +1,6 @@
 from abc import ABC
 from abc import abstractmethod
+from typing import Union
 
 import numpy as np
 import pandas as pd
@@ -26,27 +27,26 @@ class NumpyAggregator:
         """
         self.client = client
 
-    def fed_union(self, categories: np.ndarray) -> np.ndarray:
+    def fed_union(self, categories: Union[np.ndarray, pd.Series]) -> np.ndarray:
         """Compute the union of categories across all federated clients.
 
-        NaN (for numeric arrays) and None (for object arrays) are totally ignored.
+        Missing values (NaN, None, and nullable-dtype NA) are totally ignored.
+        Pandas Series with nullable integer dtypes are accepted and their
+        integer codes stay native: values are never widened to float or text.
 
         Args:
-            categories: A numpy array of categories to be united with
-                       categories from other clients.
+            categories: A numpy array or pandas Series of categories to be
+                       united with categories from other clients.
 
         Returns:
             A numpy array containing the union of all categories from
-            all clients, with duplicates removed (NaN/None excluded).
+            all clients, with duplicates removed (missing values excluded).
         """
-        if np.issubdtype(categories.dtype, np.number):
-            unique_vals = np.unique(categories[~np.isnan(categories)])
-            result = self.client.union(unique_vals)
-            return np.array(result)
-        else:
-            unique_vals = np.unique(categories[~pd.isna(categories)])
-            result = self.client.union(unique_vals)
-            return np.array(result)
+        if isinstance(categories, pd.Series):
+            categories = categories.to_numpy(dtype=object, na_value=None)
+        unique_vals = np.unique(categories[~pd.isna(categories)])
+        result = self.client.union(unique_vals)
+        return np.array(result)
 
     def fed_avg(self, array: np.ndarray):
         """Compute the federated average of an array across all clients, ignoring NaN.

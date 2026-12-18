@@ -1,5 +1,7 @@
 # Standardized Mean Difference
 
+> **Storage and coding.** Categorical CDEs are stored as integer codes (binary `[0, 1]`, ordinal contiguous `0..K-1`, nominal positive integers; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach algorithms natively as integers without text conversion (including derived nominal columns). See [CDE Types, Storage, and Coding](../../../../documentation/api-specification.md#cde-types-storage-and-coding).
+
 Implementation: [statistics/standardized_mean_difference.py](../statistics/standardized_mean_difference.py).
 
 `StandardizedMeanDifference` computes Cohen's d for independent groups from aggregated sufficient statistics. Raw observations remain local; only counts, sums, and squared deviations are combined.

@@ -84,6 +84,8 @@ class OrdinalEncoder(Transformer):
         for idx, var in enumerate(categorical_vars):
             categories = self.categories_.get(var, [])
             if var not in data.columns:
+                if self.handle_unknown == "error":
+                    raise FedValueError(FedErrorReason.ENCODER_MISSING_COLUMN, var=var)
                 encoded[:, idx] = self.unknown_value
                 continue
 
