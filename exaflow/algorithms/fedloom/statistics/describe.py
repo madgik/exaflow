@@ -63,10 +63,12 @@ class Describe:
 
         recs = [
             rec
-            for group in set(group_values)
+            for raw_group in set(group_values)
             for rec in self._compute_stats_records(
-                df=data[group_values == group],
-                group=group,
+                df=data[group_values == raw_group],
+                group=(
+                    raw_group.item() if isinstance(raw_group, np.generic) else raw_group
+                ),
                 numerical_vars=numerical_vars,
                 nominal_vars=nominal_vars,
                 min_row_count=min_row_count,
@@ -89,7 +91,7 @@ class Describe:
         )
 
         return DescribeResult(
-            recs=[dict(rec, group=str(rec["group"])) for rec in recs],
+            recs=recs,
             global_recs=global_recs,
         )
 

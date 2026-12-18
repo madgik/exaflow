@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 from scipy.stats import fisher_exact
 
@@ -74,6 +75,12 @@ class FisherExact:
             )
 
         odds_ratio, p_value = fisher_exact(cross_tab_table)
-        x_labels = [str(x) for x in cross_tab_table.index.tolist()]
-        y_labels = [str(y) for y in cross_tab_table.columns.tolist()]
+        x_labels = [
+            x.item() if isinstance(x, np.generic) else x
+            for x in cross_tab_table.index.tolist()
+        ]
+        y_labels = [
+            y.item() if isinstance(y, np.generic) else y
+            for y in cross_tab_table.columns.tolist()
+        ]
         return FisherExactTestResult(odds_ratio, p_value, x_labels, y_labels)

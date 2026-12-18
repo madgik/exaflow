@@ -9,6 +9,7 @@ import pandas as pd
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedStateError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
+from exaflow.algorithms.fedloom.utils import sort_levels
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
 from exaflow.algorithms.fedloom.utils.interfaces import Estimator
 from exaflow.algorithms.fedloom.utils.interfaces import EstimatorResults
@@ -155,7 +156,7 @@ class CategoricalNB(Estimator):
             global_levels = agg_client.union(
                 [lvl for lvl in local_levels if lvl is not None]
             )
-            class_cats = sorted(global_levels)
+            class_cats = sort_levels(global_levels)
         n_classes = len(class_cats)
 
         if y_arr.size == 0 or n_classes == 0:
