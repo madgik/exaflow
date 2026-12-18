@@ -1,6 +1,12 @@
 ## Ordinal Encoder (OrdinalEncoder)
 
+> **Storage and coding.** Categorical variables are stored as integer codes (binary `0`/`1`, ordinal contiguous `0..K-1`, nominal positive integers; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach `exareme3` algorithms natively as integers without text conversion, while `OrdinalEncoder` also supports string categories for generic library inputs. See [Variable Types, Storage, and Coding](../../../../documentation/api-specification.md#cde-types-storage-and-coding).
+
 Implementation: [feature_engineering/ordinal_encoder.py](../feature_engineering/ordinal_encoder.py).
+
+> **Library building block.** `OrdinalEncoder` is exported by `fedloom` and `fedloom.feature_engineering` for algorithm implementations; it is not exposed as an application preprocessing step. Binary and ordinal variables are never produced from nominal ones with it.
+
+> **Covariate coding.** In `exareme3`, `exareme3/utils/covariate_encoding.py` (`build_covariate_transformer`) encodes `ordinal` covariates directly as `0..K-1` and `binary` covariates directly as `0.0`/`1.0` floats named `var[1]` (with one-hot encoding for `nominal`), raising `FedValueError` on missing values or undeclared levels; `fedloom`'s `OrdinalEncoder` remains used for generic ordered categorical features such as `NaiveBayesCategorical`.
 
 ### Name
 

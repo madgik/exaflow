@@ -1,6 +1,10 @@
 ## One-Hot Encoder (OneHotEncoder)
 
+> **Storage and coding.** Categorical variables are stored as integer codes (binary `[0, 1]`, ordinal contiguous `0..K-1`, nominal positive integers; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach algorithms natively as integers without text conversion (including derived nominal columns). See [Variable Types, Storage, and Coding](../../../../documentation/api-specification.md#cde-types-storage-and-coding).
+
 Implementation: [feature_engineering/one_hot_encoder.py](../feature_engineering/one_hot_encoder.py).
+
+> **Library building block.** `OneHotEncoder` is exported by `fedloom` and `fedloom.feature_engineering` for algorithm implementations; it is not exposed as an application preprocessing step. Binary and ordinal variables are never produced from nominal ones with it.
 
 ### Name
 
@@ -16,6 +20,8 @@ One-Hot Encoding transforms **categorical features** into **binary dummy variabl
 In a federated setting, we want the *same* encoding scheme as centralized one-hot encoding **without sharing raw data**, using only aggregated category discovery via union operation.
 
 ### When to use
+
+In the regression, Cox and mixed-model algorithms only `nominal` covariates are one-hot encoded; `binary` and `ordinal` covariates are integer coded (see `exareme3/utils/covariate_encoding.py`).
 
 Use One-Hot Encoder when:
 

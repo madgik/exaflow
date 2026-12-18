@@ -1,5 +1,7 @@
 # Ordinary least squares
 
+> **Storage and coding.** Categorical CDEs are stored as integer codes (binary `[0, 1]`, ordinal contiguous `0..K-1`, nominal positive integers; `dataset` and `visitid` included; subject identifiers are discrete integers) and reach algorithms natively as integers without text conversion (including derived nominal columns). See [CDE Types, Storage, and Coding](../../../../documentation/api-specification.md#cde-types-storage-and-coding).
+
 Implementation: [linear_model/ols.py](../linear_model/ols.py).
 
 Linear regression fits an ordinary least squares model for a numerical outcome
