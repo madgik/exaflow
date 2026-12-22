@@ -460,9 +460,8 @@ There is no `sql_type` or `is_categorical` field.
   For example, if `EDSD_0` has code `1`, select it with `"datasets": ["EDSD_0"]`
   and use `1` when filtering the `dataset` column. Other categorical columns
   also use integer codes in filters.
-- Parameters that name a level (`positive_class`, `positive_class_x`,
-  `positive_class_y`, `groupA`, `groupB`, `category_order`, `visit1`, `visit2`)
-  take integer level codes (for example
+- Parameters that name a level (`positive_class`, `groupA`, `groupB`,
+  `category_order`, `visit1`, `visit2`) take integer level codes (for example
   `1`, `0`). Scalar and list result level fields return native `int` (or
   `"all datasets"` for pooled summaries); JSON object keys (such as `counts`,
   `ci_info`, and classification metric maps) remain strings as required by JSON.
@@ -474,11 +473,6 @@ There is no `sql_type` or `is_categorical` field.
 a `binary` outcome and explicit integer `positive_class` of `0` or `1`. Migrate
 nominal or ordinal outcomes using `binary_column_creator` after missing-value
 handling. See [Logistic Regression](algorithms/LogisticRegression.md#application-integration).
-
-**Breaking change for Fisher's exact test.** `fisher_exact` requires
-`positive_class_x` and `positive_class_y` from the respective binary variable's
-enumeration. Each accepts integer `0` or `1`. Set both to `1` to preserve the
-previous row and column order. See [Fisher's Exact Test](algorithms/FisherExact.md#parameters).
 
 For algorithm-side covariate coding, observed-variation checks, and
 `positive_class` semantics, see

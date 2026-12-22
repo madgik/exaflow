@@ -90,7 +90,6 @@ def _cdes():
         ),
         "stage": _cde("stage", "ordinal", enumerations={0: "I", 1: "II"}),
         "smoker": _cde("smoker", "binary", enumerations={0: "n", 1: "y"}),
-        "event": _cde("event", "binary", enumerations={0: "absent", 1: "present"}),
         "notes": _cde("notes", "nominal"),
         "dataset": _cde(
             "dataset", "nominal", enumerations={1: "dataset_a", 2: "validation_a"}
@@ -1185,38 +1184,10 @@ def test_cox_regression_requires_positive_class(name):
         )
 
 
-@pytest.mark.parametrize("x_code", [0, 1])
-@pytest.mark.parametrize("y_code", [0, 1])
-def test_fisher_exact_accepts_independent_positive_classes(x_code, y_code):
-    _validate_real_algorithm(
-        "fisher_exact",
-        x=["smoker"],
-        y=["event"],
-        parameters={"positive_class_x": x_code, "positive_class_y": y_code},
-    )
-
-
-@pytest.mark.parametrize("slot, role", [("x", "factor"), ("y", "outcome")])
-@pytest.mark.parametrize("invalid", [None, "0", False, 2])
-def test_fisher_exact_requires_both_integer_codes(slot, role, invalid):
-    parameters = {"positive_class_x": 1, "positive_class_y": 1}
-    if invalid is None:
-        del parameters[f"positive_class_{slot}"]
-    else:
-        parameters[f"positive_class_{slot}"] = invalid
-    with pytest.raises(BadUserInput, match=f"Positive {role} class"):
-        _validate_real_algorithm(
-            "fisher_exact", x=["smoker"], y=["event"], parameters=parameters
-        )
-
-
 def test_fisher_exact_rejects_a_nominal_variable_even_with_two_levels():
     with pytest.raises(BadUserInput, match="'gender'.*only \\['binary'\\]"):
         _validate_real_algorithm(
-            "fisher_exact",
-            x=["gender"],
-            y=["smoker"],
-            parameters={"positive_class_x": 1, "positive_class_y": 1},
+            "fisher_exact", x=["gender"], y=["smoker"], parameters={}
         )
 
 

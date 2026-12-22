@@ -137,12 +137,7 @@ CASES = {
     "describe": _case(
         [], ["lefthippocampus", "leftamygdala", "alzheimerbroadcategory"], drop_na=False
     ),
-    "fisher_exact": _case(
-        ["alzheimerstatus"],
-        ["gender"],
-        {"positive_class_x": 1, "positive_class_y": 1},
-        datasets=["12", "1"],
-    ),
+    "fisher_exact": _case(["alzheimerstatus"], ["gender"], datasets=["12", "1"]),
     "glmm_binary": _case(
         ["lefthippocampus", "leftamygdala", "dataset"],
         ["gender"],

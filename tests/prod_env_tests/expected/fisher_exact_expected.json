@@ -23,10 +23,7 @@
                     "y": [
                         "gender"
                     ],
-                    "parameters": {
-                        "positive_class_x": 0,
-                        "positive_class_y": 1
-                    }
+                    "parameters": {}
                 }
             },
             "output": {
@@ -72,10 +69,7 @@
                     "y": [
                         "gender"
                     ],
-                    "parameters": {
-                        "positive_class_x": 0,
-                        "positive_class_y": 1
-                    }
+                    "parameters": {}
                 }
             },
             "output": {

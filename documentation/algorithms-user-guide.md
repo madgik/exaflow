@@ -405,12 +405,6 @@ categorical types.
   set `positive_class` to `0`. In Cox regression, switching to `1` exchanges
   events and censored observations, not just the labels in the output.
 
-- [Fisher's exact test](algorithms/FisherExact.md) requires independent choices
-  for both binary inputs. `positive_class_x` selects the factor group and
-  `positive_class_y` selects the event. Choose integer `0` or `1` for each.
-  The selected codes appear last in the row and column labels. Changing
-  one choice reverses the odds ratio and preserves the two-sided p-value.
-
 - Level order for `ordinal` variables and for `binary` 0/1 coding comes from
   the declared enumeration order. Workers that declare the same levels in a
   different order make the data model incompatible, and it is not served.

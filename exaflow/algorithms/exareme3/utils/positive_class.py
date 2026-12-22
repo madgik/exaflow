@@ -1,4 +1,4 @@
-"""Select the declared binary code treated as the positive class."""
+"""Select the declared binary code treated as the positive outcome or event."""
 
 from typing import Any
 from typing import Dict
@@ -19,13 +19,14 @@ def require_binary_positive_class(
     positive_class: Any,
     *,
     role: str,
-    parameter: str = "positive_class",
 ) -> None:
     """Check ``variable`` is binary and ``positive_class`` is one of its declared levels."""
     require_stat_type(metadata, variable, StatType.BINARY, role=role)
     if not is_integer_code(positive_class):
-        raise BadUserInput(f"Parameter '{parameter}' must be an integer code.")
-    require_declared_level(metadata, variable, positive_class, parameter=parameter)
+        raise BadUserInput("Parameter 'positive_class' must be an integer code.")
+    require_declared_level(
+        metadata, variable, positive_class, parameter="positive_class"
+    )
 
 
 def encode_positive_class(series: pd.Series, positive_class: int) -> np.ndarray:

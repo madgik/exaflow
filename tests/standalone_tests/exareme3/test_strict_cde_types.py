@@ -13,7 +13,6 @@ from exaflow.algorithms.exareme3.mixed_effects.mixed_effects_common import (
 from exaflow.algorithms.exareme3.utils.stat_types import declared_levels
 from exaflow.algorithms.exareme3.utils.stat_types import require_declared_level
 from exaflow.algorithms.exareme3.utils.stat_types import require_stat_type
-from exaflow.algorithms.specifications import ParameterEnumType
 from exaflow.algorithms.specifications import ParameterType
 from exaflow.datatypes import DType
 from exaflow.datatypes import StatType
@@ -74,12 +73,6 @@ def test_fisher_exact_only_accepts_binary_variables():
     spec = exareme3_algorithm_classes["fisher_exact"].get_specification()
     assert spec.x.types == BINARY
     assert spec.y.types == BINARY
-    for slot in ("x", "y"):
-        parameter = spec.parameters[f"positive_class_{slot}"]
-        assert parameter.required and parameter.default is None
-        assert parameter.types == [ParameterType.INT]
-        assert parameter.enums.type == ParameterEnumType.INPUT_VAR_CDE_ENUMS
-        assert parameter.enums.source == [slot]
 
 
 def test_ordinal_response_preserves_ranks_when_local_levels_are_absent():
@@ -210,33 +203,11 @@ def test_cox_rejects_non_binary_event_variable_at_runtime(name, event_var):
     engine.run_udf.assert_not_called()
 
 
-@pytest.mark.parametrize("parameter", ["positive_class_x", "positive_class_y"])
-@pytest.mark.parametrize("invalid", [None, "1", True, 1.0, 2])
-def test_fisher_rejects_invalid_positive_class_before_dispatch(parameter, invalid):
-    parameters = {"positive_class_x": 0, "positive_class_y": 1}
-    parameters[parameter] = invalid
-    algorithm, engine = _algorithm(
-        "fisher_exact",
-        x=["factor"],
-        y=["outcome"],
-        parameters=parameters,
-        metadata=_metadata(factor=_cde("binary", [0, 1])),
-    )
-    with pytest.raises(BadUserInput, match=parameter):
-        algorithm.run()
-    engine.run_udf.assert_not_called()
-
-
 @pytest.mark.parametrize(
     "x_var, y_var", [("nominal2", "outcome"), ("outcome", "nominal2")]
 )
 def test_fisher_exact_rejects_nominal_variables_at_runtime(x_var, y_var):
-    algorithm, engine = _algorithm(
-        "fisher_exact",
-        x=[x_var],
-        y=[y_var],
-        parameters={"positive_class_x": 1, "positive_class_y": 1},
-    )
+    algorithm, engine = _algorithm("fisher_exact", x=[x_var], y=[y_var], parameters={})
 
     with pytest.raises(BadUserInput, match="requires a 'binary' variable"):
         algorithm.run()
