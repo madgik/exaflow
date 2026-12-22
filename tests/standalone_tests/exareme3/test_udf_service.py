@@ -495,7 +495,12 @@ def test_fisher_shape_error_reports_category_requirement_and_unregisters(monkeyp
         udf_service.run_udf(
             request_id="req",
             udf_registry_key=get_udf_registry_key(fisher_exact_local_step),
-            kw_args={"factor": "factor", "outcome": "outcome"},
+            kw_args={
+                "factor": "factor",
+                "outcome": "outcome",
+                "positive_class_x": 1,
+                "positive_class_y": 1,
+            },
             system_args=system_args,
         )
 

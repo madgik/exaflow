@@ -4,16 +4,17 @@ from pydantic import BaseModel
 
 from exaflow.algorithms import specifications as specs
 from exaflow.algorithms.exareme3.utils.algorithm import Algorithm
+from exaflow.algorithms.exareme3.utils.positive_class import (
+    require_binary_positive_class,
+)
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.exareme3.utils.stat_types import declared_levels
-from exaflow.algorithms.exareme3.utils.stat_types import require_stat_type
 from exaflow.algorithms.fedloom.statistics.fisher_exact import (
     FisherExact as FedloomFisherExact,
 )
 from exaflow.algorithms.fedloom.utils.aggregators.numpy_aggregator import (
     NumpyAggregator,
 )
-from exaflow.datatypes import StatType
 from exaflow.worker_communication import BadUserInput
 
 
@@ -35,8 +36,13 @@ class FisherExact(Algorithm):
                 "building a 2x2 contingency table and applying Fisher's exact "
                 "test. Each selected variable must have exactly two observed "
                 "levels after rows with missing values are excluded.\n\n"
-                "The result includes the odds ratio, p-value, and category "
-                "labels for both variables.\n\n"
+                "Set positive_class_x for the factor and positive_class_y for "
+                "the outcome. Each is a required integer code, 0 or 1. The "
+                "selected factor level is the second row and the selected "
+                "outcome level is the second column. The odds ratio compares "
+                "the odds of the selected outcome in the selected factor group "
+                "with those in the other group. The result includes a two-sided "
+                "p-value and the row and column codes in table order.\n\n"
                 "Reference behavior is aligned with scipy.stats.fisher_exact "
                 "for a 2x2 contingency table. The method computes the table "
                 "from aggregated category counts without sharing raw data."
@@ -58,6 +64,20 @@ class FisherExact(Algorithm):
                 required=True,
                 max_count=1,
             ),
+            parameters={
+                f"positive_class_{slot}": specs.ParameterSpecification(
+                    label=f"Positive {role} class",
+                    desc=f"Selects the positive level of the {role}.",
+                    types=[specs.ParameterType.INT],
+                    required=True,
+                    multiple=False,
+                    enums=specs.ParameterEnumSpecification(
+                        type=specs.ParameterEnumType.INPUT_VAR_CDE_ENUMS,
+                        source=[slot],
+                    ),
+                )
+                for slot, role in (("x", "factor"), ("y", "outcome"))
+            },
             type=specs.AlgorithmType.EXAREME3,
             components=[specs.ComponentType.AGGREGATION_SERVER],
         )
@@ -65,14 +85,30 @@ class FisherExact(Algorithm):
     def run(self):
         y_var = self.y[0]
         x_var = self.x[0]
-        require_stat_type(self.metadata, y_var, StatType.BINARY, role="outcome")
-        require_stat_type(self.metadata, x_var, StatType.BINARY, role="factor")
+        positive_class_x = self.get_parameter("positive_class_x")
+        positive_class_y = self.get_parameter("positive_class_y")
+        require_binary_positive_class(
+            self.metadata,
+            x_var,
+            positive_class_x,
+            role="factor",
+            parameter="positive_class_x",
+        )
+        require_binary_positive_class(
+            self.metadata,
+            y_var,
+            positive_class_y,
+            role="outcome",
+            parameter="positive_class_y",
+        )
 
         results = self.run_local_udf(
             func=fisher_exact_local_step,
             kw_args={
                 "factor": x_var,
                 "outcome": y_var,
+                "positive_class_x": positive_class_x,
+                "positive_class_y": positive_class_y,
             },
         )
 
@@ -88,15 +124,19 @@ class FisherExact(Algorithm):
 
 
 @exareme3_udf(with_aggregation_server=True)
-def fisher_exact_local_step(agg_client, data, metadata, factor, outcome):
+def fisher_exact_local_step(
+    agg_client, data, metadata, factor, outcome, positive_class_x, positive_class_y
+):
     aggregator = NumpyAggregator(agg_client)
     factor_categories = declared_levels(metadata, factor)
     outcome_categories = declared_levels(metadata, outcome)
     # Reindexing the contingency table would silently discard undeclared codes.
-    for variable, levels in (
-        (factor, factor_categories),
-        (outcome, outcome_categories),
+    for variable, levels, positive in (
+        (factor, factor_categories, positive_class_x),
+        (outcome, outcome_categories, positive_class_y),
     ):
+        if levels[0] == positive:
+            levels.reverse()
         column = data[variable]
         if not (column.isna() | column.isin(levels)).all():
             raise BadUserInput(

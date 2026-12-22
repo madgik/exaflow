@@ -549,3 +549,11 @@ handling. Its single `filter` parameter accepts conditions on all five CDE types
 Matching rows receive `1` and every other row receives `0`. Binary output metadata
 always declares `[0, 1]`. Validation requests filter for the previous positive
 code, preserving the reference outputs.
+
+## Independent positive levels for Fisher's exact test
+
+`fisher_exact` now requires `positive_class_x` for the binary factor and
+`positive_class_y` for the binary outcome. Each selection uses its own input's
+declared levels. Workers put the selected codes last before aggregating the
+table, so `1` for both preserves the previous order. Changing just one choice
+inverts the odds ratio and leaves the two-sided p-value unchanged.

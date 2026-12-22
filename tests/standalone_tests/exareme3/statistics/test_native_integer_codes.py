@@ -123,8 +123,12 @@ def test_describe_preserves_native_int_dataset_and_nominal_counts(monkeypatch):
     assert global_rec.data.counts == {"1": 1, "2": 2}
 
 
+@pytest.mark.parametrize(
+    "positive_x, positive_y, expected_odds",
+    [(1, 1, 6), (0, 1, 1 / 6), (1, 0, 1 / 6), (0, 0, 6)],
+)
 def test_fisher_uses_declared_levels_when_a_worker_has_only_one_factor_level(
-    monkeypatch,
+    monkeypatch, positive_x, positive_y, expected_odds
 ):
     data = pd.DataFrame({"factor": [0, 0, 0], "outcome": [0, 0, 1]}, dtype="Int32")
     metadata = {
@@ -132,18 +136,31 @@ def test_fisher_uses_declared_levels_when_a_worker_has_only_one_factor_level(
         for name in data.columns
     }
 
+    rows = [1 - positive_x, positive_x]
+    columns = [1 - positive_y, positive_y]
+
     def aggregate_table(self, local):
-        np.testing.assert_array_equal(local, [[2, 1], [0, 0]])
-        return local + np.array([[0, 0], [1, 3]])
+        order = np.ix_(rows, columns)
+        np.testing.assert_array_equal(local, np.array([[2, 1], [0, 0]])[order])
+        return local + np.array([[0, 0], [1, 3]])[order]
 
     monkeypatch.setattr(NumpyAggregator, "fed_sum", aggregate_table)
     monkeypatch.setattr(
         NumpyAggregator, "fed_union", lambda *_: pytest.fail("unexpected union")
     )
-    args = (DummyAggClient(), data, metadata, "factor", "outcome")
-    odds, p_value, rows, columns = fisher_exact.fisher_exact_local_step(*args)
-    assert rows == columns == [0, 1]
-    assert odds == pytest.approx(6.0)
+    args = (
+        DummyAggClient(),
+        data,
+        metadata,
+        "factor",
+        "outcome",
+        positive_x,
+        positive_y,
+    )
+    odds, p_value, x_labels, y_labels = fisher_exact.fisher_exact_local_step(*args)
+    assert x_labels == rows
+    assert y_labels == columns
+    assert odds == pytest.approx(expected_odds)
     assert p_value == pytest.approx(17 / 35)
 
     data.loc[0, "factor"] = 2
@@ -189,6 +206,8 @@ def test_chi_squared_and_fisher_exact_preserve_native_int_labels():
         metadata=metadata,
         factor="factor",
         outcome="outcome",
+        positive_class_x=1,
+        positive_class_y=1,
     )
     fisher_model = fisher_exact.FisherExactResult(
         odds_ratio=fisher_res[0],
