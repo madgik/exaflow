@@ -87,8 +87,11 @@ def validate_filter(data_model: str, rules: dict, cdes: Dict[str, CommonDataElem
         _check_group_rules(rules.get("rules"))
         rules = rules["rules"]
         for rule in rules:
+            _check_filter_type(rule)
             validate_filter(data_model, rule, cdes)
     elif "id" in rules:
+        if not {"operator", "value"} <= rules.keys():
+            raise FilterError("A filter rule requires an operator and a value.")
         column_name = rules["id"]
         val = rules["value"]
         _check_operator(rules["operator"])
@@ -142,7 +145,7 @@ def _check_group_rules(rules):
 
 
 def _check_operator(operator: str):
-    if operator not in FILTER_OPERATORS:
+    if not isinstance(operator, str) or operator not in FILTER_OPERATORS:
         raise FilterError(f"Operator: {operator} is not acceptable.")
 
 
@@ -197,7 +200,7 @@ def _check_scalar_value(value):
 
 
 def _check_column_exists(data_model: str, column: str, cdes):
-    if column not in cdes:
+    if not isinstance(column, str) or column not in cdes:
         raise FilterError(
             f"Column {column} does not exist in the metadata of the {data_model}!"
         )

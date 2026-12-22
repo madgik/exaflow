@@ -10,7 +10,6 @@ from pydantic import ConfigDict
 from pydantic import Field
 from pydantic import model_validator
 
-from exaflow.datatypes import CATEGORICAL_STAT_TYPES
 from exaflow.datatypes import StatType
 
 
@@ -31,6 +30,7 @@ class ParameterType(str, Enum):
     TEXT = "text"
     BOOLEAN = "boolean"
     DICT = "dict"
+    FILTER = "filter"
 
 
 @unique
@@ -58,6 +58,7 @@ class ParameterEnumType(str, Enum):
 
 @unique
 class PreprocessingStepName(str, Enum):
+    BINARY_COLUMN_CREATOR = "binary_column_creator"
     NOMINAL_COLUMN_CREATOR = "nominal_column_creator"
     KMEANS_COLUMN_CREATOR = "kmeans_cluster_creator"
     LONGITUDINAL_TRANSFORMER = "longitudinal_transformer"
@@ -203,9 +204,11 @@ class PreprocessingOutputColumnSpecification(ImmutableBaseModel):
     def validate_column_type(self):
         if self.column_count_from_variables and self.column_count_param is not None:
             raise ValueError("An output must specify at most one column count source.")
-        categorical = self.type in CATEGORICAL_STAT_TYPES
-        if categorical != (self.enumerations is not None):
-            raise ValueError("Only categorical outputs require enumerations.")
+        needs_source = self.type in (StatType.NOMINAL, StatType.ORDINAL)
+        if needs_source != (self.enumerations is not None):
+            raise ValueError(
+                "Only nominal and ordinal outputs require an enumeration source."
+            )
         return self
 
 

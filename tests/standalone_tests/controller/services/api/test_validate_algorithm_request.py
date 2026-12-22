@@ -9,6 +9,9 @@ from exaflow import exareme3_algorithm_classes
 from exaflow.algorithms.exareme3.cluster.kmeans_cluster_creator import (
     KMeansClusterCreator,
 )
+from exaflow.algorithms.exareme3.feature_engineering.binary_column_creator import (
+    BinaryColumnCreator,
+)
 from exaflow.algorithms.exareme3.feature_engineering.nominal_column_creator import (
     NominalColumnCreator,
 )
@@ -64,6 +67,7 @@ def _cde(code, cde_type, *, enumerations=None):
 def _cdes():
     return {
         "age": _cde("age", "discrete"),
+        "weight": _cde("weight", "continuous"),
         "gender": _cde(
             "gender",
             "nominal",
@@ -156,6 +160,7 @@ def _request(
 
 def _default_preprocessing_specs():
     return {
+        "binary_column_creator": BinaryColumnCreator.get_specification(),
         "nominal_column_creator": NominalColumnCreator.get_specification(),
         "longitudinal_transformer": LongitudinalTransformer.get_specification(),
         "missing_values_handler": MissingValuesHandler.get_specification(),
@@ -1061,14 +1066,72 @@ def test_logistic_regression_rejects_an_undeclared_integer_positive_class():
         )
 
 
-@pytest.mark.parametrize("outcome", ["outcome", "gender", "stage", "smoker"])
-def test_logistic_regression_accepts_categorical_outcomes(outcome):
-    _validate_real_algorithm(
-        "logistic_regression",
-        x=["age"],
-        y=[outcome],
-        parameters={"positive_class": 1},
+@pytest.mark.parametrize("name", ["logistic_regression", "logistic_regression_cv"])
+@pytest.mark.parametrize("outcome", ["gender", "stage"])
+def test_logistic_regression_requires_explicit_binarization(name, outcome):
+    parameters = {"positive_class": 1}
+    if name == "logistic_regression_cv":
+        parameters["n_splits"] = 2
+    request = _real_algorithm_request(
+        name, x=["age"], y=[outcome], parameters=parameters
     )
+    specs = {name: exareme3_algorithm_classes[name].get_specification()}
+    with pytest.raises(BadUserInput, match="only .*binary"):
+        _validate(request, algorithms_specs=specs)
+
+    request.preprocessing.append(_binary_step(outcome))
+    request.algorithm = request.algorithm.model_copy(update={"y": ["derived"]})
+    prepared = _validate(request, algorithms_specs=specs)
+    derived = prepared.transformed_cdes["derived"]
+    assert derived.type == StatType.BINARY
+    assert list(derived.enumerations) == [0, 1]
+
+
+def _binary_step(source):
+    return AnalysisPreprocessingStepDTO(
+        name="binary_column_creator",
+        variables=[source],
+        parameters={
+            "new_column_names": ["derived"],
+            "filter": {"id": source, "operator": "equal", "value": 1},
+        },
+    )
+
+
+@pytest.mark.parametrize("source", ["age", "smoker", "weight"])
+def test_binary_creator_accepts_numeric_and_binary_sources(source):
+    variables = ["gender", "outcome", source]
+    step = _binary_step(source)
+    if source == "weight":
+        step.parameters["filter"] = {"id": source, "operator": "greater", "value": 65.5}
+    steps = [_missing_values_step(variables), step]
+    _validate(_request(variables=variables, preprocessing=steps))
+
+
+@pytest.mark.parametrize("invalid", [None, {}, [], "invalid"])
+def test_binary_creator_requires_one_filter(invalid):
+    step = _binary_step("diagnosis")
+    step.parameters["filter"] = invalid
+    with pytest.raises(BadUserInput, match="Positive filter"):
+        _validate(_request(preprocessing=[_missing_values_step(), step]))
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {"id": "age", "operator": "greater", "value": 65},
+        {"id": "diagnosis", "operator": "equal", "value": "1"},
+        {"id": "diagnosis", "operator": "equal"},
+        {"condition": "OR", "rules": [None]},
+        {"id": [], "operator": "equal", "value": 1},
+        {"id": "diagnosis", "operator": [], "value": 1},
+    ],
+)
+def test_binary_creator_validates_filter_against_selected_variables(invalid):
+    step = _binary_step("diagnosis")
+    step.parameters["filter"] = invalid
+    with pytest.raises(FilterError):
+        _validate(_request(preprocessing=[_missing_values_step(), step]))
 
 
 def test_logistic_regression_rejects_a_non_categorical_outcome():

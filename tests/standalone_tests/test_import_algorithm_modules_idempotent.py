@@ -78,6 +78,7 @@ def test_domain_preprocessing_discovery_preserves_registries_and_udfs():
     expected = {
         "outlier_winsorizer": "outliers",
         "missing_values_handler": "missing_values",
+        "binary_column_creator": "feature_engineering",
         "nominal_column_creator": "feature_engineering",
         "longitudinal_transformer": "longitudinal",
         "kmeans_cluster_creator": "cluster",

@@ -4,13 +4,16 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import cross_validate
 
-from tests.testcase_generators.testcase_generator import TestCaseGenerator
+from tests.testcase_generators.logistic_inputs import LogisticCaseGenerator
 
 warnings.filterwarnings("ignore")
 
 
-class LogisticRegressionCVTestCaseGenerator(TestCaseGenerator):
-    def compute_expected_output(self, input_data, input_parameters):
+class LogisticRegressionCVTestCaseGenerator(LogisticCaseGenerator):
+    def __init__(self):
+        super().__init__(cv=True)
+
+    def compute_expected_output(self, input_data, input_parameters, metadata):
         y, X = input_data
         positive_class = input_parameters["positive_class"]
         n_splits = input_parameters["n_splits"]
@@ -74,11 +77,6 @@ class LogisticRegressionCVTestCaseGenerator(TestCaseGenerator):
 
 
 if __name__ == "__main__":
-    algorithm_properties_file = "exareme3/algorithms/logistic_regression_cv.json"
-    expected_file = (
-        "tests/algorithm_validation_tests/expected/logisticregression_cv_expected.json"
-    )
-    with open(algorithm_properties_file) as specs_file:
-        gen = LogisticRegressionCVTestCaseGenerator(specs_file)
-    with open(expected_file, "w") as file:
-        gen.write_test_cases(file, num_test_cases=35)
+    gen = LogisticRegressionCVTestCaseGenerator()
+    with open("logistic_regression_cv_expected.json", "w") as expected_file:
+        gen.write_test_cases(expected_file, num_test_cases=35)

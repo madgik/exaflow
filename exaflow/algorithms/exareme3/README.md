@@ -13,6 +13,7 @@ all of them through `exaflow.exareme3_preprocessing_step_classes` and
 | Missing values handler | [missing_values/missing_values_handler.py](missing_values/missing_values_handler.py) |
 | Outlier winsorizer | [outliers/outlier_winsorizer.py](outliers/outlier_winsorizer.py) |
 | Nominal column creator | [feature_engineering/nominal_column_creator.py](feature_engineering/nominal_column_creator.py) |
+| Binary column creator | [feature_engineering/binary_column_creator.py](feature_engineering/binary_column_creator.py) |
 | Longitudinal transformer | [longitudinal/longitudinal_transformer.py](longitudinal/longitudinal_transformer.py) |
 | K-means cluster creator | [cluster/kmeans_cluster_creator.py](cluster/kmeans_cluster_creator.py) |
 | PCA column creator | [decomposition/pca_column_creator.py](decomposition/pca_column_creator.py) |

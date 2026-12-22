@@ -517,7 +517,7 @@ request-body collision checks are added. RabbitMQ remains opt-in and externally
 provisioned. The independent 30-second publication timeout is interruptible; the
 20-second drain cap leaves ten seconds of lifespan shutdown headroom.
 
-## Logistic regression accepts categorical outcomes
+## Logistic regression accepts categorical outcomes (superseded)
 
 `logistic_regression` and `logistic_regression_cv` accept `binary`, `ordinal`,
 and `nominal` outcome variables. `positive_class` must still be a declared
@@ -539,3 +539,13 @@ Files affected: `exaflow/algorithms/exareme3/utils/positive_class.py`,
 `documentation/algorithms/LogisticRegression.md`.
 
 Date: 2026-12-18
+
+## Explicit binary outcomes for logistic regression and cross-validation
+
+Both logistic wrappers now use the same binary outcome check as binary GLMM
+and the Cox event variables. The required `positive_class` is integer `0` or `1`.
+To preserve one-vs-rest analyses, use `binary_column_creator` after missing-value
+handling. Its single `filter` parameter accepts conditions on all five CDE types.
+Matching rows receive `1` and every other row receives `0`. Binary output metadata
+always declares `[0, 1]`. Validation requests filter for the previous positive
+code, preserving the reference outputs.

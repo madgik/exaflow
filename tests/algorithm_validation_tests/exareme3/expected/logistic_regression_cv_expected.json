@@ -95,7 +95,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "cerebellarvermallobulesiv",
@@ -114,7 +131,7 @@
                         "leftitginferiortemporalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1,
@@ -192,7 +209,24 @@
                         "neurodegenerativescategories"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "neurodegenerativescategories"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "neurodegenerativescategories_binary"
+                            ],
+                            "filter": {
+                                "id": "neurodegenerativescategories",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftmfgmiddlefrontalgyrus",
@@ -203,10 +237,10 @@
                         "leftporgposteriororbitalgyrus"
                     ],
                     "y": [
-                        "neurodegenerativescategories"
+                        "neurodegenerativescategories_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2,
+                        "positive_class": 1,
                         "n_splits": 4
                     }
                 }
@@ -272,7 +306,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftpcggposteriorcingulategyrus",
@@ -283,7 +334,7 @@
                         "rightmfcmedialfrontalcortex"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
                         "positive_class": 1,
@@ -338,7 +389,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftpcggposteriorcingulategyrus",
@@ -347,10 +415,10 @@
                         "rightcaudate"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3,
+                        "positive_class": 1,
                         "n_splits": 6
                     }
                 }

@@ -11,12 +11,12 @@ from exaflow.algorithms.exareme3.linear_model.logistic_regression import (
     LogisticRegressionSummary,
 )
 from tests.testcase_generators.design_matrix import coded_design_matrix
-from tests.testcase_generators.testcase_generator import TestCaseGenerator
+from tests.testcase_generators.logistic_inputs import LogisticCaseGenerator
 
 warnings.filterwarnings("error")
 
 
-class LogisticRegressionTestCaseGenerator(TestCaseGenerator):
+class LogisticRegressionTestCaseGenerator(LogisticCaseGenerator):
     def compute_expected_output(self, input_data, input_parameters, metadata):
         y, X = input_data
         positive_class = input_parameters["positive_class"]
@@ -93,7 +93,6 @@ class LogisticRegressionTestCaseGenerator(TestCaseGenerator):
 
 
 if __name__ == "__main__":
-    with open("exareme3/algorithms/logistic_regression.json") as specs_file:
-        gen = LogisticRegressionTestCaseGenerator(specs_file)
-    with open("logistic_regression.json", "w") as expected_file:
+    gen = LogisticRegressionTestCaseGenerator()
+    with open("logistic_regression_expected.json", "w") as expected_file:
         gen.write_test_cases(expected_file, num_test_cases=100)

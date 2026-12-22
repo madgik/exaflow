@@ -14,7 +14,7 @@ from exaflow.algorithms.exareme3.utils.covariate_encoding import (
 )
 from exaflow.algorithms.exareme3.utils.positive_class import encode_positive_class
 from exaflow.algorithms.exareme3.utils.positive_class import (
-    require_outcome_positive_class,
+    require_binary_positive_class,
 )
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
@@ -94,15 +94,13 @@ class LogisticRegressionCV(Algorithm):
             desc="Logistic regression evaluated with K-fold cross-validation.",
             documentation=(
                 "Evaluates a logistic regression model with K-fold "
-                "cross-validation. The dependent variable is "
-                "converted to binary by assigning 1 to the selected positive "
-                "class and 0 to all other classes. Nominal covariates are "
+                "cross-validation for a binary outcome. Nominal covariates are "
                 "one-hot encoded with the first sorted level as reference; "
                 "binary covariates become one 0/1 column in declared level "
                 "order and ordinal covariates one integer column in declared "
                 "order.\n\n"
-                "The 'positive_class' setting selects the y category treated as "
-                "the positive outcome.\n\n"
+                "Set positive_class to integer 0 or 1 to select the event code "
+                "of the binary outcome.\n\n"
                 "The 'n_splits' setting controls the number of cross-validation "
                 "folds. It must be between 2 and 20. Default is 5.\n\n"
                 "The result includes binary classification metrics and a summary "
@@ -118,12 +116,8 @@ class LogisticRegressionCV(Algorithm):
             required_preprocessing=["missing_values_handler"],
             y=specs.InputDataSpecification(
                 label="Outcome",
-                desc="Outcome variable, converted to binary using the positive class.",
-                types=[
-                    specs.StatType.BINARY,
-                    specs.StatType.ORDINAL,
-                    specs.StatType.NOMINAL,
-                ],
+                desc="Binary outcome variable.",
+                types=[specs.StatType.BINARY],
                 required=True,
                 max_count=1,
             ),
@@ -170,12 +164,8 @@ class LogisticRegressionCV(Algorithm):
         positive_class = self.get_parameter("positive_class")
         n_splits = self.get_parameter("n_splits")
         y_var = self.y[0]
-        require_outcome_positive_class(
-            self.metadata,
-            y_var,
-            positive_class,
-            role="outcome",
-            allowed_stat_types=CATEGORICAL_STAT_TYPES,
+        require_binary_positive_class(
+            self.metadata, y_var, positive_class, role="outcome"
         )
         x_vars = list(self.x)
         categorical_vars = [

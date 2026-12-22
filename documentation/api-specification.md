@@ -186,7 +186,7 @@ Example:
 | --- | --- | --- | --- |
 | `label` | `string` | UI label and server error reference. | Use in form controls and error messages. |
 | `desc` | `string` | Short parameter description. | Use as helper text. |
-| `types` | `string[]` | Allowed parameter value types. | One or more of `text`, `int`, `real`, `boolean`, or `dict` (including for `input_var_names` variable selectors, which use `["text"]`). |
+| `types` | `string[]` | Allowed parameter value types. | One or more of `text`, `int`, `real`, `boolean`, `dict`, or `filter` (including for `input_var_names` variable selectors, which use `["text"]`). |
 | `required` | `boolean` | Whether the parameter must be submitted. | Required values cannot be `null`, blank strings, empty lists, or empty objects. |
 | `multiple` | `boolean` | Whether the submitted value must be a list. | If true, validate every list item. If false, submit one scalar/object value. |
 | `default` | any | Optional default value. | Use to initialize the UI control. |
@@ -247,9 +247,10 @@ false.
 | `columns` | `array` | Nonempty ordered list of column specifications. |
 
 Each column declares the CDE `type` of the generated column: `continuous`,
-`discrete`, `nominal`, `ordinal`, or `binary`. Categorical outputs (`nominal`,
-`ordinal`, `binary`) require `enumerations`; numerical outputs (`continuous`,
-`discrete`) serialize `enumerations: null`. A definition with neither
+`discrete`, `nominal`, `ordinal`, or `binary`. Nominal and ordinal outputs require an
+`enumerations` source. Numerical and binary output specifications serialize
+`enumerations: null`. Binary outputs always resolve to the integer codes
+`[0, 1]` with labels `"0"` and `"1"`. A definition with neither
 `column_count_from_variables` nor `column_count_param` describes one output
 column; `column_count_from_variables` repeats the definition across every
 source variable. When non-null, `column_count_param` references a required request
@@ -377,8 +378,12 @@ Preprocessing behavior:
 - Put `missing_values_handler` before any other built-in preprocessing step.
   Supply a strategy for every column in the step's `variables` list.
 - Step parameters are validated with the same rules as algorithm parameters.
-  Categorical Column Creator requires a nonblank `default_enumeration` and
+  Nominal Column Creator requires a nonblank `default_enumeration` and
   assigns it to rows that match no rule. Its output CDE includes the default.
+- [Binary Column Creator](algorithms/PreprocessingSteps.md#binary-column-creation)
+  takes one required `filter` parameter of type `filter`. Supply a filter rule
+  or a compound group over the selected variables. Matching rows receive `1`
+  and all other rows receive `0`. All five CDE types are supported.
 - Each step then runs implementation-specific `validate_params`.
 - Steps may transform selected `x`/`y` variable names and metadata before final algorithm validation.
 - Steps with `outputs` declaring a nominal column expose a derived
@@ -463,6 +468,11 @@ There is no `sql_type` or `is_categorical` field.
 - Workers rebuild their database from the mounted source files at startup.
   Recode and validate those files before upgrading the controller and workers
   together. For rollback, restore the previous release and source files.
+
+**Breaking change for logistic regression and cross-validation.** Both require
+a `binary` outcome and explicit integer `positive_class` of `0` or `1`. Migrate
+nominal or ordinal outcomes using `binary_column_creator` after missing-value
+handling. See [Logistic Regression](algorithms/LogisticRegression.md#application-integration).
 
 For algorithm-side covariate coding, observed-variation checks, and
 `positive_class` semantics, see
@@ -577,7 +587,7 @@ Add the step-level `variables` field to each preprocessing step.
 - For PCA Column Creator, remove `parameters.n_components`. Supply one entry in
   `parameters.new_column_names` per entry in `selected_components`, in the same
   order.
-- Categorical Column Creator evaluates `rules` directly. Remove its former
+- Nominal Column Creator evaluates `rules` directly. Remove its former
   `strategy` field and provide a nonblank `default_enumeration`.
 - Place `missing_values_handler` before every other built-in preprocessing step.
   Combine partial handlers into a single step and supply a strategy for every
