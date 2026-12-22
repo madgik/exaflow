@@ -46,6 +46,23 @@ def test_binary_output_preserves_sources_and_uses_ordered_integer_codes():
     assert not step.check_min_rows
 
 
+@pytest.mark.parametrize("dtype", ["Int32", "Int64"])
+@pytest.mark.parametrize("values, expected", [([1, pd.NA, 2], [1, 0, 0]), ([], [])])
+def test_binary_creator_handles_nullable_and_empty_inputs(dtype, values, expected):
+    data = pd.DataFrame({"code": pd.Series(values, dtype=dtype)})
+    step = BinaryColumnCreator(
+        variables=["code"],
+        params={
+            "new_column_names": ["event"],
+            "filter": {"id": "code", "operator": "equal", "value": 1},
+        },
+    )
+    result = step.transform_data(data=data)
+    pd.testing.assert_series_equal(
+        result["event"], pd.Series(expected, dtype="Int64", name="event")
+    )
+
+
 @pytest.mark.parametrize("names", [[], ["a", "b"], [" "], ["score"]])
 def test_binary_creator_requires_one_new_name(names):
     step = BinaryColumnCreator(

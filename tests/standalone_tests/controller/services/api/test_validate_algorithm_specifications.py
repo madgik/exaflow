@@ -202,6 +202,27 @@ def test_binary_creator_exposes_one_filter_and_fixed_binary_output():
     assert column["enumerations"] is None
 
 
+@pytest.mark.parametrize("kind", [ParameterType.FILTER, ParameterType.DICT])
+def test_object_parameter_rejects_mixed_types_and_enums(kind):
+    parameter = ParameterSpecification(
+        label="Selection",
+        desc="Select matching rows.",
+        types=[kind],
+        required=True,
+        multiple=False,
+    )
+    _sample_preprocessing_spec(parameters={"selection": parameter})
+
+    mixed = parameter.model_copy(update={"types": [ParameterType.TEXT, kind]})
+    with pytest.raises(ValidationError, match="combined with other types"):
+        _sample_preprocessing_spec(parameters={"selection": mixed})
+
+    enums = ParameterEnumSpecification(type=ParameterEnumType.LIST, source=["a"])
+    constrained = parameter.model_copy(update={"enums": enums})
+    with pytest.raises(ValidationError, match="enums"):
+        _sample_preprocessing_spec(parameters={"selection": constrained})
+
+
 def test_parameter_dict_value_type_supports_filter():
     parameter = ParameterSpecification(
         label="Enumeration filters",

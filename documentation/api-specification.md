@@ -190,7 +190,7 @@ Example:
 | `required` | `boolean` | Whether the parameter must be submitted. | Required values cannot be `null`, blank strings, empty lists, or empty objects. |
 | `multiple` | `boolean` | Whether the submitted value must be a list. | If true, validate every list item. If false, submit one scalar/object value. |
 | `default` | any | Optional default value. | Use to initialize the UI control. |
-| `enums` | `ParameterEnumSpecificationDTO \| null` | Allowed values for non-dict parameters. | Do not use for dict parameters. |
+| `enums` | `ParameterEnumSpecificationDTO \| null` | Allowed parameter values. | Invalid for `dict` and `filter` parameters. |
 | `dict_keys_enums` | `ParameterEnumSpecificationDTO \| null` | Allowed keys for dict parameters. | Valid only when `types` contains `dict`. |
 | `dict_values_type` | `string \| null` | Required type for every dict value. | Valid only when `types` contains `dict`; supported values include `text`, `int`, `real`, `boolean`, and `filter`. |
 | `dict_values_enums` | `ParameterEnumSpecificationDTO \| null` | Allowed values for every dict value. | Valid only when `types` contains `dict`. |
@@ -199,9 +199,9 @@ Example:
 
 Spec-load validation:
 
-- `dict` cannot be combined with other `types`.
+- `dict` and `filter` must each be the only entry in `types` when used.
 - `dict_keys_enums`, `dict_values_type`, and `dict_values_enums` are valid only for `dict` parameters.
-- `enums` is not valid for `dict` parameters.
+- `enums` is invalid for both `dict` and `filter` parameters.
 - `input_var_names` selectors use `ParameterType` (`text` for scalar/list selectors, or `dict` with `dict_keys_enums` of type `input_var_names`).
 - `input_var_CDE_enums` must use one source (`x` or `y`), cannot use `multiple=true`, and requires the referenced input slot to have `max_count=1`.
 - `fixed_var_CDE_enums` must use exactly one fixed CDE source.
@@ -248,9 +248,9 @@ false.
 
 Each column declares the CDE `type` of the generated column: `continuous`,
 `discrete`, `nominal`, `ordinal`, or `binary`. Nominal and ordinal outputs require an
-`enumerations` source. Numerical and binary output specifications serialize
-`enumerations: null`. Binary outputs always resolve to the integer codes
-`[0, 1]` with labels `"0"` and `"1"`. A definition with neither
+`enumerations` source. Numerical and binary output specifications forbid
+enumeration instructions and serialize `enumerations: null`. Binary outputs
+always resolve to the ordered enumeration `{0: "0", 1: "1"}`. A definition with neither
 `column_count_from_variables` nor `column_count_param` describes one output
 column; `column_count_from_variables` repeats the definition across every
 source variable. When non-null, `column_count_param` references a required request
@@ -386,9 +386,8 @@ Preprocessing behavior:
   and all other rows receive `0`. All five CDE types are supported.
 - Each step then runs implementation-specific `validate_params`.
 - Steps may transform selected `x`/`y` variable names and metadata before final algorithm validation.
-- Steps with `outputs` declaring a nominal column expose a derived
-  integer-coded nominal CDE (`1..K`) for later preprocessing steps and final
-  algorithm input validation.
+- Later preprocessing steps and algorithm input validation can use derived
+  nominal CDEs with integer codes `1..K` and binary CDEs with codes `[0, 1]`.
 - Each step other than Missing Values Handler must produce complete values in
   the columns it creates or replaces. Longitudinal Transformer checks the
   transformed analysis columns in the paired result. A worker output contract
@@ -441,10 +440,11 @@ There is no `sql_type` or `is_categorical` field.
   an integer-coded ordinal variable (`0..K-1`) and `dataset` stays an
   integer-coded nominal variable. `subjectid` and `subjectcode`
   are `discrete` whole numbers without enumerations, so subject identifiers are
-  not published as category levels. Derived nominal columns created by
-  preprocessing (`nominal_column_creator`, `kmeans_cluster_creator`) are also
-  integer-coded (`1..K`), with the rule or cluster names kept as enumeration
-  labels.
+  not published as category levels.
+- `nominal_column_creator` and `kmeans_cluster_creator` produce nominal columns
+  with integer codes `1..K` and rule or cluster names as labels.
+  `binary_column_creator` produces a binary column with integer codes `[0, 1]`
+  and labels `"0"` and `"1"`.
 - A categorical CDE without enumerations, or with non-integer codes (or
   invalid `[0, 1]` / `0..K-1` structure on `binary`/`ordinal`), is rejected by the
   exadata-validator and by the worker CSV loader.

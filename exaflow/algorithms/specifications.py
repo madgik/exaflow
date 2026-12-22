@@ -240,8 +240,8 @@ class WorkflowStepSpecification(ImmutableBaseModel):
             "y": getattr(self, "y", None),
         }
         for param_value in self.parameters.values():
+            _validate_object_parameter(param_value, cls_values)
             _validate_parameter_enums(param_value, cls_values)
-            _validate_parameter_type_dict(param_value, cls_values)
             _validate_parameter_type_dict_enums(param_value, cls_values)
         return self
 
@@ -408,13 +408,21 @@ def _validate_parameter_enums(param_value, cls_values):
         _validate_parameter_with_enums_type_input_var_names(param_value, cls_values)
 
 
-def _validate_parameter_type_dict(param_value, cls_values):
-    if ParameterType.DICT in param_value.types:
+def _validate_object_parameter(param_value, cls_values):
+    for kind in (ParameterType.DICT, ParameterType.FILTER):
+        if kind not in param_value.types:
+            continue
+        label = f"In algorithm '{cls_values['label']}', parameter '{param_value.label}'"
         if len(param_value.types) > 1:
             raise ValueError(
-                f"In algorithm '{cls_values['label']}', parameter '{param_value.label}' cannot use 'dict' type "
-                f"combined with other types. Types provided: {param_value.types}. "
+                f"{label} cannot use '{kind.value}' type combined with other types. "
+                f"Types provided: {param_value.types}."
             )
+        if param_value.enums:
+            message = f"{label} cannot use 'enums' with type '{kind.value}'."
+            if kind == ParameterType.DICT:
+                message += " Use 'dict_keys_enums' and 'dict_values_enums'."
+            raise ValueError(message)
 
 
 def _validate_parameter_type_dict_keys_enums(param_value, cls_values):
@@ -456,19 +464,7 @@ def _validate_parameter_type_dict_values_type(param_value, cls_values):
         )
 
 
-def _validate_parameter_type_dict_enums_not_allowed(param_value, cls_values):
-    if not param_value.enums:
-        return
-
-    if ParameterType.DICT in param_value.types:
-        raise ValueError(
-            f"In algorithm '{cls_values['label']}', parameter '{param_value.label}' has the property 'enums' "
-            f"but since the 'types' is '{ParameterType.DICT}', you should use 'dict_keys_enums' and 'dict_values_enums'."
-        )
-
-
 def _validate_parameter_type_dict_enums(param_value, cls_values):
     _validate_parameter_type_dict_keys_enums(param_value, cls_values)
     _validate_parameter_type_dict_values_type(param_value, cls_values)
     _validate_parameter_type_dict_values_enums(param_value, cls_values)
-    _validate_parameter_type_dict_enums_not_allowed(param_value, cls_values)

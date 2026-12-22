@@ -294,27 +294,26 @@ to the transformed analysis columns in the paired result. The worker rejects
 an incomplete result before applying it.
 
 Column creators declare an `outputs` object containing `new_column_names_param`
-and ordered `columns`. Each definition produces one column unless its optional
-`column_count_param` references a required integer or list request parameter.
-In that case it repeats by the supplied positive integer or nonempty list's
-length, according to the referenced parameter specification. The names
-parameter is a required list whose length equals the total expanded count.
-The categorical and K-means creators each produce one column and accept
-`new_column_names: ["chosen_name"]`. The PCA creator derives its score column
-count from `selected_components`. Standard, Min-Max, and Max-Abs Scalers derive
-their output count from the step's `variables` list using
-`column_count_from_variables`.
+and ordered `columns`. Each fixed definition produces one column. A dynamic
+definition repeats by the positive integer or nonempty list length supplied
+through `column_count_param`, or once per selected variable when
+`column_count_from_variables` is true. Supply one name per output in expanded
+order. The nominal, binary and K-means creators each produce one column and
+accept `new_column_names: ["chosen_name"]`. The PCA creator derives its score
+column count from `selected_components`. Standard, Min-Max and Max-Abs Scalers
+derive their output count from the step's `variables` list.
 
-Each column declares a CDE `type` (`continuous`, `discrete`, `nominal`, `ordinal`, or `binary`). Numerical columns serialize `enumerations: null`. Fixed definitions serialize `column_count_param: null`; unused enumeration-source references are also null.
-Nominal columns require a source rule:
+Each column declares a CDE `type`. Numerical and binary output specifications
+forbid enumeration instructions and serialize `enumerations: null`. The derived
+binary CDE always has the ordered enumeration `{0: "0", 1: "1"}`, even if only
+one value occurs.
+
+Nominal and ordinal output specifications require enumeration instructions.
 `dict_keys` uses `source_parameter_name` and can include an
-`additional_value_parameter_name`; `prefixed_range` additionally requires
-`prefix_parameter_name` and generates one-based categories from the count.
-The nominal creator uses the keys of `rules` and `default_enumeration`.
-Binary output codes are fixed. The specification has no enumeration source
-and the derived CDE always declares integer codes `[0, 1]` in that order,
-even if only one value occurs.
-K-means uses its fitted count and prefix. See the
+`additional_value_parameter_name`. The nominal creator uses the keys of `rules`
+and `default_enumeration`. `prefixed_range` also requires `prefix_parameter_name`
+and generates one-based categories from the count. K-means uses its fitted
+count and prefix. See the
 [API output contract](../api-specification.md#preprocessingoutputsspecificationdto)
 for the complete schema and a mixed fixed/dynamic numerical example.
 

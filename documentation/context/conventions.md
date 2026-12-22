@@ -238,20 +238,21 @@ algorithm-specific checks pass.
 ## Declared preprocessing outputs
 
 Preprocessing creators use an optional `outputs` container with
-`new_column_names_param` and an ordered `columns` list. A definition produces
-one column unless `column_count_param` names a required, single-valued integer
-parameter. Dynamic definitions repeat by its supplied positive count. Fixed and
-dynamic definitions can appear together; names from the required text-list
-parameter match the expanded output order, with exactly one name per generated
-column. Count parameters may declare `min` for the UI but need not do so; runtime
-resolution always requires positive counts. No literal `column_count` field is
-supported. Optional output fields and enumeration-source references serialize as
-`null` when unset, using standard Pydantic serialization without omission-only
-serializers. Null `column_count_param` means one column; null `enumerations` is
-valid only for numerical columns.
-Each column has a CDE `type`; categorical columns (`nominal`, `ordinal`,
-`binary`) require enumeration instructions and are integer-coded (binary `0`/`1`,
-nominal and ordinal from `1`); see
+`new_column_names_param` and an ordered `columns` list. A fixed definition produces
+one column. A dynamic definition repeats by the positive integer or nonempty
+list length supplied through `column_count_param`, or once per selected variable
+when `column_count_from_variables` is true. These count sources are mutually
+exclusive. Fixed and dynamic definitions can appear together. The required
+text-list parameter supplies one name per output in expanded order. Count
+parameters may declare `min` for the UI. Runtime resolution always requires
+positive counts. No literal `column_count` field is supported. Optional output
+fields and enumeration-source references serialize as `null` when unset, using
+standard Pydantic serialization without omission-only serializers.
+
+Nominal and ordinal output specifications require enumeration instructions.
+Numerical and binary outputs forbid them and serialize `enumerations: null`.
+The resolver always assigns binary CDE metadata the ordered enumeration
+`{0: "0", 1: "1"}`. See
 [CDE Types, Storage, and Coding](../api-specification.md#cde-types-storage-and-coding).
 `DICT_KEYS` reads a required dictionary parameter and optionally a default
 category parameter. `PREFIXED_RANGE` reads a positive count and required prefix
