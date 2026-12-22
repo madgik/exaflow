@@ -75,6 +75,7 @@ def test_algorithm_spec_required_preprocessing_defaults_to_empty_list():
 @pytest.mark.parametrize(
     "name",
     [
+        "binary_column_creator",
         "nominal_column_creator",
         "kmeans_cluster_creator",
         "longitudinal_transformer",
@@ -185,6 +186,41 @@ def test_preprocessing_spec_dto_exposes_output_columns():
         ],
     }
     assert "output" not in serialized
+
+
+def test_binary_creator_exposes_one_filter_and_fixed_binary_output():
+    spec = exareme3_preprocessing_step_classes[
+        "binary_column_creator"
+    ].get_specification()
+    dto = _convert_transformer_specification_to_dto(spec).model_dump(mode="json")
+    assert set(dto["parameters"]) == {"new_column_names", "filter"}
+    assert dto["parameters"]["filter"]["types"] == ["filter"]
+    assert dto["parameters"]["filter"]["required"] is True
+    assert dto["parameters"]["filter"]["multiple"] is False
+    (column,) = dto["outputs"]["columns"]
+    assert column["type"] == "binary"
+    assert column["enumerations"] is None
+
+
+@pytest.mark.parametrize("kind", [ParameterType.FILTER, ParameterType.DICT])
+def test_object_parameter_rejects_mixed_types_and_enums(kind):
+    parameter = ParameterSpecification(
+        label="Selection",
+        desc="Select matching rows.",
+        types=[kind],
+        required=True,
+        multiple=False,
+    )
+    _sample_preprocessing_spec(parameters={"selection": parameter})
+
+    mixed = parameter.model_copy(update={"types": [ParameterType.TEXT, kind]})
+    with pytest.raises(ValidationError, match="combined with other types"):
+        _sample_preprocessing_spec(parameters={"selection": mixed})
+
+    enums = ParameterEnumSpecification(type=ParameterEnumType.LIST, source=["a"])
+    constrained = parameter.model_copy(update={"enums": enums})
+    with pytest.raises(ValidationError, match="enums"):
+        _sample_preprocessing_spec(parameters={"selection": constrained})
 
 
 def test_parameter_dict_value_type_supports_filter():

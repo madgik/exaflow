@@ -222,10 +222,26 @@ def test_rejects_invalid_names(names):
         resolve_output_metadata(_spec(), {"new_column_names": names}, {"age": {}})
 
 
+def test_binary_output_resolves_fixed_codes_without_an_enumeration_source():
+    spec = _spec(columns=[{"type": "binary"}])
+    resolved = resolve_output_metadata(spec, {"new_column_names": ["event"]}, {})
+
+    assert resolved["event"]["type"] == "binary"
+    assert list(resolved["event"]["enumerations"].items()) == [(0, "0"), (1, "1")]
+
+
 @pytest.mark.parametrize(
     "column",
     [
         {"type": "nominal"},
+        {"type": "ordinal"},
+        {
+            "type": "binary",
+            "enumerations": {
+                "source_parameter_name": "rules",
+                "source_type": "dict_keys",
+            },
+        },
         {"type": "real"},
         {"type": "jsonObject"},
         {

@@ -58,15 +58,15 @@ def _algorithm(name, *, x, y, parameters, metadata=None):
     return algorithm, engine
 
 
-def test_glmm_binary_only_accepts_binary_outcomes():
-    spec = exareme3_algorithm_classes["glmm_binary"].get_specification()
-    assert spec.y.types == BINARY
-
-
-@pytest.mark.parametrize("name", ["logistic_regression", "logistic_regression_cv"])
-def test_logistic_outcome_accepts_categorical_types(name):
+@pytest.mark.parametrize(
+    "name", ["glmm_binary", "logistic_regression", "logistic_regression_cv"]
+)
+def test_binary_outcome_specification(name):
     spec = exareme3_algorithm_classes[name].get_specification()
-    assert spec.y.types == [StatType.BINARY, StatType.ORDINAL, StatType.NOMINAL]
+    assert spec.y.types == BINARY
+    positive = spec.parameters["positive_class"]
+    assert positive.required and positive.default is None
+    assert positive.types == [ParameterType.INT]
 
 
 def test_fisher_exact_only_accepts_binary_variables():
@@ -110,6 +110,8 @@ def test_cox_event_variable_parameter_uses_text_type(name):
 @pytest.mark.parametrize(
     "name, x, parameters",
     [
+        ("logistic_regression", ["age"], {"positive_class": 1}),
+        ("logistic_regression_cv", ["age"], {"positive_class": 1, "n_splits": 3}),
         (
             "glmm_binary",
             ["age", "site"],
@@ -124,21 +126,6 @@ def test_binary_outcome_algorithms_reject_other_types_at_runtime(
     algorithm, engine = _algorithm(name, x=x, y=[outcome], parameters=parameters)
 
     with pytest.raises(BadUserInput, match="requires a 'binary' variable"):
-        algorithm.run()
-
-    engine.run_udf.assert_not_called()
-
-
-@pytest.mark.parametrize(
-    "name, extra",
-    [("logistic_regression", {}), ("logistic_regression_cv", {"n_splits": 3})],
-)
-def test_logistic_rejects_non_categorical_outcome_at_runtime(name, extra):
-    algorithm, engine = _algorithm(
-        name, x=["age"], y=["age"], parameters={"positive_class": 1, **extra}
-    )
-
-    with pytest.raises(BadUserInput, match="requires one of"):
         algorithm.run()
 
     engine.run_udf.assert_not_called()

@@ -57,11 +57,8 @@ def build_filter_clause(rules):
         return "(" + f" {cond} ".join(parts) + ")", params
 
     if "id" in rules:
-        column_name = _quote_identifier(rules["id"])
-        operator = rules["operator"]
-        value = rules["value"]
-        _check_operator_value(operator, value)
-        return _operator_clause(column_name, operator, value)
+        column, operator, value = _checked_rule(rules)
+        return _operator_clause(_quote_identifier(column), operator, value)
 
     raise FilterError("Filters did not contain the keys: 'condition' or 'id'.")
 
@@ -85,16 +82,12 @@ def validate_filter(data_model: str, rules: dict, cdes: Dict[str, CommonDataElem
     if "condition" in rules:
         _check_condition(rules["condition"])
         _check_group_rules(rules.get("rules"))
-        rules = rules["rules"]
-        for rule in rules:
+        for rule in rules["rules"]:
             validate_filter(data_model, rule, cdes)
     elif "id" in rules:
-        column_name = rules["id"]
-        val = rules["value"]
-        _check_operator(rules["operator"])
-        _check_column_exists(data_model, column_name, cdes)
-        _check_operator_value(rules["operator"], val)
-        _check_value_type(column_name, val, cdes)
+        column, _, value = _checked_rule(rules)
+        _check_column_exists(data_model, column, cdes)
+        _check_value_type(column, value, cdes)
     else:
         raise FilterError(
             "Invalid filters format. Filters did not contain the keys: 'condition' or 'id'."
@@ -139,10 +132,21 @@ def _check_group_rules(rules):
     # An empty group would become "()" in the SQL text.
     if not isinstance(rules, list) or not rules:
         raise FilterError("A filter group requires a non-empty list of rules.")
+    for rule in rules:
+        _check_filter_type(rule)
+
+
+def _checked_rule(rule):
+    if not isinstance(rule["id"], str):
+        raise FilterError("A filter rule requires a string column id.")
+    if not {"operator", "value"} <= rule.keys():
+        raise FilterError("A filter rule requires an operator and a value.")
+    _check_operator_value(rule["operator"], rule["value"])
+    return rule["id"], rule["operator"], rule["value"]
 
 
 def _check_operator(operator: str):
-    if operator not in FILTER_OPERATORS:
+    if not isinstance(operator, str) or operator not in FILTER_OPERATORS:
         raise FilterError(f"Operator: {operator} is not acceptable.")
 
 

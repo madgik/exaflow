@@ -19,7 +19,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightttgtransversetemporalgyrus",
@@ -29,10 +46,10 @@
                         "leftventraldc"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -362,7 +379,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftsplsuperiorparietallobule",
@@ -380,10 +414,10 @@
                         "leftamygdala"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -519,7 +553,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 0
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightfrpfrontalpole",
@@ -534,10 +585,10 @@
                         "righttrifgtriangularpartoftheinferiorfrontalgyrus"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 0
+                        "positive_class": 1
                     }
                 }
             },

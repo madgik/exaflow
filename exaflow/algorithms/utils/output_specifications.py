@@ -4,6 +4,7 @@ from numbers import Integral
 
 from exaflow.algorithms.specifications import PreprocessingOutputEnumerationSource
 from exaflow.datatypes import CATEGORICAL_STAT_TYPES
+from exaflow.datatypes import StatType
 
 
 def resolve_output_metadata(
@@ -63,13 +64,14 @@ def resolve_output_metadata(
         column for column, width in zip(outputs.columns, widths) for _ in range(width)
     )
     for name, column in zip(names, expanded_columns):
-        categorical = column.type in CATEGORICAL_STAT_TYPES
         metadata = {
             "code": name,
             "label": name,
             "type": column.type.value,
         }
-        if categorical:
+        if column.type == StatType.BINARY:
+            metadata["enumerations"] = {0: "0", 1: "1"}
+        elif column.enumerations is not None:
             enums = column.enumerations
             source = value(enums.source_parameter_name)
             if enums.source_type == PreprocessingOutputEnumerationSource.DICT_KEYS:

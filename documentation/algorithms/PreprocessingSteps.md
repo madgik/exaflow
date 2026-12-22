@@ -31,6 +31,7 @@ availability.
 | Missing Values Handler | Drop or impute missing values per variable. | [missing_values/missing_values_handler.py](../../exaflow/algorithms/exareme3/missing_values/missing_values_handler.py) |
 | Outlier Winsorizer | Clip numerical outliers using configured bounds. | [outliers/outlier_winsorizer.py](../../exaflow/algorithms/exareme3/outliers/outlier_winsorizer.py) |
 | Nominal Column Creator | Create a nominal column from filter rules. | [feature_engineering/nominal_column_creator.py](../../exaflow/algorithms/exareme3/feature_engineering/nominal_column_creator.py) |
+| Binary Column Creator | Mark rows matching a filter with `1` and all others with `0`. | [feature_engineering/binary_column_creator.py](../../exaflow/algorithms/exareme3/feature_engineering/binary_column_creator.py) |
 | Standard Scaler | Create numerical columns standardized using pooled sufficient statistics, retaining the sources. | [feature_engineering/standard_scaler.py](../../exaflow/algorithms/exareme3/feature_engineering/standard_scaler.py) |
 | Asinh | Create pointwise inverse-hyperbolic-sine outputs, retaining the sources. | [feature_engineering/asinh_transformer.py](../../exaflow/algorithms/exareme3/feature_engineering/asinh_transformer.py) |
 | Square Root | Create nonnegative-source square-root outputs, retaining the sources. | [feature_engineering/sqrt_transformer.py](../../exaflow/algorithms/exareme3/feature_engineering/sqrt_transformer.py) |
@@ -69,7 +70,8 @@ subject, and visit identifiers to match records.
 | Outlier Winsorizer | `strategies` | Per-variable outlier clipping strategy. |
 | Outlier Winsorizer | `tails` | Per-variable tail selection. |
 | Outlier Winsorizer | `folds` | Per-variable clipping threshold. |
-| Categorical Column Creator | `rules`, `default_enumeration` | Category filters over the selected variables and a required, nonblank category for unmatched rows. |
+| Binary Column Creator | `filter` | One required filter selecting rows assigned code `1`. |
+| Nominal Column Creator | `rules`, `default_enumeration` | Category filters over the selected variables and a required, nonblank category for unmatched rows. |
 | Standard Scaler | `new_column_names` | One new name per source, in the same order; sources are retained. |
 | Asinh / Square Root / Log1p | `new_column_names` | One output name per selected variable, in the same order. |
 | Min-Max / Max-Abs Scaler | `new_column_names` | One output name per selected variable, in the same order. |
@@ -98,11 +100,37 @@ Numerical variables can be clipped with Gaussian, IQR, MAD, or quantile bounds.
 See [Outlier Winsorizer](outlier_winsorizer.md) for the detailed clipping
 rules.
 
-### Categorical column creation
+### Nominal column creation
 
 Each row receives the category from its matching rule or `default_enumeration`
 if no rule matches. A row matching multiple rules causes the request to fail.
 The output metadata includes the category keys from `rules` and the default.
+
+### Binary column creation
+
+Run `binary_column_creator` after `missing_values_handler`. Select one or more
+continuous, discrete, nominal, ordinal or binary columns. Supply one unused
+name in `new_column_names` and one `filter`. The step retains the source columns
+and adds a binary column with integer `1` for matches and `0` for every other row.
+It uses the same filter operators as Nominal Column Creator. For example, a
+numeric threshold can use `greater_or_equal` and a compound condition can nest
+`AND` and `OR` groups. All referenced columns must be selected by the step.
+
+For example, to model category `3` against all other categories, include
+`alzheimerbroadcategory` in the input and missing-value step, then append this step.
+
+```json
+{
+  "name": "binary_column_creator",
+  "variables": ["alzheimerbroadcategory"],
+  "parameters": {
+    "new_column_names": ["case_flag"],
+    "filter": {"id": "alzheimerbroadcategory", "operator": "equal", "value": 3}
+  }
+}
+```
+
+For logistic regression, set `y` to `["case_flag"]` and `positive_class` to `1`.
 
 ### Standard scaling
 
@@ -266,24 +294,26 @@ to the transformed analysis columns in the paired result. The worker rejects
 an incomplete result before applying it.
 
 Column creators declare an `outputs` object containing `new_column_names_param`
-and ordered `columns`. Each definition produces one column unless its optional
-`column_count_param` references a required integer or list request parameter.
-In that case it repeats by the supplied positive integer or nonempty list's
-length, according to the referenced parameter specification. The names
-parameter is a required list whose length equals the total expanded count.
-The categorical and K-means creators each produce one column and accept
-`new_column_names: ["chosen_name"]`. The PCA creator derives its score column
-count from `selected_components`. Standard, Min-Max, and Max-Abs Scalers derive
-their output count from the step's `variables` list using
-`column_count_from_variables`.
+and ordered `columns`. Each fixed definition produces one column. A dynamic
+definition repeats by the positive integer or nonempty list length supplied
+through `column_count_param`, or once per selected variable when
+`column_count_from_variables` is true. Supply one name per output in expanded
+order. The nominal, binary and K-means creators each produce one column and
+accept `new_column_names: ["chosen_name"]`. The PCA creator derives its score
+column count from `selected_components`. Standard, Min-Max and Max-Abs Scalers
+derive their output count from the step's `variables` list.
 
-Each column declares a CDE `type` (`continuous`, `discrete`, `nominal`, `ordinal`, or `binary`). Numerical columns serialize `enumerations: null`. Fixed definitions serialize `column_count_param: null`; unused enumeration-source references are also null.
-Nominal columns require a source rule:
+Each column declares a CDE `type`. Numerical and binary output specifications
+forbid enumeration instructions and serialize `enumerations: null`. The derived
+binary CDE always has the ordered enumeration `{0: "0", 1: "1"}`, even if only
+one value occurs.
+
+Nominal and ordinal output specifications require enumeration instructions.
 `dict_keys` uses `source_parameter_name` and can include an
-`additional_value_parameter_name`; `prefixed_range` additionally requires
-`prefix_parameter_name` and generates one-based categories from the count.
-The categorical creator uses the keys of `rules` and `default_enumeration`.
-K-means uses its fitted count and prefix. See the
+`additional_value_parameter_name`. The nominal creator uses the keys of `rules`
+and `default_enumeration`. `prefixed_range` also requires `prefix_parameter_name`
+and generates one-based categories from the count. K-means uses its fitted
+count and prefix. See the
 [API output contract](../api-specification.md#preprocessingoutputsspecificationdto)
 for the complete schema and a mixed fixed/dynamic numerical example.
 

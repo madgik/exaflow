@@ -9,7 +9,7 @@ from exaflow.algorithms.exareme3.utils.covariate_encoding import (
 )
 from exaflow.algorithms.exareme3.utils.positive_class import encode_positive_class
 from exaflow.algorithms.exareme3.utils.positive_class import (
-    require_outcome_positive_class,
+    require_binary_positive_class,
 )
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.fedloom.linear_model.logistic_regression import (
@@ -51,17 +51,15 @@ class LogisticRegression(Algorithm):
             desc="Logistic regression for a binary outcome and one or more covariates.",
             documentation=(
                 "Fits a logistic regression model for a binary outcome using "
-                "numerical and/or categorical covariates. The dependent "
-                "variable is converted to binary by assigning 1 to the "
-                "selected positive class and 0 to all other classes. "
+                "numerical and/or categorical covariates. "
                 "Nominal covariates are one-hot encoded with the first sorted "
                 "level as reference; binary covariates become one 0/1 column "
                 "in declared level order and ordinal covariates one integer "
                 "column in declared order.\n\n"
                 "The model includes an intercept and estimates coefficients by "
                 "maximizing the binomial log-likelihood with the logistic link "
-                "function. The positive class is selected using the "
-                "positive_class parameter.\n\n"
+                "function. Set positive_class to integer 0 or 1 to select "
+                "the event code of the binary outcome.\n\n"
                 "The result includes coefficients, standard errors, z-scores, "
                 "p-values, confidence intervals, degrees of freedom, pseudo "
                 "R-squared values, log-likelihoods, AIC, and BIC.\n\n"
@@ -76,12 +74,8 @@ class LogisticRegression(Algorithm):
             required_preprocessing=["missing_values_handler"],
             y=specs.InputDataSpecification(
                 label="Outcome",
-                desc="Outcome variable, converted to binary using the positive class.",
-                types=[
-                    specs.StatType.BINARY,
-                    specs.StatType.ORDINAL,
-                    specs.StatType.NOMINAL,
-                ],
+                desc="Binary outcome variable.",
+                types=[specs.StatType.BINARY],
                 required=True,
                 max_count=1,
             ),
@@ -117,12 +111,8 @@ class LogisticRegression(Algorithm):
     def run(self):
         positive_class = self.get_parameter("positive_class")
         y_var = self.y[0]
-        require_outcome_positive_class(
-            self.metadata,
-            y_var,
-            positive_class,
-            role="outcome",
-            allowed_stat_types=CATEGORICAL_STAT_TYPES,
+        require_binary_positive_class(
+            self.metadata, y_var, positive_class, role="outcome"
         )
         x_vars = list(self.x)
         categorical_vars = [

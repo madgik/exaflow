@@ -136,7 +136,7 @@ class NominalColumnCreator(PreprocessingStep):
         )
 
         for enumeration, filter_ in self._rules.items():
-            mask = _evaluate_filter(data, filter_).fillna(False)
+            mask = evaluate_filter(data, filter_).fillna(False)
             match_count = match_count + mask.astype(int)
             output.loc[mask] = self._label_to_code[enumeration]
 
@@ -147,19 +147,19 @@ class NominalColumnCreator(PreprocessingStep):
         return data
 
 
-def _evaluate_filter(data: pd.DataFrame, filter_: dict) -> pd.Series:
+def evaluate_filter(data: pd.DataFrame, filter_: dict) -> pd.Series:
     if "condition" in filter_:
         condition = filter_["condition"]
         rules = filter_.get("rules", [])
         if condition == "AND":
             mask = pd.Series(True, index=data.index)
             for rule in rules:
-                mask = mask & _evaluate_filter(data, rule)
+                mask = mask & evaluate_filter(data, rule)
             return mask
         if condition == "OR":
             mask = pd.Series(False, index=data.index)
             for rule in rules:
-                mask = mask | _evaluate_filter(data, rule)
+                mask = mask | evaluate_filter(data, rule)
             return mask
         raise BadUserInput(f"Condition: {condition} is not acceptable.")
 

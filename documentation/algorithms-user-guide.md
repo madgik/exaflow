@@ -393,16 +393,12 @@ categorical types.
   cross-validation the check runs on the full filtered data before splitting
   it into folds and again on each training fold.
 
-- The `positive_class` of an outcome or event variable (logistic
-  regression, its cross-validation, the binary GLMM and both Cox regressions) is
-  always required and must be one of the integer codes declared for that
-  variable, never a string or boolean. Logistic regression and its
-  cross-validation accept `binary`, `ordinal` or `nominal` outcomes: the
-  selected code counts as `1` and every other declared code as `0`, which
-  converts a multi-level outcome into a one-vs-rest outcome. The binary GLMM
-  and both Cox regressions stay binary-only: `positive_class` is `0` or `1`,
-  and choosing `0` makes stored zeros count as events and stored ones count
-  as non-events.
+- Logistic regression, its cross-validation variant, binary GLMM and both Cox
+  regressions require a binary outcome or event variable. Set `positive_class`
+  explicitly to integer `0` or `1`. Choosing `0` makes stored zeros count as
+  events and stored ones count as non-events. To use a nominal or ordinal
+  source, first select the positive rows with
+  [Binary Column Creator](algorithms/PreprocessingSteps.md#binary-column-creation).
 
   For example, `dementia:0.1` codes `alzheimerstatus` as `0` for Alzheimer's
   disease and `1` for no Alzheimer's disease. To model disease as the event,

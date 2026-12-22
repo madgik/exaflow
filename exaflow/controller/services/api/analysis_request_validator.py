@@ -715,6 +715,8 @@ def _validate_parameter_values(
         parameter_values = [parameter_values]
     for parameter_value in parameter_values:
         _validate_parameter_type(parameter_value, parameter_spec)
+        if ParameterType.FILTER in parameter_spec.types:
+            validate_filter(inputdata.data_model, parameter_value, data_model_cdes)
 
         _validate_param_enums(
             parameter_value,
@@ -748,6 +750,7 @@ def _validate_parameter_type(
         "real": numbers.Real,
         "boolean": bool,
         "dict": dict,
+        "filter": dict,
     }
 
     for param_type in parameter_spec.types:

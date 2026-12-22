@@ -4556,7 +4556,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightttgtransversetemporalgyrus",
@@ -4566,10 +4583,10 @@
                         "leftventraldc"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -4663,7 +4680,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftsplsuperiorparietallobule",
@@ -4681,10 +4715,10 @@
                         "leftamygdala"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -4820,7 +4854,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 0
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightfrpfrontalpole",
@@ -4835,10 +4886,10 @@
                         "righttrifgtriangularpartoftheinferiorfrontalgyrus"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 0
+                        "positive_class": 1
                     }
                 }
             },
@@ -4957,14 +5008,31 @@
                         "parkinsonbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "parkinsonbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "parkinsonbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "parkinsonbroadcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightmfgmiddlefrontalgyrus",
                         "rightmpogpostcentralgyrusmedialsegment"
                     ],
                     "y": [
-                        "parkinsonbroadcategory"
+                        "parkinsonbroadcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -5064,7 +5132,24 @@
                         "ppmicategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "ppmicategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "ppmicategory_binary"
+                            ],
+                            "filter": {
+                                "id": "ppmicategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightpcuprecuneus",
@@ -5101,10 +5186,10 @@
                         "leftputamen"
                     ],
                     "y": [
-                        "ppmicategory"
+                        "ppmicategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -5346,14 +5431,31 @@
                         "neurodegenerativescategories"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "neurodegenerativescategories"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "neurodegenerativescategories_binary"
+                            ],
+                            "filter": {
+                                "id": "neurodegenerativescategories",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftputamen",
                         "rightmorgmedialorbitalgyrus"
                     ],
                     "y": [
-                        "neurodegenerativescategories"
+                        "neurodegenerativescategories_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -5422,7 +5524,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightaorganteriororbitalgyrus",
@@ -5433,10 +5552,10 @@
                         "rightlorglateralorbitalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -5527,7 +5646,24 @@
                         "dataset"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "dataset"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "dataset_binary"
+                            ],
+                            "filter": {
+                                "id": "dataset",
+                                "operator": "equal",
+                                "value": 32
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftsogsuperioroccipitalgyrus",
@@ -5536,10 +5672,10 @@
                         "rightmogmiddleoccipitalgyrus"
                     ],
                     "y": [
-                        "dataset"
+                        "dataset_binary"
                     ],
                     "parameters": {
-                        "positive_class": 32
+                        "positive_class": 1
                     }
                 }
             },
@@ -5643,7 +5779,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightcocentraloperculum",
@@ -5660,10 +5813,10 @@
                         "rightocpoccipitalpole"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -5800,7 +5953,24 @@
                         "parkinsonbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "parkinsonbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "parkinsonbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "parkinsonbroadcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightitginferiortemporalgyrus",
@@ -5812,7 +5982,7 @@
                         "leftopifgopercularpartoftheinferiorfrontalgyrus"
                     ],
                     "y": [
-                        "parkinsonbroadcategory"
+                        "parkinsonbroadcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -5916,7 +6086,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftententorhinalarea",
@@ -5926,10 +6113,10 @@
                         "leftinflatvent"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -6020,7 +6207,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftocpoccipitalpole",
@@ -6029,10 +6233,10 @@
                         "leftopifgopercularpartoftheinferiorfrontalgyrus"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -6119,7 +6323,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightpinsposteriorinsula",
@@ -6133,10 +6354,10 @@
                         "leftlorglateralorbitalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -6247,7 +6468,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightlorglateralorbitalgyrus",
@@ -6255,10 +6493,10 @@
                         "leftsogsuperioroccipitalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -6345,7 +6583,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightcerebralwhitematter",
@@ -6369,10 +6624,10 @@
                         "leftcerebellumexterior"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -6548,7 +6803,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightpogpostcentralgyrus",
@@ -6558,10 +6830,10 @@
                         "leftofugoccipitalfusiformgyrus"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -6670,7 +6942,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftcaudate",
@@ -6702,10 +6991,10 @@
                         "leftmprgprecentralgyrusmedialsegment"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -6922,7 +7211,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightainsanteriorinsula",
@@ -6930,10 +7236,10 @@
                         "rightioginferioroccipitalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -7031,7 +7337,24 @@
                         "neurodegenerativescategories"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "neurodegenerativescategories"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "neurodegenerativescategories_binary"
+                            ],
+                            "filter": {
+                                "id": "neurodegenerativescategories",
+                                "operator": "equal",
+                                "value": 6
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightcuncuneus",
@@ -7054,10 +7377,10 @@
                         "leftopifgopercularpartoftheinferiorfrontalgyrus"
                     ],
                     "y": [
-                        "neurodegenerativescategories"
+                        "neurodegenerativescategories_binary"
                     ],
                     "parameters": {
-                        "positive_class": 6
+                        "positive_class": 1
                     }
                 }
             },
@@ -7290,7 +7613,24 @@
                         "dataset"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "dataset"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "dataset_binary"
+                            ],
+                            "filter": {
+                                "id": "dataset",
+                                "operator": "equal",
+                                "value": 28
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightaccumbensarea",
@@ -7348,10 +7688,10 @@
                         "rightcocentraloperculum"
                     ],
                     "y": [
-                        "dataset"
+                        "dataset_binary"
                     ],
                     "parameters": {
-                        "positive_class": 28
+                        "positive_class": 1
                     }
                 }
             },
@@ -7736,7 +8076,24 @@
                         "parkinsonbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "parkinsonbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "parkinsonbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "parkinsonbroadcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightpcuprecuneus",
@@ -7753,7 +8110,7 @@
                         "rightmogmiddleoccipitalgyrus"
                     ],
                     "y": [
-                        "parkinsonbroadcategory"
+                        "parkinsonbroadcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -7888,7 +8245,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "righthippocampus",
@@ -7899,10 +8273,10 @@
                         "rightcalccalcarinecortex"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -7998,7 +8372,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "lefttrifgtriangularpartoftheinferiorfrontalgyrus",
@@ -8015,7 +8406,7 @@
                         "rightsogsuperioroccipitalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -8164,7 +8555,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightfrpfrontalpole",
@@ -8175,10 +8583,10 @@
                         "rightcuncuneus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -8311,7 +8719,24 @@
                         "ppmicategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "ppmicategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "ppmicategory_binary"
+                            ],
+                            "filter": {
+                                "id": "ppmicategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftcerebralwhitematter",
@@ -8360,7 +8785,7 @@
                         "rightcalccalcarinecortex"
                     ],
                     "y": [
-                        "ppmicategory"
+                        "ppmicategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -8686,7 +9111,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightorifgorbitalpartoftheinferiorfrontalgyrus",
@@ -8699,7 +9141,7 @@
                         "leftitginferiortemporalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -8806,14 +9248,31 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftputamen",
                         "rightppplanumpolare"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -8890,7 +9349,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftbasalforebrain",
@@ -8909,10 +9385,10 @@
                         "righthippocampus"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -9050,7 +9526,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightaccumbensarea",
@@ -9058,10 +9551,10 @@
                         "rightmcggmiddlecingulategyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -9137,7 +9630,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 4
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "cerebellarvermallobulesvivii",
@@ -9150,10 +9660,10 @@
                         "leftitginferiortemporalgyrus"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 4
+                        "positive_class": 1
                     }
                 }
             },
@@ -9257,7 +9767,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftmfgmiddlefrontalgyrus",
@@ -9267,10 +9794,10 @@
                         "leftainsanteriorinsula"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -9367,7 +9894,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftsmgsupramarginalgyrus",
@@ -9386,7 +9930,7 @@
                         "rightpoparietaloperculum"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -9542,7 +10086,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightainsanteriorinsula",
@@ -9550,10 +10111,10 @@
                         "_4thventricle"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -9637,7 +10198,24 @@
                         "ppmicategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "ppmicategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "ppmicategory_binary"
+                            ],
+                            "filter": {
+                                "id": "ppmicategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightpcuprecuneus",
@@ -9647,7 +10225,7 @@
                         "leftpallidum"
                     ],
                     "y": [
-                        "ppmicategory"
+                        "ppmicategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -9752,7 +10330,24 @@
                         "parkinsonbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "parkinsonbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "parkinsonbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "parkinsonbroadcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightaorganteriororbitalgyrus",
@@ -9762,7 +10357,7 @@
                         "rightcuncuneus"
                     ],
                     "y": [
-                        "parkinsonbroadcategory"
+                        "parkinsonbroadcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -9876,7 +10471,24 @@
                         "parkinsonbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "parkinsonbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "parkinsonbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "parkinsonbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightangangulargyrus",
@@ -9888,10 +10500,10 @@
                         "leftopifgopercularpartoftheinferiorfrontalgyrus"
                     ],
                     "y": [
-                        "parkinsonbroadcategory"
+                        "parkinsonbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -10000,7 +10612,24 @@
                         "dataset"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "dataset"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "dataset_binary"
+                            ],
+                            "filter": {
+                                "id": "dataset",
+                                "operator": "equal",
+                                "value": 13
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftangangulargyrus",
@@ -10011,10 +10640,10 @@
                         "leftmfgmiddlefrontalgyrus"
                     ],
                     "y": [
-                        "dataset"
+                        "dataset_binary"
                     ],
                     "parameters": {
-                        "positive_class": 13
+                        "positive_class": 1
                     }
                 }
             },
@@ -10133,7 +10762,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "lefttmptemporalpole",
@@ -10151,7 +10797,7 @@
                         "leftcocentraloperculum"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -10306,7 +10952,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightitginferiortemporalgyrus",
@@ -10314,10 +10977,10 @@
                         "rightsfgsuperiorfrontalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -10433,7 +11096,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightsmcsupplementarymotorcortex",
@@ -10482,10 +11162,10 @@
                         "rightmtgmiddletemporalgyrus"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -10843,7 +11523,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftioginferioroccipitalgyrus",
@@ -10879,10 +11576,10 @@
                         "leftsogsuperioroccipitalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -11146,7 +11843,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightlorglateralorbitalgyrus",
@@ -11176,10 +11890,10 @@
                         "rightgregyrusrectus"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -11394,7 +12108,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightioginferioroccipitalgyrus",
@@ -11406,7 +12137,7 @@
                         "rightpcggposteriorcingulategyrus"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -11511,7 +12242,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightamygdala",
@@ -11526,10 +12274,10 @@
                         "rightaccumbensarea"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -11646,7 +12394,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftppplanumpolare",
@@ -11658,10 +12423,10 @@
                         "leftcaudate"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -11783,7 +12548,24 @@
                         "dataset"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "dataset"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "dataset_binary"
+                            ],
+                            "filter": {
+                                "id": "dataset",
+                                "operator": "equal",
+                                "value": 13
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightopifgopercularpartoftheinferiorfrontalgyrus",
@@ -11810,10 +12592,10 @@
                         "rightmfcmedialfrontalcortex"
                     ],
                     "y": [
-                        "dataset"
+                        "dataset_binary"
                     ],
                     "parameters": {
-                        "positive_class": 13
+                        "positive_class": 1
                     }
                 }
             },
@@ -12020,7 +12802,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 4
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftptplanumtemporale",
@@ -12039,10 +12838,10 @@
                         "leftcocentraloperculum"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 4
+                        "positive_class": 1
                     }
                 }
             },
@@ -12203,7 +13002,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftocpoccipitalpole",
@@ -12223,7 +13039,7 @@
                         "rightpoparietaloperculum"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -12373,7 +13189,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightopifgopercularpartoftheinferiorfrontalgyrus",
@@ -12383,10 +13216,10 @@
                         "rightlorglateralorbitalgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -12480,7 +13313,24 @@
                         "ppmicategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "ppmicategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "ppmicategory_binary"
+                            ],
+                            "filter": {
+                                "id": "ppmicategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightpcggposteriorcingulategyrus",
@@ -12488,7 +13338,7 @@
                         "rightmfcmedialfrontalcortex"
                     ],
                     "y": [
-                        "ppmicategory"
+                        "ppmicategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -12578,17 +13428,34 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "_4thventricle",
                         "rightventraldc"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -12687,7 +13554,24 @@
                         "parkinsonbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "parkinsonbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "parkinsonbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "parkinsonbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightputamen",
@@ -12720,10 +13604,10 @@
                         "lefthippocampus"
                     ],
                     "y": [
-                        "parkinsonbroadcategory"
+                        "parkinsonbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -12955,7 +13839,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightpcggposteriorcingulategyrus",
@@ -12967,10 +13868,10 @@
                         "leftmpogpostcentralgyrusmedialsegment"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -13064,16 +13965,33 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftcerebellumwhitematter"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -13137,7 +14055,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 0
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightcerebellumwhitematter",
@@ -13150,10 +14085,10 @@
                         "rightporgposteriororbitalgyrus"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 0
+                        "positive_class": 1
                     }
                 }
             },
@@ -13279,7 +14214,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightstgsuperiortemporalgyrus",
@@ -13298,7 +14250,7 @@
                         "rightbasalforebrain"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -13444,7 +14396,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightmogmiddleoccipitalgyrus",
@@ -13458,7 +14427,7 @@
                         "cerebellarvermallobulesiv"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -13567,7 +14536,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightitginferiortemporalgyrus",
@@ -13575,10 +14561,10 @@
                         "leftmtgmiddletemporalgyrus"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -13659,7 +14645,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "cerebellarvermallobulesiv",
@@ -13678,10 +14681,10 @@
                         "rightthalamusproper"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -13829,7 +14832,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftppplanumpolare",
@@ -13843,10 +14863,10 @@
                         "rightfugfusiformgyrus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -13971,17 +14991,34 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 0
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftcocentraloperculum",
                         "rightprgprecentralgyrus"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 0
+                        "positive_class": 1
                     }
                 }
             },
@@ -14065,16 +15102,33 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "subjectage"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -14164,7 +15218,24 @@
                         "ppmicategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "ppmicategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "ppmicategory_binary"
+                            ],
+                            "filter": {
+                                "id": "ppmicategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightsmgsupramarginalgyrus",
@@ -14187,10 +15258,10 @@
                         "rightmfcmedialfrontalcortex"
                     ],
                     "y": [
-                        "ppmicategory"
+                        "ppmicategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -14355,7 +15426,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftainsanteriorinsula",
@@ -14364,10 +15452,10 @@
                         "rightententorhinalarea"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -14460,7 +15548,24 @@
                         "dataset"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "dataset"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "dataset_binary"
+                            ],
+                            "filter": {
+                                "id": "dataset",
+                                "operator": "equal",
+                                "value": 28
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftphgparahippocampalgyrus",
@@ -14477,10 +15582,10 @@
                         "leftprgprecentralgyrus"
                     ],
                     "y": [
-                        "dataset"
+                        "dataset_binary"
                     ],
                     "parameters": {
-                        "positive_class": 28
+                        "positive_class": 1
                     }
                 }
             },
@@ -14609,7 +15714,24 @@
                         "dataset"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "dataset"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "dataset_binary"
+                            ],
+                            "filter": {
+                                "id": "dataset",
+                                "operator": "equal",
+                                "value": 31
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightsfgsuperiorfrontalgyrus",
@@ -14618,10 +15740,10 @@
                         "leftfrpfrontalpole"
                     ],
                     "y": [
-                        "dataset"
+                        "dataset_binary"
                     ],
                     "parameters": {
-                        "positive_class": 31
+                        "positive_class": 1
                     }
                 }
             },
@@ -14699,13 +15821,30 @@
                         "parkinsonbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "parkinsonbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "parkinsonbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "parkinsonbroadcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftcaudate"
                     ],
                     "y": [
-                        "parkinsonbroadcategory"
+                        "parkinsonbroadcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -14784,7 +15923,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftaorganteriororbitalgyrus",
@@ -14797,10 +15953,10 @@
                         "rightlorglateralorbitalgyrus"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -14926,7 +16082,24 @@
                         "edsdcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "edsdcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "edsdcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "edsdcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightphgparahippocampalgyrus",
@@ -14944,10 +16117,10 @@
                         "rightcuncuneus"
                     ],
                     "y": [
-                        "edsdcategory"
+                        "edsdcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -15106,7 +16279,24 @@
                         "ppmicategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "ppmicategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "ppmicategory_binary"
+                            ],
+                            "filter": {
+                                "id": "ppmicategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftcerebellumexterior",
@@ -15119,10 +16309,10 @@
                         "rightttgtransversetemporalgyrus"
                     ],
                     "y": [
-                        "ppmicategory"
+                        "ppmicategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -15227,7 +16417,24 @@
                         "agegroup"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "agegroup"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "agegroup_binary"
+                            ],
+                            "filter": {
+                                "id": "agegroup",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftsplsuperiorparietallobule",
@@ -15238,10 +16445,10 @@
                         "rightangangulargyrus"
                     ],
                     "y": [
-                        "agegroup"
+                        "agegroup_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },
@@ -15338,7 +16545,24 @@
                         "parkinsonbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "parkinsonbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "parkinsonbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "parkinsonbroadcategory",
+                                "operator": "equal",
+                                "value": 2
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "rightcerebellumexterior",
@@ -15357,10 +16581,10 @@
                         "rightpcggposteriorcingulategyrus"
                     ],
                     "y": [
-                        "parkinsonbroadcategory"
+                        "parkinsonbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 2
+                        "positive_class": 1
                     }
                 }
             },
@@ -15506,7 +16730,24 @@
                         "parkinsonbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "parkinsonbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "parkinsonbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "parkinsonbroadcategory",
+                                "operator": "equal",
+                                "value": 1
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftcocentraloperculum",
@@ -15517,7 +16758,7 @@
                         "csfglobal"
                     ],
                     "y": [
-                        "parkinsonbroadcategory"
+                        "parkinsonbroadcategory_binary"
                     ],
                     "parameters": {
                         "positive_class": 1
@@ -15626,7 +16867,24 @@
                         "alzheimerbroadcategory"
                     ]
                 },
-                "preprocessing": null,
+                "preprocessing": [
+                    {
+                        "name": "binary_column_creator",
+                        "variables": [
+                            "alzheimerbroadcategory"
+                        ],
+                        "parameters": {
+                            "new_column_names": [
+                                "alzheimerbroadcategory_binary"
+                            ],
+                            "filter": {
+                                "id": "alzheimerbroadcategory",
+                                "operator": "equal",
+                                "value": 3
+                            }
+                        }
+                    }
+                ],
                 "algorithm": {
                     "x": [
                         "leftphgparahippocampalgyrus",
@@ -15636,10 +16894,10 @@
                         "leftcuncuneus"
                     ],
                     "y": [
-                        "alzheimerbroadcategory"
+                        "alzheimerbroadcategory_binary"
                     ],
                     "parameters": {
-                        "positive_class": 3
+                        "positive_class": 1
                     }
                 }
             },

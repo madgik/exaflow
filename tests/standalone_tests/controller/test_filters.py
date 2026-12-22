@@ -546,6 +546,28 @@ def test_validate_filter_fail_cases_bad_filter(test_input, data_models):
         validate_filter(DATA_MODEL, test_input, data_models)
 
 
+def test_top_level_none_means_no_filter():
+    assert build_filter_clause(None) is None
+    assert validate_filter(DATA_MODEL, None, {}) is None
+
+
+@pytest.mark.parametrize(
+    "rule",
+    [
+        {"condition": "AND", "rules": [None]},
+        {"id": "test_age_value", "value": 1},
+        {"id": "test_age_value", "operator": "is_null"},
+        {"id": [], "operator": "equal", "value": 1},
+        {"id": "test_age_value", "operator": [], "value": 1},
+    ],
+)
+def test_malformed_filter_nodes_raise_filter_error(rule, data_models):
+    with pytest.raises(FilterError):
+        validate_filter(DATA_MODEL, rule, data_models[DATA_MODEL])
+    with pytest.raises(FilterError):
+        build_filter_clause(rule)
+
+
 def test_build_filter_clause_quotes_strings_regardless_of_declared_type():
     rule = {
         "id": "test_gender_type",
