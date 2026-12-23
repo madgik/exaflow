@@ -44,3 +44,29 @@ Then start the container with:
 ```
 docker run -d --name <CONTAINER_NAME> --env-file=.env_file <USERNAME>/exaflow_controller:<IMAGETAG>
 ```
+
+## Flower algorithm discovery
+
+When `FLOWER_ENABLED=true`, the controller loads specifications at startup from
+the bundled `exaflow-flower/exaflower/algorithms` directory. Set
+`FLOWER_ALGORITHM_FOLDERS` to replace that directory with a comma-separated
+list. Relative paths start at the controller's working directory.
+
+```bash
+export FLOWER_ALGORITHM_FOLDERS="./exaflow-flower/exaflower/algorithms,./custom/flower"
+```
+
+Each directory is searched recursively. Every `*.json` file must define one
+algorithm with `type` set to `flower` and no additional components. The
+controller reads each resolved file once, skips disabled algorithms and rejects
+missing directories, invalid specifications and duplicate names at startup.
+The controller loads only JSON. Each enabled ID needs a matching installed
+[Flower package](../../exaflow-flower/README.md#adding-an-algorithm).
+The shared request validator applies the JSON specification before export.
+The coordinator checks the installed algorithm's requirements at submission.
+
+For local deployment, set the top-level `flower_algorithm_folders` in
+`.deployment.toml` or pass `--flower-algorithm-folders` to `inv start-controller`
+or `inv deploy`. The Invoke flag takes precedence over the environment variable,
+which takes precedence over the deployment file. Controller settings under
+`[flower]` in `.deployment.toml` apply when generating configs.

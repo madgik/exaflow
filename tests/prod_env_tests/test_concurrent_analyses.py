@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.helpers import analysis_request
 from tests.algorithm_validation_tests.exareme3.helpers import get_test_params
-from tests.algorithm_validation_tests.exareme3.helpers import parse_response
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import parse_response
 
 EXPECTED_DIR = Path(__file__).parent / "expected"
 CASES_PER_ALGORITHM = 4

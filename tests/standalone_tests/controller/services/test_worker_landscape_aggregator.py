@@ -10,7 +10,7 @@ import pytest
 from exaflow import AttrDict
 from exaflow.controller import DeploymentType
 from exaflow.controller import workers_addresses as workers_addresses_module
-from exaflow.controller.services.controller_interface import ControllerI
+from exaflow.controller.services.controller import Controller
 from exaflow.controller.services.worker_landscape_aggregator import (
     worker_landscape_aggregator as wla_module,
 )
@@ -1066,6 +1066,27 @@ class _InfoHandler:
         return {}
 
 
+def test_worker_leaves_and_rejoins_ready_endpoints(
+    monkeypatch, reset_worker_client_factory
+):
+    ready = [_DnsAddress("10.0.0.1")]
+    monkeypatch.setattr(
+        workers_addresses_module.dns.resolver,
+        "resolve",
+        lambda *_args, **_kwargs: list(ready),
+    )
+    monkeypatch.setattr(wla_module, "WorkerInfoTasksHandler", _InfoHandler)
+    landscape = _kubernetes_landscape_aggregator()
+    landscape.update()
+    assert [worker.id for worker in landscape.get_workers()] == ["worker-healthy"]
+    ready.clear()
+    landscape.update()
+    assert not landscape.get_workers()
+    ready.append(_DnsAddress("10.0.0.1"))
+    landscape.update()
+    assert [worker.id for worker in landscape.get_workers()] == ["worker-healthy"]
+
+
 def test_update_prunes_departed_worker_and_keeps_unhealthy_dns_worker(
     monkeypatch, reset_worker_client_factory
 ):
@@ -1180,15 +1201,11 @@ def test_local_worker_task_handlers_come_from_one_snapshot():
         def get_worker_info(self, *args):
             raise AssertionError("worker info must come from the snapshot method")
 
-    class _Controller(ControllerI):
-        def create_worker_tasks_handler(self, request_id, worker_info):
-            return (request_id, worker_info.id)
-
-    handlers = _Controller(_Aggregator(), 30).get_worker_tasks_handlers(
+    handlers = Controller(_Aggregator(), 30).get_worker_tasks_handlers(
         "dementia:0.1", ["ppmi0"], "req-1"
     )
 
-    assert handlers == [("req-1", "localworker1")]
+    assert [handler.worker_id for handler in handlers] == ["localworker1"]
     assert seen["call"] == ("dementia:0.1", ["ppmi0"])
 
 

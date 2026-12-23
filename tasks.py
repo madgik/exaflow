@@ -45,7 +45,11 @@ Paths are subject to change so in the following documentation the global variabl
 import copy
 import json
 import os
+import re
+import shlex
 import shutil
+import signal
+import socket
 import stat
 import subprocess
 import sys
@@ -79,6 +83,11 @@ CONTROLLER_WORKERS_CONFIG_FILE = (
 CONTROLLER_CONFIG_TEMPLATE_FILE = (
     PROJECT_ROOT / "exaflow" / "controller" / "config.toml"
 )
+FLOWER_DIR = PROJECT_ROOT / "exaflow-flower"
+FLOWER_BIN = FLOWER_DIR / ".venv/bin"
+FLOWER_CONFIG_FILE = PROJECT_ROOT / "configs" / "flower" / "coordinator.toml"
+FLOWER_CONFIG_TEMPLATE = FLOWER_DIR / "exaflower" / "coordinator" / "config.toml"
+FLOWER_CONFIG_ENV = "EXAFLOW_FLOWER_COORDINATOR_CONFIG_FILE"
 AGG_SERVER_DIR = PROJECT_ROOT / "exaflow" / "aggregation_server"
 AGG_SERVER_CONFIG_TEMPLATE_FILE = AGG_SERVER_DIR / "config.toml"
 
@@ -96,6 +105,7 @@ _ensure_directory(CLEANUP_DIR)
 TEST_DATA_FOLDER = PROJECT_ROOT / "tests" / "test_data"
 
 EXAREME3_ALGORITHM_FOLDERS_ENV_VARIABLE = "EXAREME3_ALGORITHM_FOLDERS"
+FLOWER_ALGORITHM_FOLDERS_ENV_VARIABLE = "FLOWER_ALGORITHM_FOLDERS"
 EXAFLOW_WORKER_CONFIG_FILE = "EXAFLOW_WORKER_CONFIG_FILE"
 EXAFLOW_CONTROLLER_CONFIG_FILE = "EXAFLOW_CONTROLLER_CONFIG_FILE"
 EXAFLOW_AGG_SERVER_CONFIG_FILE = "EXAFLOW_AGG_SERVER_CONFIG_FILE"
@@ -158,22 +168,60 @@ def _worker_data_path(worker_id: str) -> Path:
 # Right now if we call a task from another task, the "pre"-task is not executed
 
 
+def _local_flower_config(deployment):
+    """Build matching loopback addresses and worker-specific node arguments."""
+    flower = deployment["flower"]
+    config = toml.load(FLOWER_CONFIG_TEMPLATE)
+    coordinator = flower.get("coordinator", {}).copy()
+    port = coordinator.pop("port", 8080)
+    config["server"].update(host="127.0.0.1", port=port)
+    config["execution"].update(coordinator)
+    if "max_concurrent_runs" in flower:
+        config["execution"]["max_concurrent_runs"] = flower["max_concurrent_runs"]
+    link = flower.get("superlink", {}).copy()
+    link_port = link.pop("port", 8000)
+    config["superlink"].update(link, address=f"127.0.0.1:{link_port}")
+    config["superlink"].pop("ca_certificate")
+    config["superlink"].pop("generation_file")
+
+    root = _expand_path(flower.get("scratch_root", ".stored_data/flower"))
+    root = (PROJECT_ROOT / root).resolve()
+    nodes = {}
+    ports = [deployment.get("controller", {}).get("port", 5000), port, link_port]
+    if deployment["aggregation_server"]["enabled"]:
+        ports.append(deployment["aggregation_server"]["port"])
+    for index, worker in enumerate(deployment["workers"]):
+        name = worker["id"]
+        if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", name) or name in nodes:
+            raise ValueError(f"Invalid or duplicate Flower worker ID: {name!r}")
+        port = worker.get("supernode_port", 8001 + index)
+        ports.extend([worker["grpc_port"], port])
+        nodes[name] = (port, str(root / name))
+    if not nodes:
+        raise ValueError("Flower requires at least one worker")
+    if any(type(port) is not int or not 1 <= port <= 65535 for port in ports):
+        raise ValueError("Local service ports must be integers between 1 and 65535")
+    if len(ports) != len(set(ports)):
+        raise ValueError("Local service ports must be unique")
+    return config, nodes
+
+
 @task
 def create_configs(c):
-    """
-    Create the worker and controller api config files, using 'DEPLOYMENT_CONFIG_FILE'.
-    """
-    if path.exists(WORKERS_CONFIG_DIR) and path.isdir(WORKERS_CONFIG_DIR):
-        shutil.rmtree(WORKERS_CONFIG_DIR)
-    WORKERS_CONFIG_DIR.mkdir(parents=True)
-
+    """Generate local service configurations from .deployment.toml."""
     if not Path(DEPLOYMENT_CONFIG_FILE).is_file():
         raise FileNotFoundError(
             f"Deployment config file '{DEPLOYMENT_CONFIG_FILE}' not found."
         )
 
-    with open(DEPLOYMENT_CONFIG_FILE) as fp:
-        deployment_config = toml.load(fp)
+    deployment_config = toml.load(DEPLOYMENT_CONFIG_FILE)
+    flower = deployment_config.get("flower", {})
+    nodes = {}
+    if flower.get("enabled"):
+        coordinator, nodes = _local_flower_config(deployment_config)
+    if WORKERS_CONFIG_DIR.is_dir():
+        shutil.rmtree(WORKERS_CONFIG_DIR)
+    WORKERS_CONFIG_DIR.mkdir(parents=True)
 
     with open(WORKER_CONFIG_TEMPLATE_FILE) as fp:
         template_worker_config = toml.load(fp)
@@ -190,6 +238,12 @@ def create_configs(c):
             aggregation_dns = f"{deployment_config['ip']}:{deployment_config['aggregation_server']['port']}"
 
         worker_config["identifier"] = worker["id"]
+        if nodes:
+            worker_config["flower"]["scratch_root"] = nodes[worker["id"]][1]
+            if "cleanup_interval" in flower:
+                worker_config["flower"]["cleanup_interval"] = flower["cleanup_interval"]
+        elif flower:
+            worker_config["flower"]["scratch_root"] = ""
         worker_config["federation"] = deployment_config["federation"]
         worker_config["log_level"] = deployment_config["log_level"]
         worker_config["framework_log_level"] = deployment_config["framework_log_level"]
@@ -251,6 +305,17 @@ def create_configs(c):
     # Preserve the template's defaults and defer URL interpolation to the
     # controller loader. Invoke tasks must not import the Exaflow runtime.
     controller_config["rabbitmq"].update(deployment_config.get("rabbitmq", {}))
+    for key in controller_config["flower"]:
+        if key in flower:
+            controller_config["flower"][key] = flower[key]
+    if nodes:
+        port = coordinator["server"]["port"]
+        controller_config["flower"]["coordinator_url"] = f"http://127.0.0.1:{port}"
+        FLOWER_CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with FLOWER_CONFIG_FILE.open("w") as fp:
+            toml.dump(coordinator, fp)
+    else:
+        FLOWER_CONFIG_FILE.unlink(missing_ok=True)
 
     controller_config["deployment_type"] = "LOCAL"
 
@@ -459,7 +524,7 @@ def env_prefixes(c, env_vars):
     """
     with ExitStack() as stack:
         for key, value in env_vars.items():
-            stack.enter_context(c.prefix(f"export {key}={value}"))
+            stack.enter_context(c.prefix(f"export {key}={shlex.quote(str(value))}"))
         yield
 
 
@@ -739,6 +804,7 @@ def start_controller(
     c,
     detached=False,
     exareme3_algorithm_folders=None,
+    flower_algorithm_folders=None,
 ):
     """
     (Re)Start the controller service. If the service is already running, stop and start it again.
@@ -748,6 +814,17 @@ def start_controller(
     exareme3_algorithm_folders = validate_algorithm_folders(
         exareme3_algorithm_folders, "exareme3_algorithm_folders"
     )
+    flower_algorithm_folders = flower_algorithm_folders or os.getenv(
+        FLOWER_ALGORITHM_FOLDERS_ENV_VARIABLE
+    )
+    if not flower_algorithm_folders and DEPLOYMENT_CONFIG_FILE.is_file():
+        flower_algorithm_folders = toml.load(DEPLOYMENT_CONFIG_FILE).get(
+            "flower_algorithm_folders"
+        )
+    if flower_algorithm_folders is not None:
+        flower_algorithm_folders = validate_algorithm_folders(
+            flower_algorithm_folders, "flower_algorithm_folders"
+        )
 
     _kill_controller(
         c, _controller_stop_timeout(None, CONTROLLER_RESTART_TIMEOUT_SECONDS)
@@ -761,6 +838,8 @@ def start_controller(
         EXAREME3_ALGORITHM_FOLDERS_ENV_VARIABLE: exareme3_algorithm_folders,
         EXAFLOW_CONTROLLER_CONFIG_FILE: controller_config_file,
     }
+    if flower_algorithm_folders:
+        env_vars[FLOWER_ALGORITHM_FOLDERS_ENV_VARIABLE] = flower_algorithm_folders
 
     # Use the helper context manager to apply environment variable prefixes
     with env_prefixes(c, env_vars):
@@ -788,6 +867,173 @@ def start_controller(
             run(c, cmd, attach_=True)
 
 
+def _flower_running(pid, service):
+    # A stale PID file must never let cleanup stop an unrelated process.
+    command = subprocess.run(
+        ["ps", "-ww", "-p", str(pid), "-o", "args="],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout.strip()
+    python = FLOWER_BIN / "python"
+    if service == "coordinator":
+        return command == f"{python} -m exaflower.coordinator"
+    return command.startswith(f"{python} {FLOWER_BIN / service} --insecure ")
+
+
+def _stop_flower_service(pid_file, service):
+    if not pid_file.exists():
+        return
+    pid = int(pid_file.read_text())
+    if pid > 1 and _flower_running(pid, service):
+        try:
+            os.killpg(pid, signal.SIGTERM)
+            deadline = time.monotonic() + (60 if service == "coordinator" else 10)
+            while _flower_running(pid, service):
+                if time.monotonic() >= deadline:
+                    os.killpg(pid, signal.SIGKILL)
+                    break
+                sleep(0.2)
+        except ProcessLookupError:
+            # The service exited between the identity check and the signal.
+            pass
+    pid_file.unlink(missing_ok=True)
+
+
+@task
+def kill_flower(c):
+    """Stop the coordinator first so it can cancel runs before SuperLink exits."""
+    runtime = FLOWER_CONFIG_FILE.parent / "runtime"
+    _stop_flower_service(FLOWER_CONFIG_FILE.with_suffix(".pid"), "coordinator")
+    for pid_file in runtime.glob("nodes/*/service.pid"):
+        _stop_flower_service(pid_file, "flower-supernode")
+    _stop_flower_service(runtime / "link/service.pid", "flower-superlink")
+
+
+def _start_flower_service(service, home, port, *args):
+    home.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    env.update(
+        {
+            "VIRTUAL_ENV": str(FLOWER_BIN.parent),
+            "PATH": f"{FLOWER_BIN}{os.pathsep}{env['PATH']}",
+            "FLWR_HOME": str(home),
+            "FLWR_TELEMETRY_ENABLED": "0",
+            "FLWR_DISABLE_UPDATE_CHECK": "1",
+            "OMP_NUM_THREADS": "1",
+            "OPENBLAS_NUM_THREADS": "1",
+        }
+    )
+    command = [str(FLOWER_BIN / "python")]
+    if service == "coordinator":
+        command.extend(["-m", "exaflower.coordinator"])
+        env[FLOWER_CONFIG_ENV] = str(FLOWER_CONFIG_FILE)
+        log_path = FLOWER_CONFIG_FILE.with_suffix(".log")
+    else:
+        command.extend([str(FLOWER_BIN / service), "--insecure", "--host", "127.0.0.1"])
+        command.extend(["--port", str(port), *args])
+        log_path = home / "service.log"
+
+    with log_path.open("w") as log:
+        process = subprocess.Popen(
+            command,
+            cwd=FLOWER_DIR if service == "coordinator" else home,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+    pid_file = log_path.with_suffix(".pid")
+    try:
+        pid_file.write_text(str(process.pid))
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            if process.poll() is not None:
+                raise RuntimeError(f"{service} startup failed, inspect {log_path}")
+            if _flower_ready(service, port):
+                return
+            sleep(0.2)
+        raise TimeoutError(f"{service} startup timed out, inspect {log_path}")
+    except BaseException:
+        if process.poll() is None:
+            os.killpg(process.pid, signal.SIGTERM)
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                process.wait()
+        pid_file.unlink(missing_ok=True)
+        raise
+
+
+def _flower_ready(service, port):
+    if service != "coordinator":
+        with socket.socket() as sock:
+            return sock.connect_ex(("127.0.0.1", port)) == 0
+    with requests.Session() as session:
+        session.trust_env = False
+        try:
+            return session.get(f"http://127.0.0.1:{port}/readyz", timeout=3).ok
+        except (requests.ConnectionError, requests.Timeout):
+            return False
+
+
+@task
+def start_flower(c):
+    """Start a local SuperLink, one SuperNode per worker and the coordinator."""
+    deployment = toml.load(DEPLOYMENT_CONFIG_FILE)
+    if not deployment.get("flower", {}).get("enabled"):
+        raise ValueError("Enable Flower in .deployment.toml and run inv create-configs")
+    if not FLOWER_CONFIG_FILE.is_file():
+        raise FileNotFoundError("Run inv create-configs before starting Flower")
+    coordinator, nodes = _local_flower_config(deployment)
+    if toml.load(FLOWER_CONFIG_FILE) != coordinator:
+        raise ValueError("Flower settings changed. Run inv create-configs")
+    for worker, (_, scratch) in nodes.items():
+        config = _load_worker_config(worker)
+        if not config or config["flower"]["scratch_root"] != scratch:
+            raise ValueError("Worker settings changed. Run inv create-configs")
+    for program in ("python", "flower-superlink", "flower-supernode", "flwr"):
+        if not (FLOWER_BIN / program).is_file():
+            raise FileNotFoundError("Run uv sync --locked --project exaflow-flower")
+
+    kill_flower(c)
+    port = coordinator["server"]["port"]
+    address = coordinator["superlink"]["address"]
+    link_port = int(address.rsplit(":", 1)[1])
+    for local_port in [port, link_port, *(node[0] for node in nodes.values())]:
+        with socket.socket() as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind(("127.0.0.1", local_port))
+
+    runtime = FLOWER_CONFIG_FILE.parent / "runtime"
+    try:
+        _start_flower_service(
+            "flower-superlink",
+            runtime / "link",
+            link_port,
+            "--disable-runtime-dependency-installation",
+        )
+        for worker, (node_port, scratch) in nodes.items():
+            Path(scratch).mkdir(mode=0o700, parents=True, exist_ok=True)
+            _start_flower_service(
+                "flower-supernode",
+                runtime / "nodes" / worker,
+                node_port,
+                "--superlink",
+                address,
+                "--node-config",
+                f"worker-id={json.dumps(worker)} scratch-root={json.dumps(scratch)}",
+            )
+        _start_flower_service("coordinator", runtime / "coordinator", port)
+    except BaseException:
+        kill_flower(c)
+        raise
+    message("Flower services ready.", Level.SUCCESS)
+
+
 @task
 def deploy(
     c,
@@ -795,6 +1041,7 @@ def deploy(
     log_level=None,
     framework_log_level=None,
     exareme3_algorithm_folders=None,
+    flower_algorithm_folders=None,
     no_structure_data=False,
 ):
     """
@@ -804,6 +1051,7 @@ def deploy(
     :param log_level: Used for the dev logs. If not provided, it looks in the `DEPLOYMENT_CONFIG_FILE`.
     :param framework_log_level: Used for the engine api. If not provided, it looks in the `DEPLOYMENT_CONFIG_FILE`.
     :param exareme3_algorithm_folders: Used from the api. If not provided, it looks in the `DEPLOYMENT_CONFIG_FILE`.
+    :param flower_algorithm_folders: Comma-separated Flower specification directories for the controller.
     :param no_structure_data: Do not structure data on the folder `tests/test_data/.data_paths`.
     """
 
@@ -820,8 +1068,11 @@ def deploy(
         "aggregation_server", subconfig="enabled"
     )
 
+    flower_enabled = toml.load(DEPLOYMENT_CONFIG_FILE).get("flower", {}).get("enabled")
     if install_dep:
         install_dependencies(c)
+        if flower_enabled:
+            run(c, f"uv sync --locked --project {shlex.quote(str(FLOWER_DIR))}")
 
     # Start WORKER api
     config_files = [WORKERS_CONFIG_DIR / file for file in listdir(WORKERS_CONFIG_DIR)]
@@ -842,23 +1093,33 @@ def deploy(
         _structure_data()
 
     worker_ids.sort()  # Sorting the ids protects removing a similarly named id, localworker1 would remove localworker10.
-    if start_aggregation_server_:
-        start_aggregation_server(c, detached=True)
+    if flower_enabled:
+        start_flower(c)
+    else:
+        kill_flower(c)
+    try:
+        if start_aggregation_server_:
+            start_aggregation_server(c, detached=True)
 
-    start_worker(
-        c,
-        all_=True,
-        framework_log_level=framework_log_level,
-        detached=True,
-        exareme3_algorithm_folders=exareme3_algorithm_folders,
-    )
+        start_worker(
+            c,
+            all_=True,
+            framework_log_level=framework_log_level,
+            detached=True,
+            exareme3_algorithm_folders=exareme3_algorithm_folders,
+        )
 
-    # Start CONTROLLER service
-    start_controller(
-        c,
-        detached=True,
-        exareme3_algorithm_folders=exareme3_algorithm_folders,
-    )
+        # Start CONTROLLER service
+        start_controller(
+            c,
+            detached=True,
+            exareme3_algorithm_folders=exareme3_algorithm_folders,
+            flower_algorithm_folders=flower_algorithm_folders,
+        )
+    except BaseException:
+        if flower_enabled:
+            kill_flower(c)
+        raise
 
 
 @task
@@ -903,6 +1164,7 @@ def cleanup(c):
     _kill_controller(
         c, _controller_stop_timeout(None, CONTROLLER_RESTART_TIMEOUT_SECONDS)
     )
+    kill_flower(c)
     kill_aggregation_server(c)
     kill_worker(c, all_=True)
 

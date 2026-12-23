@@ -8,7 +8,7 @@ from exaflow.controller.services.analysis_service import run_analysis
 from tests.standalone_tests.controller.analysis_support import analysis_request
 
 
-def test_run_analysis_validates_then_executes_inside_a_slot(monkeypatch):
+def test_run_analysis_validates_then_executes_while_tracked(monkeypatch):
     entered = {"value": False}
     seen = {}
 
@@ -30,7 +30,7 @@ def test_run_analysis_validates_then_executes_inside_a_slot(monkeypatch):
     aggregator = object()
     prepared_analysis = object()
     request = analysis_request()
-    monkeypatch.setattr(analysis_service, "analysis_slot", slot)
+    monkeypatch.setattr(analysis_service, "track_analysis", slot)
     monkeypatch.setattr(analysis_service, "validate_analysis_request", validate)
 
     def strategy(dto, *, prepared):
@@ -51,12 +51,11 @@ def test_run_analysis_validates_then_executes_inside_a_slot(monkeypatch):
     assert seen["aggregator"] is aggregator
 
 
-def test_queued_analysis_validates_and_creates_strategy_after_admission(monkeypatch):
+def test_analysis_tracks_validation_and_execution(monkeypatch):
     events = []
 
     @asynccontextmanager
-    async def slot(*, wait_for_capacity):
-        assert wait_for_capacity
+    async def slot():
         events.append("admit")
         yield
 
@@ -72,11 +71,11 @@ def test_queued_analysis_validates_and_creates_strategy_after_admission(monkeypa
         events.append("strategy")
         return Strategy()
 
-    monkeypatch.setattr(analysis_service, "analysis_slot", slot)
+    monkeypatch.setattr(analysis_service, "track_analysis", slot)
     monkeypatch.setattr(
         analysis_service, "get_worker_landscape_aggregator", lambda: object()
     )
     monkeypatch.setattr(analysis_service, "validate_analysis_request", validate)
     monkeypatch.setattr(analysis_service, "get_algorithm_execution_strategy", strategy)
-    assert asyncio.run(run_analysis(analysis_request(), wait_for_capacity=True)) == "{}"
+    assert asyncio.run(run_analysis(analysis_request())) == "{}"
     assert events == ["admit", "validate", "strategy", "execute"]

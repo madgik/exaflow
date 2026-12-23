@@ -3,10 +3,8 @@ import threading
 
 import pytest
 
+from exaflow.controller.services import aggregation_context
 from exaflow.controller.services.exareme3 import strategies
-from exaflow.controller.services.exareme3.strategies import (
-    Exareme3WithAggregationServerStrategy,
-)
 from exaflow.protos.aggregation_server import aggregation_server_pb2 as agg_pb2
 from tests.standalone_tests.controller.analysis_support import ResultModel
 from tests.standalone_tests.controller.analysis_support import build_strategy
@@ -55,10 +53,10 @@ def test_cancel_during_analysis_cleans_up_only_after_run_finishes(
             return ResultModel(thread_name="analysis")
 
     monkeypatch.setattr(
-        strategies, "ControllerAggregationClient", FakeAggregationClient
+        aggregation_context, "ControllerAggregationClient", FakeAggregationClient
     )
     patch_algorithm(monkeypatch, strategies, BlockingAlgorithm)
-    strategy = build_strategy(Exareme3WithAggregationServerStrategy)
+    strategy = build_strategy(needs_aggregation=True)
 
     async def scenario():
         task = asyncio.create_task(strategy.execute())
@@ -121,9 +119,9 @@ def test_refused_configure_does_not_clean_up_the_owning_request(monkeypatch):
         configure_status = agg_pb2.Status.ALREADY_CONFIGURED
 
     monkeypatch.setattr(
-        strategies, "ControllerAggregationClient", AlreadyConfiguredClient
+        aggregation_context, "ControllerAggregationClient", AlreadyConfiguredClient
     )
-    strategy = build_strategy(Exareme3WithAggregationServerStrategy)
+    strategy = build_strategy(needs_aggregation=True)
 
     with pytest.raises(RuntimeError, match="refused to configure"):
         asyncio.run(strategy.execute())
@@ -142,9 +140,9 @@ def test_cancel_during_configure_still_cleans_up(monkeypatch):
             return super().configure(num_workers, timeout=timeout)
 
     monkeypatch.setattr(
-        strategies, "ControllerAggregationClient", BlockingConfigureClient
+        aggregation_context, "ControllerAggregationClient", BlockingConfigureClient
     )
-    strategy = build_strategy(Exareme3WithAggregationServerStrategy)
+    strategy = build_strategy(needs_aggregation=True)
 
     async def scenario():
         task = asyncio.create_task(strategy.execute())

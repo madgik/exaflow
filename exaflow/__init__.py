@@ -3,6 +3,7 @@ import importlib
 import importlib.util
 import os
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 from typing import Dict
@@ -21,6 +22,9 @@ __all__ = [
     "AttrDict",
     "EXAREME3_ALGORITHM_FOLDERS_ENV_VARIABLE",
     "EXAREME3_ALGORITHM_FOLDERS",
+    "FLOWER_ALGORITHM_FOLDERS_ENV_VARIABLE",
+    "FLOWER_ALGORITHM_FOLDERS",
+    "iter_algorithm_folders",
     "exareme3_algorithm_classes",
     "exareme3_preprocessing_step_classes",
 ]
@@ -57,17 +61,23 @@ def _module_key_for_path(module_path: Path, root_folder: Path) -> str:
     return ".".join(relative.with_suffix("").parts)
 
 
-def _iter_algorithm_module_paths(algorithm_folder: str) -> List[Tuple[Path, str]]:
+def iter_algorithm_folders(algorithm_folders: str) -> Iterator[Path]:
+    """Resolve and validate comma-separated discovery roots in configured order."""
+    for entry in algorithm_folders.split(","):
+        folder = entry.strip()
+        if not folder:
+            continue
+        root = Path(folder).resolve()
+        if not root.is_dir():
+            raise FileNotFoundError(f"Algorithm folder '{folder}' does not exist.")
+        yield root
+
+
+def _iter_algorithm_module_paths(root_folder: Path) -> List[Tuple[Path, str]]:
     """
-    Recursively collect python module paths under ``algorithm_folder``.
+    Recursively collect python module paths under ``root_folder``.
     Excludes __init__.py files and non-runtime directories.
     """
-    root_folder = Path(algorithm_folder).resolve()
-    if not root_folder.is_dir():
-        raise FileNotFoundError(
-            f"Algorithm folder '{algorithm_folder}' does not exist."
-        )
-
     excluded_dir_names = {"__pycache__", "docs"}
     module_paths = []
     for module_path in sorted(root_folder.rglob("*.py")):
@@ -89,10 +99,7 @@ def import_algorithm_modules(algorithm_folders: str) -> Dict[str, ModuleType]:
     :return: A dictionary mapping module names to imported module objects.
     """
     all_modules = {}
-    for algorithm_folder in algorithm_folders.split(","):
-        algorithm_folder = algorithm_folder.strip()
-        if not algorithm_folder:
-            continue
+    for algorithm_folder in iter_algorithm_folders(algorithm_folders):
         modules = {}
         for module_path_obj, module_key in _iter_algorithm_module_paths(
             algorithm_folder
@@ -139,12 +146,16 @@ def import_algorithm_modules(algorithm_folders: str) -> Dict[str, ModuleType]:
 
 
 EXAREME3_ALGORITHM_FOLDERS_ENV_VARIABLE = "EXAREME3_ALGORITHM_FOLDERS"
+FLOWER_ALGORITHM_FOLDERS_ENV_VARIABLE = "FLOWER_ALGORITHM_FOLDERS"
 
 _PACKAGE_ALGORITHMS_FOLDER = Path(__file__).resolve().parent / "algorithms"
 
 
 EXAREME3_ALGORITHM_FOLDERS = os.getenv(EXAREME3_ALGORITHM_FOLDERS_ENV_VARIABLE) or str(
     _PACKAGE_ALGORITHMS_FOLDER / "exareme3"
+)
+FLOWER_ALGORITHM_FOLDERS = os.getenv(FLOWER_ALGORITHM_FOLDERS_ENV_VARIABLE) or str(
+    Path(__file__).resolve().parents[1] / "exaflow-flower" / "exaflower" / "algorithms"
 )
 
 

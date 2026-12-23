@@ -2,9 +2,9 @@ from exaflow.controller import config as ctrl_config
 from exaflow.controller import logger as ctrl_logger
 from exaflow.controller.services import get_worker_landscape_aggregator
 from exaflow.controller.services import set_worker_landscape_aggregator
+from exaflow.controller.services.controller import Controller
+from exaflow.controller.services.controller import set_controller
 from exaflow.controller.services.controller_shutdown import SHUTDOWN_CLEANUP_TIMEOUT
-from exaflow.controller.services.exareme3 import Exareme3Controller
-from exaflow.controller.services.exareme3 import set_exareme3_controller
 from exaflow.controller.services.worker_landscape_aggregator.worker_landscape_aggregator import (
     WorkerLandscapeAggregator,
 )
@@ -21,11 +21,11 @@ def start_background_services():
     worker_landscape_aggregator.start()
     set_worker_landscape_aggregator(worker_landscape_aggregator)
 
-    exaflow_controller = Exareme3Controller(
+    exaflow_controller = Controller(
         worker_landscape_aggregator=worker_landscape_aggregator,
         task_timeout=ctrl_config.worker_tasks_timeout,
     )
-    set_exareme3_controller(exaflow_controller)
+    set_controller(exaflow_controller)
 
 
 def stop_background_services():

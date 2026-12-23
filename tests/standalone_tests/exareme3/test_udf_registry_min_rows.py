@@ -12,7 +12,7 @@ from exaflow.algorithms.exareme3.statistics import describe
 from exaflow.algorithms.exareme3.utils.registry import exareme3_registry
 from exaflow.algorithms.exareme3.utils.registry import exareme3_udf
 from exaflow.algorithms.exareme3.utils.registry import get_udf_registry_key
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import udf_service
 
 RUNTIME_PACKAGE = "exaflow.algorithms.exareme3."
 

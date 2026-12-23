@@ -3,8 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
-from tests.algorithm_validation_tests.exareme3.conftest import parse_response
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 input_file = Path(__file__).parent / "input" / "kmeans_input.json"
 
@@ -54,10 +55,10 @@ def test_manual_kmeans_rejects_small_clusters_without_exporting_centers(
 
     response = analysis_request("kmeans", hippocampus_payload)
 
-    assert response.status_code == 460, response.text
-    assert "minimum cohort size" in response.text
-    assert '"clusters"' not in response.text
-    assert '"reusable_preprocessing"' not in response.text
+    message = assert_failure(response, "BadUserInput")
+    assert "minimum cohort size" in message
+    assert '"clusters"' not in message
+    assert '"reusable_preprocessing"' not in message
 
 
 def test_kmeans_elbow_excludes_ineligible_candidates(hippocampus_payload):

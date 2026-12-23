@@ -2,7 +2,9 @@ from copy import deepcopy
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 base_logistic_input = {
     "inputdata": {
@@ -98,7 +100,7 @@ def test_missing_values_handler_single_variable_median_strategy():
     ]
 
     response = analysis_request("pca", payload, drop_na=False)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)
 
 
 def _handler_step(payload, strategies, *, fill_values=None):
@@ -131,7 +133,7 @@ def test_missing_values_handler_per_variable_strategies():
     ]
 
     response = analysis_request("describe", payload, drop_na=False)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)
 
 
 @pytest.mark.parametrize(
@@ -148,8 +150,8 @@ def test_missing_values_handler_rejects_fill_values_outside_categorical_enums(
     ]
 
     response = analysis_request("describe", payload, drop_na=False)
-    assert response.status_code == 460, f"{response.status_code}: {response.content}"
-    assert b"categorical enum codes" in response.content
+    message = assert_failure(response, "BadUserInput")
+    assert "categorical enum codes" in message
 
 
 def test_missing_values_handler_imputes_categorical_with_integer_code():
@@ -173,10 +175,9 @@ def test_missing_values_handler_imputes_categorical_with_integer_code():
     }
 
     response = analysis_request("describe", payload, drop_na=False)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
     summary = next(
         record["data"]
-        for record in response.json()["featurewise"]
+        for record in parse_response(response)["featurewise"]
         if record["dataset"] == "all datasets"
     )
     assert summary["num_na"] == 0
@@ -188,8 +189,8 @@ def test_missing_values_handler_rejects_mean_for_categorical_variable():
     payload["preprocessing"] = [_handler_step(payload, {"alzheimerstatus": "mean"})]
 
     response = analysis_request("logistic_regression", payload, drop_na=False)
-    assert response.status_code == 460, f"{response.status_code}: {response.content}"
-    assert b"can only be used for numerical variables" in response.content
+    message = assert_failure(response, "BadUserInput")
+    assert "can only be used for numerical variables" in message
 
 
 def test_missing_values_handler_rejects_constant_categorical_without_fill_values():
@@ -197,8 +198,8 @@ def test_missing_values_handler_rejects_constant_categorical_without_fill_values
     payload["preprocessing"] = [_handler_step(payload, {"alzheimerstatus": "constant"})]
 
     response = analysis_request("logistic_regression", payload, drop_na=False)
-    assert response.status_code == 460, f"{response.status_code}: {response.content}"
-    assert b"requires 'fill_values[alzheimerstatus]'" in response.content
+    message = assert_failure(response, "BadUserInput")
+    assert "requires 'fill_values[alzheimerstatus]'" in message
 
 
 def test_missing_values_handler_rejects_fill_values_for_non_constant_strategy():
@@ -212,5 +213,5 @@ def test_missing_values_handler_rejects_fill_values_for_non_constant_strategy():
     ]
 
     response = analysis_request("logistic_regression", payload, drop_na=False)
-    assert response.status_code == 460, f"{response.status_code}: {response.content}"
-    assert b"can only be provided when strategy is 'constant'" in response.content
+    message = assert_failure(response, "BadUserInput")
+    assert "can only be provided when strategy is 'constant'" in message

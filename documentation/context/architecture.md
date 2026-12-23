@@ -41,7 +41,10 @@ flowchart TD
    answered with `422`. `analysis_service.run_analysis` then delegates to
    `validate_analysis_request`, which checks prerequisites and step variable
    selections in request order and prepares the source and transformed schema.
-1. `get_algorithm_execution_strategy` selects a native Exareme3 strategy.
+1. `get_algorithm_execution_strategy` selects `Exareme3Strategy` and determines
+   whether aggregation is required from the algorithm and preprocessing specifications.
+   When required, the strategy uses the shared `aggregation_context` async context
+   manager for Configure and Cleanup around execution.
 1. The Exareme3 strategy uses the prepared source schema to construct the
    `Exareme3AlgorithmFlowEngineInterface` and passes the transformed schema to
    the algorithm wrapper.
@@ -139,9 +142,8 @@ state such as worker landscape aggregation, and `start_analysis_execution()`,
 which creates the analysis thread pool. Shutdown stops that pool.
 
 Analyses run on one `ThreadPoolExecutor` sized by `max_concurrent_experiments`
-(Helm value, passed as `MAX_CONCURRENT_EXPERIMENTS`, default 32). A semaphore
-of the same size rejects further `POST /analysis` requests with HTTP 503
-instead of queueing them. `/livez`, `/healthcheck`, and `/wla` do not use that
+(Helm value, passed as `MAX_CONCURRENT_EXPERIMENTS`, default 32). HTTP submissions can wait for a thread.
+`/livez`, `/healthcheck`, and `/wla` do not use that
 pool. Aggregation configuration and cleanup also run on it. If the client
 disconnects, the request waits until the analysis thread finishes before
 aggregation cleanup.
@@ -170,7 +172,7 @@ routing to it. After SIGTERM Uvicorn drains in-flight requests for
 the lifespan hook without waiting for them. A cancelled request still waits for
 its analysis thread (`run_blocking`), so the lifespan hook
 (`endpoints.shutdown`) calls `begin_controller_shutdown()`: it cancels the
-registered `RunUdf` and aggregation `Configure` RPCs, and any registered after
+registered `RunUdf`, `PrepareFlower` and aggregation `Configure` RPCs, and any registered after
 it. Worker-landscape metadata RPCs are cancelled too, because their executor
 threads would otherwise keep the process alive for `worker_tasks_timeout`.
 Cleanup and the metadata calls that release resources are not cancelled. The
@@ -204,12 +206,27 @@ that caller configured it.
 ## Config and Environment Model
 
 - Controller reads `EXAFLOW_CONTROLLER_CONFIG_FILE` or bundled
-  `exaflow/controller/config.toml`.
+  `exaflow/controller/config.toml`. At startup, an absent or empty aggregation
+  DNS setting selects the aggregation client's default address.
 - Worker reads `EXAFLOW_WORKER_CONFIG_FILE` or bundled
-  `exaflow/worker/config.toml`.
+  `exaflow/worker/config.toml`. A missing or blank `flower.scratch_root`
+  disables Flower preparation while native work remains available. A configured
+  root belongs to one worker. Before accepting requests, the worker removes
+  unfinished staging directories that lack a manifest. It checks manifest expiry
+  at startup, before each export and during the gRPC termination wait. The
+  worker reads `flower.cleanup_interval` once at startup (positive seconds,
+  default 60). The timed wait runs on the main thread and wakes on shutdown.
 - Aggregation server reads `AGG_SERVER_CONFIG_FILE` or bundled
   `exaflow/aggregation_server/config.toml`.
-- `EXAREME3_ALGORITHM_FOLDERS` controls algorithm discovery.
+- The Flower coordinator reads `EXAFLOW_FLOWER_COORDINATOR_CONFIG_FILE` or
+  bundled `exaflow-flower/exaflower/coordinator/config.toml`. It parses the
+  SuperLink address once for connectivity probes. Its server port
+  also sets the loopback completion callback. Flower passes the exchange timeout
+  via run configuration and each worker ID and scratch path via node configuration.
+- `EXAREME3_ALGORITHM_FOLDERS` selects Python module directories for native
+  discovery. `FLOWER_ALGORITHM_FOLDERS` selects JSON specification directories
+  for the controller when Flower is enabled. Both accept comma-separated paths
+  and search recursively. See [Flower discovery](../../exaflow/controller/README.md#flower-algorithm-discovery).
 - Local deployment uses `.deployment.toml` and generated files under `configs/`.
 - `GRPC_MAX_MESSAGE_MB` (default 100) is the send and receive limit, in
   mebibytes, for every controller-worker and aggregation gRPC message.
@@ -223,19 +240,55 @@ that caller configured it.
 - Full production deployment expectations outside the documented Helm/kind flows
   need verification.
 
-## Optional RabbitMQ analysis transport
+## Analysis intake
 
-FastAPI lifespan can own a bounded async AMQP consumer alongside HTTP. Both call
-`analysis_service.run_analysis`; HTTP rejects excess analyses while AMQP waits
-for the same capacity and validates after admission. Metadata and health requests
-remain independent of analysis slots. The periodic worker landscape refresher runs in its background thread. The
+`rabbitmq.enabled` selects AMQP or HTTP analysis submission. Both use
+`analysis_service.run_analysis`. `AnalysisIntake` configures one `RabbitMQConsumer`
+per queue. The request queue uses `AnalysisRouter` for confirmed forwarding.
+Each executor queue uses its own `AnalysisExecutor` with an explicit backend,
+active execution registry and bounded reply cache. Native prefetch matches the
+thread pool size. Flower prefetch matches its configured run limit. The Flower
+startup reset runs once before subscribing and stays outside the reconnect loop.
+The controller uses the shared request validator with Flower JSON specifications
+before dispatching worker preparation through `PrepareFlower`. Both strategies
+share worker selection, preprocessing serialization and aggregation setup.
+Exareme3 keeps its aggregation context for the entire execution. Flower releases
+it after worker preparation, before coordinator submission.
+The `FlowerTasks` and `Exareme3Tasks`
+protocols describe the operations each strategy uses on `WorkerTasksHandler`.
+Exareme3 owns [data preparation](../../exaflow/worker/exareme3/data_preparation.py).
+`RunUdf` invokes it before UDF execution. `PrepareFlower` invokes it once per
+assigned role using worker-local dataset codes, then writes Arrow files and a manifest for its local
+sidecar. The manifest and [coordinator request](../flower/design.md#coordinator-api)
+share the same algorithm object and selected CDE metadata through
+[AlgorithmInput](../../exaflow-flower/exaflower/algorithm_input.py).
+`CommonDataElement` writes ordered integer code and label pairs in JSON.
+Python callers retain the integer-keyed mapping for native processing.
+Preparation receipts identify each worker and its roles. The coordinator
+resolves parameter defaults from the installed specification. The ServerApp
+collects row counts from worker manifests and reports them at completion.
+Each algorithm's ServerApp checks worker replies and builds a typed result.
+The coordinator verifies the algorithm, workers and roles and forwards the
+result as JSON. Flower apps and tests share the
+[data and messaging helpers](../../exaflow-flower/exaflower/algorithms/utils).
+Python imports stay within each project. See [project and test boundaries](../flower/design.md#project-and-test-boundaries).
+
+The coordinator owns a dedicated SuperLink. At startup it drains unfinished
+runs. The controller resets Flower before accepting Flower work. A controller
+startup ID identifies the owner. A controller-generated attempt ID links
+submission, polling, cancellation and ServerApp completion. The coordinator derives
+the public status and capacity usage from the execution state. Pending, running
+and unconfirmed runs occupy capacity. An unconfirmed run reports failure and
+reserves its slot until cleanup succeeds. See [Flower deployment](../../kubernetes/README.md#flower)
+for TLS, automatic SuperNode authentication and network requirements.
+
+Health and metadata remain available in both modes. The periodic worker landscape refresher runs in its background thread. The
 periodic refresher and `POST /wla` share a single in-flight refresh. HTTP callers
 await its result without using an executor thread per caller. Each refresh fetches
 dataset metadata once per discovered worker; failed or empty reads are retried
 on the next refresh. Workers own data loading; discovery does not trigger it.
 
-A queue backlog can make HTTP analysis submissions return 503 until queued
-waiters are admitted. Each delivery passively checks its reply destination and
+Each delivery passively checks its reply destination and
 publishes through its own channel on a dedicated publisher connection, so a
 broker memory alarm cannot block request acknowledgements. A rejected reply
 dead-letters only that request. Transient publication retries reuse the result;

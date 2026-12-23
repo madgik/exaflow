@@ -8,7 +8,7 @@ from exaflow.algorithms.fedloom.outliers.outlier_report import OutlierTail
 from exaflow.algorithms.specifications import ParameterDictValueType
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.worker import config as worker_config
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
 from exaflow.worker_communication import BadUserInput
 
 
@@ -176,7 +176,7 @@ def test_transform_data_respects_tail_selection(tail, expected_min, expected_max
 
 
 def _apply_winsorizer(data, *, handler_strategies, strategies=None):
-    transformed, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    transformed, _ = data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=data,
         metadata={column: {"sql_type": "real"} for column in data.columns},
         preprocessing=[

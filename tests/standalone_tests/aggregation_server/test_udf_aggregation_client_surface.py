@@ -11,9 +11,7 @@ from exaflow.aggregation_clients.exareme3_udf_aggregation_client import (
     Exareme3UDFAggregationClient,
 )
 from exaflow.algorithms.fedloom.utils.agg_client import AggregationClient
-from exaflow.worker.exareme3.lazy_aggregation.lazy_aggregation import (
-    LazyAggregationClient,
-)
+from exaflow.worker.exareme3.lazy_aggregation import LazyAggregationClient
 
 ALGORITHM_API = {"sum", "min", "max", "union"}
 

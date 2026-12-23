@@ -2,8 +2,9 @@ import re
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.helpers import analysis_request
-from tests.algorithm_validation_tests.exareme3.helpers import parse_response
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 LMM_CASES = [
     pytest.param(
@@ -30,7 +31,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="basic_dataset_grouping",
     ),
@@ -53,7 +53,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="minimal_valid_single_fixed_plus_group",
     ),
@@ -81,7 +80,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="categorical_fixed_effect_one_hot",
     ),
@@ -120,7 +118,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="multiple_categorical_fixed_effects",
     ),
@@ -148,7 +145,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="numeric_age_covariate",
     ),
@@ -176,7 +172,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="non_dataset_grouping_gender",
     ),
@@ -209,7 +204,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="non_dataset_grouping_agegroup",
     ),
@@ -236,7 +230,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 460,
             "expected_message": (
                 r"Parameter 'grouping_var'.*must match exactly one variable included in 'x'"
                 r"|Grouping variable.*inputdata \['x'\].*should be one of the following"
@@ -270,7 +263,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="composite_dataset_gender_grouping",
     ),
@@ -293,7 +285,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 460,
             "expected_message": r"Algorithm input 'Covariates and grouping variable' should include at least 2 values.",
         },
         id="only_grouping_var_no_fixed_left",
@@ -317,7 +308,6 @@ LMM_CASES = [
                     },
                 },
             },
-            "expected_status": 460,
             "expected_message": r"The variable 'gender'.*should NOT be categorical",
         },
         id="invalid_categorical_y",
@@ -328,9 +318,7 @@ LMM_CASES = [
 @pytest.mark.parametrize("case", LMM_CASES)
 def test_lmm_wrapper(case):
     response = analysis_request("lmm", case["request"])
-    assert response.status_code == case["expected_status"], response.text
-
-    if case["expected_status"] == 200:
+    if "expected_message" not in case:
         result = parse_response(response)
 
         assert result["dependent_var"] == case["request"]["algorithm"]["y"][0]
@@ -375,4 +363,5 @@ def test_lmm_wrapper(case):
             assert "gender" not in result["indep_vars"]
             assert result["grouping_var"] == ["dataset", "gender"]
     else:
-        assert re.search(case["expected_message"], response.text), response.text
+        message = assert_failure(response, "BadUserInput")
+        assert re.search(case["expected_message"], message), message

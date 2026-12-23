@@ -113,6 +113,7 @@ def test_algorithm_spec_dto_exposes_flat_xy_without_inputdata_or_preprocessing()
     assert "stattypes" not in dto.x.model_dump()
     assert dto.requires_validation_datasets is True
     assert dto.required_preprocessing == ["sample_preprocessing"]
+    assert "type" not in dto.model_dump(mode="json")
     assert not hasattr(dto, "inputdata")
     assert not hasattr(dto, "preprocessing")
 

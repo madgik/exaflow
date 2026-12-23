@@ -99,6 +99,12 @@ def _validate_analysis_request_body(
         data_model_cdes=data_model_cdes,
     )
 
+    for step in analysis_request_dto.preprocessing or []:
+        if step.name in algorithm_specs.unsupported_preprocessing:
+            raise BadUserInput(
+                f"Algorithm '{algorithm_specs.name}' does not support preprocessing step '{step.name}'."
+            )
+
     _validate_required_preprocessing(
         algorithm_specs=algorithm_specs,
         preprocessing=analysis_request_dto.preprocessing,

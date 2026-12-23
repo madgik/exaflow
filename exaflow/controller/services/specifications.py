@@ -6,13 +6,16 @@ from typing import Dict
 from typing import List
 from typing import Union
 
+from exaflow import FLOWER_ALGORITHM_FOLDERS
 from exaflow import exareme3_algorithm_classes
 from exaflow import exareme3_preprocessing_step_classes
+from exaflow import iter_algorithm_folders
 from exaflow.algorithms.specifications import AlgorithmSpecification
 from exaflow.algorithms.specifications import AlgorithmType
 from exaflow.algorithms.specifications import ComponentType
 from exaflow.algorithms.specifications import PreprocessingStepSpecification
 from exaflow.controller import config as ctrl_config
+from exaflow.controller.services.flower.settings import settings as flower
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +38,28 @@ class Specifications:
 
     def _load_specifications(self) -> None:
         self._load_exareme3_specifications()
+        if flower.enabled:
+            self._load_flower_algorithm_specifications()
+
+    def _load_flower_algorithm_specifications(self) -> None:
+        seen = set()
+        for folder in iter_algorithm_folders(FLOWER_ALGORITHM_FOLDERS):
+            for path in sorted(folder.rglob("*.json")):
+                path = path.resolve()
+                if path in seen or not path.is_file():
+                    continue
+                seen.add(path)
+                try:
+                    spec = AlgorithmSpecification.model_validate_json(path.read_bytes())
+                except ValueError as exc:
+                    raise ValueError(
+                        f"Invalid Flower specification in {path}: {exc}"
+                    ) from exc
+                if spec.type != AlgorithmType.FLOWER or spec.components:
+                    raise ValueError(
+                        f"Expected type 'flower' and no components in {path}"
+                    )
+                self._add_specification(spec, str(path))
 
     def _load_exareme3_specifications(self) -> None:
         self._load_exareme3_algorithm_specifications()

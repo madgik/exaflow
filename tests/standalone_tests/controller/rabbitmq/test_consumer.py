@@ -16,7 +16,7 @@ from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedStateError
 from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.controller.services.rabbitmq import consumer as module
-from exaflow.controller.services.rabbitmq.consumer import AnalysisConsumer
+from exaflow.controller.services.rabbitmq import handlers
 from exaflow.controller.services.rabbitmq.settings import RabbitMQSettings
 from tests.standalone_tests.controller.analysis_support import ANALYSIS_BODY
 from tests.standalone_tests.controller.analysis_support import INVALID_REQUEST_IDS
@@ -54,7 +54,8 @@ def resources(body=None, **metadata):
 
 
 def consumer(**settings):
-    return AnalysisConsumer(RabbitMQSettings(**settings), lambda: True)
+    intake = module.AnalysisIntake(RabbitMQSettings(**settings), lambda: True)
+    return intake.consumers["exareme3"]
 
 
 async def deliver(runtime, message, connection):
@@ -65,20 +66,20 @@ async def deliver(runtime, message, connection):
 
 def test_success_confirms_reply_before_acknowledging(monkeypatch):
     execute = AsyncMock(return_value='{"value": 7}')
-    monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
     message, channel, events = resources()
     runtime = consumer(publish_timeout=45)
     asyncio.run(deliver(runtime, message, channel))
     assert events == ["publish", "ack"]
     request = execute.call_args.args[0]
     assert request.request_id == "request-1"
-    assert execute.call_args.kwargs == {"wait_for_capacity": True}
+    assert execute.call_args.kwargs == {}
     outgoing = channel.default_exchange.publish.call_args.args[0]
     assert json.loads(outgoing.body) == {"status": "succeeded", "result": {"value": 7}}
     assert outgoing.correlation_id == "request-1"
     assert outgoing.delivery_mode == 2
     assert channel.default_exchange.publish.call_args.kwargs["timeout"] == 45
-    assert not runtime.executions
+    assert not runtime.handler.executions
 
 
 def test_translated_statistical_error_replies_with_bad_user_input(monkeypatch):
@@ -86,7 +87,7 @@ def test_translated_statistical_error_replies_with_bad_user_input(monkeypatch):
         FedErrorReason.INSUFFICIENT_FOLD_SAMPLES, n_samples=7, n_splits=8
     )
     monkeypatch.setattr(
-        module.analysis_service,
+        handlers.analysis_service,
         "run_analysis",
         AsyncMock(side_effect=translate_fedloom_error(error)),
     )
@@ -113,7 +114,7 @@ def test_convergence_failure_replies_with_analysis_execution_error(monkeypatch):
         FedValueError(FedErrorReason.LOGISTIC_CONVERGENCE_FAILED)
     )
     monkeypatch.setattr(
-        module.analysis_service,
+        handlers.analysis_service,
         "run_analysis",
         AsyncMock(side_effect=error),
     )
@@ -135,7 +136,7 @@ def test_convergence_failure_replies_with_analysis_execution_error(monkeypatch):
 @pytest.mark.parametrize("body", [{}, {**ANALYSIS_BODY, "request_id": "conflict"}])
 def test_invalid_body_replies_without_execution(monkeypatch, body):
     execute = AsyncMock()
-    monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
     message, channel, events = resources(body)
     asyncio.run(deliver(consumer(), message, channel))
     execute.assert_not_called()
@@ -150,7 +151,7 @@ def test_invalid_correlation_id_cannot_bypass_dto_validation(
     monkeypatch, request_id, body_id
 ):
     execute = AsyncMock()
-    monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
     body = dict(ANALYSIS_BODY)
     if body_id != "omitted":
         body["request_id"] = None if body_id == "null" else request_id
@@ -161,8 +162,8 @@ def test_invalid_correlation_id_cannot_bypass_dto_validation(
     assert json.loads(reply.body)["error"]["code"] == "invalid_request"
     assert reply.correlation_id == request_id
     execute.assert_not_called()
-    assert not runtime.executions
-    assert not runtime.completed.entries
+    assert not runtime.handler.executions
+    assert not runtime.handler.completed.entries
     assert events == ["publish", "ack"]
 
 
@@ -171,15 +172,15 @@ def test_invalid_body_request_id_is_rejected_with_valid_correlation_id(
     monkeypatch, request_id
 ):
     execute = AsyncMock()
-    monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
     message, connection, _ = resources({**ANALYSIS_BODY, "request_id": request_id})
     runtime = consumer()
     asyncio.run(deliver(runtime, message, connection))
     reply = connection.default_exchange.publish.call_args.args[0]
     assert json.loads(reply.body)["error"]["code"] == "invalid_request"
     execute.assert_not_called()
-    assert not runtime.executions
-    assert not runtime.completed.entries
+    assert not runtime.handler.executions
+    assert not runtime.handler.completed.entries
 
 
 @pytest.mark.parametrize("request_id", VALID_REQUEST_IDS)
@@ -188,7 +189,7 @@ def test_valid_correlation_id_reaches_execution_and_reply_unchanged(
     monkeypatch, request_id, body_id
 ):
     execute = AsyncMock(return_value="{}")
-    monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
     body = dict(ANALYSIS_BODY)
     if body_id != "omitted":
         body["request_id"] = None if body_id == "null" else request_id
@@ -203,14 +204,14 @@ def test_valid_correlation_id_reaches_execution_and_reply_unchanged(
 
 def test_invalid_correlation_id_is_rejected_before_retained_reply_lookup(monkeypatch):
     execute = AsyncMock()
-    monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
     message, connection, _ = resources(correlation_id="request\n", redelivered=True)
     runtime = consumer()
-    runtime.completed.get = Mock(
+    runtime.handler.completed.get = Mock(
         side_effect=AssertionError("Invalid ID reached reply cache")
     )
     asyncio.run(deliver(runtime, message, connection))
-    runtime.completed.get.assert_not_called()
+    runtime.handler.completed.get.assert_not_called()
     execute.assert_not_called()
     reply = connection.default_exchange.publish.call_args.args[0]
     assert json.loads(reply.body)["error"]["code"] == "invalid_request"
@@ -228,7 +229,7 @@ def test_missing_routing_metadata_dead_letters(field, value):
 
 def test_transient_publish_failure_retries_reply_without_reexecution(monkeypatch):
     monkeypatch.setattr(
-        module.analysis_service, "run_analysis", AsyncMock(return_value="{}")
+        handlers.analysis_service, "run_analysis", AsyncMock(return_value="{}")
     )
     message, channel, _ = resources()
     channel.default_exchange.publish.side_effect = [TimeoutError(), None]
@@ -240,12 +241,12 @@ def test_transient_publish_failure_retries_reply_without_reexecution(monkeypatch
     message.channel.close.assert_not_called()
     channel.close.assert_not_called()
     assert channel.default_exchange.publish.await_count == 2
-    module.analysis_service.run_analysis.assert_awaited_once()
+    handlers.analysis_service.run_analysis.assert_awaited_once()
 
 
 def test_unroutable_reply_dead_letters_request(monkeypatch):
     monkeypatch.setattr(
-        module.analysis_service, "run_analysis", AsyncMock(return_value="{}")
+        handlers.analysis_service, "run_analysis", AsyncMock(return_value="{}")
     )
     message, channel, _ = resources()
     channel.default_exchange.publish.side_effect = PublishError(
@@ -263,7 +264,7 @@ def test_unroutable_reply_dead_letters_request(monkeypatch):
 
 def test_missing_destination_is_rejected_before_execution(monkeypatch):
     execute = AsyncMock()
-    monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
     message, connection, _ = resources()
     connection.reply_channel.declare_queue.side_effect = ChannelNotFoundEntity(
         404, "NOT_FOUND"
@@ -288,7 +289,7 @@ def test_broker_nack_does_not_interrupt_another_delivery(monkeypatch):
             return "{}"
 
         mock = AsyncMock(side_effect=execute)
-        monkeypatch.setattr(module.analysis_service, "run_analysis", mock)
+        monkeypatch.setattr(handlers.analysis_service, "run_analysis", mock)
         runtime = consumer()
         bad, connection, _ = resources()
         good, other, _ = resources(correlation_id="other-request")
@@ -322,7 +323,7 @@ def test_redelivery_reuses_completed_result_after_handler_exits(
 ):
     async def scenario():
         execute = AsyncMock(return_value='{"value": 42}')
-        monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+        monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
         runtime = consumer()
         first, connection, _ = resources()
 
@@ -335,8 +336,8 @@ def test_redelivery_reuses_completed_result_after_handler_exits(
         else:
             first.ack.side_effect = disconnected
         await deliver(runtime, first, connection)
-        assert not runtime.executions
-        assert runtime.completed.get("request-1") is not None
+        assert not runtime.handler.executions
+        assert runtime.handler.completed.get("request-1") is not None
         second, replacement, _ = resources(redelivered=True)
         await deliver(runtime, second, replacement)
         execute.assert_awaited_once()
@@ -344,7 +345,7 @@ def test_redelivery_reuses_completed_result_after_handler_exits(
             "result"
         ] == {"value": 42}
         second.ack.assert_awaited_once()
-        assert runtime.completed.get("request-1") is None
+        assert runtime.handler.completed.get("request-1") is None
 
     asyncio.run(scenario())
 
@@ -352,7 +353,7 @@ def test_redelivery_reuses_completed_result_after_handler_exits(
 def test_settled_request_id_can_start_a_fresh_execution(monkeypatch):
     async def scenario():
         execute = AsyncMock(return_value="{}")
-        monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+        monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
         runtime = consumer()
         for _ in range(2):
             message, connection, _ = resources()
@@ -367,9 +368,9 @@ def test_settled_request_id_can_start_a_fresh_execution(monkeypatch):
 )
 def test_expired_or_evicted_reply_allows_recomputation(monkeypatch, bound):
     async def scenario():
-        monkeypatch.setattr(module, bound, 0)
+        monkeypatch.setattr(handlers, bound, 0)
         execute = AsyncMock(return_value="{}")
-        monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+        monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
         runtime = consumer()
         first, connection, _ = resources()
 
@@ -397,19 +398,19 @@ def test_cancelled_handler_retains_its_finishing_execution_for_redelivery(monkey
             return "{}"
 
         mock = AsyncMock(side_effect=execute)
-        monkeypatch.setattr(module.analysis_service, "run_analysis", mock)
+        monkeypatch.setattr(handlers.analysis_service, "run_analysis", mock)
         runtime = consumer()
         first, connection, _ = resources()
         handler = asyncio.create_task(deliver(runtime, first, connection))
         await asyncio.wait_for(entered.wait(), 1)
-        execution = runtime.executions["request-1"]
+        execution = runtime.handler.executions["request-1"]
         handler.cancel()
         with pytest.raises(asyncio.CancelledError):
             await handler
         assert not execution.cancelled()
         release.set()
         await execution
-        assert not runtime.executions
+        assert not runtime.handler.executions
         second, replacement, _ = resources(redelivered=True)
         await deliver(runtime, second, replacement)
         mock.assert_awaited_once()
@@ -420,10 +421,10 @@ def test_cancelled_handler_retains_its_finishing_execution_for_redelivery(monkey
 
 def test_reply_cache_expires_and_evicts_by_bytes_and_count(monkeypatch):
     now = [0]
-    monkeypatch.setattr(module.time, "monotonic", lambda: now[0])
-    monkeypatch.setattr(module, "REPLY_CACHE_ENTRIES", 2)
-    monkeypatch.setattr(module, "REPLY_CACHE_BYTES", 5)
-    cache = module.ReplyCache()
+    monkeypatch.setattr(handlers.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(handlers, "REPLY_CACHE_ENTRIES", 2)
+    monkeypatch.setattr(handlers, "REPLY_CACHE_BYTES", 5)
+    cache = handlers.ReplyCache()
     cache.put("first", b"12")
     cache.put("second", b"34")
     cache.put("third", b"56")
@@ -434,7 +435,7 @@ def test_reply_cache_expires_and_evicts_by_bytes_and_count(monkeypatch):
     assert cache.get("second") is None
     cache.put("oversize", b"123456")
     assert cache.get("oversize") is None
-    now[0] = module.REPLY_CACHE_TTL
+    now[0] = handlers.REPLY_CACHE_TTL
     assert cache.get("fourth") is None
     assert cache.size == 0
 
@@ -471,7 +472,7 @@ def test_active_redelivery_shares_execution(monkeypatch):
             return "{}"
 
         mock = AsyncMock(side_effect=execute)
-        monkeypatch.setattr(module.analysis_service, "run_analysis", mock)
+        monkeypatch.setattr(handlers.analysis_service, "run_analysis", mock)
         runtime = consumer()
         first, ch1, _ = resources()
         second, ch2, _ = resources()
@@ -500,7 +501,7 @@ def test_request_and_result_size_limits(monkeypatch):
     )
     monkeypatch.setattr(module, "MAX_REQUEST_BYTES", 16 * 1024 * 1024)
     monkeypatch.setattr(
-        module.analysis_service,
+        handlers.analysis_service,
         "run_analysis",
         AsyncMock(return_value=json.dumps({"x": "x" * 2000})),
     )
@@ -523,7 +524,7 @@ def test_request_and_result_size_limits(monkeypatch):
 )
 def test_unexpected_errors_do_not_expose_exception_details(monkeypatch, error):
     monkeypatch.setattr(
-        module.analysis_service,
+        handlers.analysis_service,
         "run_analysis",
         AsyncMock(side_effect=error),
     )
@@ -535,7 +536,7 @@ def test_unexpected_errors_do_not_expose_exception_details(monkeypatch, error):
 
 def test_shutdown_error_is_redelivered_not_terminal(monkeypatch):
     monkeypatch.setattr(
-        module.analysis_service,
+        handlers.analysis_service,
         "run_analysis",
         AsyncMock(side_effect=module.ControllerShuttingDownError()),
     )
@@ -563,7 +564,7 @@ def test_drain_stops_deliveries_before_waiting_for_work():
 def test_drain_interrupts_reply_retry_without_acknowledging(monkeypatch):
     async def scenario():
         monkeypatch.setattr(
-            module.analysis_service, "run_analysis", AsyncMock(return_value="{}")
+            handlers.analysis_service, "run_analysis", AsyncMock(return_value="{}")
         )
         message, connection, _ = resources()
         connection.default_exchange.publish.side_effect = TimeoutError()
@@ -609,7 +610,7 @@ def test_close_cleans_up_reply_channels_concurrently(monkeypatch):
                 closing.set()
             await release.wait()
 
-        monkeypatch.setattr(module.analysis_service, "run_analysis", execute)
+        monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
         for index in range(3):
             message, connection, _ = resources(correlation_id=f"job-{index}")
             connection.reply_channel.close.side_effect = close
@@ -681,7 +682,7 @@ def test_supervisor_bounds_delivery_handlers_and_drains_without_closing_active_r
             return "{}"
 
         monkeypatch.setattr(
-            module.analysis_service, "run_analysis", AsyncMock(side_effect=execute)
+            handlers.analysis_service, "run_analysis", AsyncMock(side_effect=execute)
         )
 
         class Iterator:
@@ -891,7 +892,7 @@ def test_supervisor_reconnects_after_subscription_disappears(monkeypatch):
 def test_reply_channels_use_the_publisher_connection(monkeypatch):
     async def scenario():
         monkeypatch.setattr(
-            module.analysis_service, "run_analysis", AsyncMock(return_value="{}")
+            handlers.analysis_service, "run_analysis", AsyncMock(return_value="{}")
         )
         message, publisher, events = resources()
         consuming = SimpleNamespace(
@@ -917,7 +918,7 @@ def test_reply_channels_use_the_publisher_connection(monkeypatch):
 def test_publisher_drop_reconnects_without_stopping_consumption(monkeypatch, caplog):
     async def scenario():
         monkeypatch.setattr(
-            module.analysis_service,
+            handlers.analysis_service,
             "run_analysis",
             AsyncMock(return_value='{"value": 1}'),
         )
@@ -960,7 +961,7 @@ def test_publisher_drop_reconnects_without_stopping_consumption(monkeypatch, cap
         cached = asyncio.Event()
 
         async def retry(delay):
-            assert runtime.completed.get("request-1") is not None
+            assert runtime.handler.completed.get("request-1") is not None
             assert runtime.connection is consuming
             assert not consuming.is_closed
             consuming.close.assert_not_called()
@@ -978,8 +979,8 @@ def test_publisher_drop_reconnects_without_stopping_consumption(monkeypatch, cap
         consuming.close.assert_not_called()
         message.channel.close.assert_not_called()
         message.ack.assert_awaited_once()
-        module.analysis_service.run_analysis.assert_awaited_once()
-        assert runtime.completed.get("request-1") is None
+        handlers.analysis_service.run_analysis.assert_awaited_once()
+        assert runtime.handler.completed.get("request-1") is None
         assert runtime.health()["connected"] is True
         assert runtime.health()["last_error"] == "ConnectionError"
         assert "secret" not in caplog.text
@@ -1205,7 +1206,7 @@ def test_delivery_recovers_after_aio_pika_transport_drop_raises_runtime_error(
 ):
     async def scenario():
         monkeypatch.setattr(
-            module.analysis_service,
+            handlers.analysis_service,
             "run_analysis",
             AsyncMock(return_value='{"value": 9}'),
         )
@@ -1243,7 +1244,7 @@ def test_delivery_recovers_after_aio_pika_transport_drop_raises_runtime_error(
 def test_channel_open_failure_does_not_retire_replacement_publisher(monkeypatch):
     async def scenario():
         monkeypatch.setattr(
-            module.analysis_service,
+            handlers.analysis_service,
             "run_analysis",
             AsyncMock(return_value='{"value": 2}'),
         )
@@ -1286,3 +1287,264 @@ def test_channel_open_failure_does_not_retire_replacement_publisher(monkeypatch)
         assert events == ["publish", "ack"]
 
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize(
+    "algorithm_type, expected_queue",
+    [
+        (module.AlgorithmType.EXAREME3, "exaflow.analysis.exareme3"),
+        (module.AlgorithmType.FLOWER, "exaflow.analysis.flower"),
+    ],
+)
+def test_router_forwards_original_body_before_ack(
+    monkeypatch, algorithm_type, expected_queue
+):
+    router = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers["router"]
+    message, channel, events = resources(message_id="original")
+    monkeypatch.setitem(
+        handlers.specifications.enabled_algorithms,
+        "sample_algo",
+        SimpleNamespace(type=algorithm_type),
+    )
+    asyncio.run(deliver(router, message, channel))
+    assert events == ["publish", "ack"]
+    call = channel.default_exchange.publish.call_args
+    assert call.kwargs["routing_key"] == expected_queue
+    assert call.kwargs["mandatory"]
+    forwarded = call.args[0]
+    assert forwarded.body == message.body
+    assert forwarded.reply_to == message.reply_to
+    assert forwarded.correlation_id == message.correlation_id
+    assert forwarded.message_id == message.message_id
+    assert forwarded.delivery_mode == 2
+
+
+@pytest.mark.parametrize("error", [TimeoutError(), DeliveryError(None, Basic.Nack())])
+def test_router_retries_only_the_failure_reply(monkeypatch, error):
+    router = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers["router"]
+    monkeypatch.setattr(router, "_retry", AsyncMock())
+    message, channel, events = resources()
+    monkeypatch.setattr(
+        handlers.specifications,
+        "get_algorithm_type",
+        lambda name: module.AlgorithmType.EXAREME3,
+    )
+    publish = channel.default_exchange.publish
+    publish.side_effect = [error, TimeoutError(), None]
+    asyncio.run(deliver(router, message, channel))
+    assert [call.kwargs["routing_key"] for call in publish.call_args_list] == [
+        "exaflow.analysis.exareme3",
+        "replies",
+        "replies",
+    ]
+    reply = json.loads(publish.call_args.args[0].body)
+    assert reply["error"]["code"] == "analysis_forwarding_failed"
+    assert events == ["ack"]
+
+
+@pytest.mark.parametrize(
+    "payload,code",
+    [
+        ({**ANALYSIS_BODY, "algorithm": {"name": "does_not_exist"}}, "BadRequest"),
+        ({"algorithm": {"name": "pca"}}, "invalid_request"),
+        ({**ANALYSIS_BODY, "algorithm": {}}, "invalid_request"),
+        ({**ANALYSIS_BODY, "algorithm": {"name": 123}}, "invalid_request"),
+        ({**ANALYSIS_BODY, "unexpected": True}, "invalid_request"),
+        ({**ANALYSIS_BODY, "request_id": "other"}, "invalid_request"),
+    ],
+)
+def test_router_terminal_errors(payload, code):
+    router = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers["router"]
+    message, channel, events = resources(payload)
+    asyncio.run(deliver(router, message, channel))
+    assert events == ["publish", "ack"]
+    call = channel.default_exchange.publish.call_args
+    assert call.kwargs["routing_key"] == message.reply_to
+    assert json.loads(call.args[0].body)["error"]["code"] == code
+
+
+def test_topology_declares_all_queues_and_reserves_flower():
+    runtime = module.AnalysisIntake(
+        RabbitMQSettings(request_queue="jobs"), lambda: True
+    )
+    assert set(runtime.consumers) == {"router", "exareme3"}
+    for name, consumer in runtime.consumers.items():
+        channel = SimpleNamespace(
+            declare_queue=AsyncMock(side_effect=lambda q, **kw: q)
+        )
+        queue = asyncio.run(consumer._declare_queues(channel))
+        assert queue == ("jobs" if name == "router" else "jobs.exareme3")
+        calls = channel.declare_queue.call_args_list
+        assert [call.args[0] for call in calls] == [
+            "exaflow.analysis.dead",
+            "jobs",
+            "jobs.exareme3",
+            "jobs.flower",
+        ]
+        for call in calls[1:]:
+            assert call.kwargs["durable"]
+            arguments = call.kwargs["arguments"]
+            assert arguments["x-dead-letter-routing-key"] == "exaflow.analysis.dead"
+            assert arguments["x-overflow"] == "reject-publish"
+
+
+def test_reconnect_respects_surviving_execution(monkeypatch):
+    async def scenario():
+        monkeypatch.setattr(module, "max_concurrent_experiments", lambda: 1)
+        runtime = consumer()
+        release = asyncio.Event()
+        previous = asyncio.create_task(release.wait())
+        runtime.handler.executions["previous"] = previous
+        execute = AsyncMock(return_value="{}")
+        monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
+        message, connection, events = resources()
+        delivery = asyncio.create_task(deliver(runtime, message, connection))
+        await asyncio.sleep(0.05)
+        execute.assert_not_awaited()
+        release.set()
+        await asyncio.wait_for(delivery, 2)
+        execute.assert_awaited_once()
+        assert events == ["publish", "ack"]
+
+    asyncio.run(scenario())
+
+
+def test_router_has_no_execution_state():
+    router = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers["router"]
+    assert isinstance(router.handler, handlers.AnalysisRouter)
+    assert router.limit == 4
+    assert router.executor is None
+    assert router.health()["active_jobs"] == 0
+
+
+def test_flower_reconnect_does_not_repeat_reset(monkeypatch):
+    reset = AsyncMock()
+    monkeypatch.setattr(module.flower_client, "reset", reset)
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=1)
+    )
+    worker = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers["flower"]
+    connect = AsyncMock(side_effect=ConnectionError())
+    monkeypatch.setattr(module.aio_pika, "connect", connect)
+
+    async def backoff(delay):
+        if connect.await_count == 2:
+            worker.stopping = True
+
+    monkeypatch.setattr(asyncio, "sleep", backoff)
+    asyncio.run(worker._run())
+    reset.assert_awaited_once()
+    assert connect.await_count == 2
+
+
+def test_flower_subscription_and_reply(monkeypatch):
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=2)
+    )
+    runtime = module.AnalysisIntake(RabbitMQSettings(), lambda: True)
+    flower = runtime.consumers["flower"]
+    assert flower.queue_name == "exaflow.analysis.flower"
+    assert flower.limit == 2
+    monkeypatch.setitem(
+        handlers.specifications.enabled_algorithms,
+        "sample_algo",
+        SimpleNamespace(type=module.AlgorithmType.FLOWER),
+    )
+    monkeypatch.setattr(
+        handlers.analysis_service,
+        "run_analysis",
+        AsyncMock(return_value='{"n_train":42}'),
+    )
+    message, channel, events = resources()
+    asyncio.run(deliver(flower, message, channel))
+    assert events == ["publish", "ack"]
+    reply = json.loads(channel.default_exchange.publish.call_args.args[0].body)
+    assert reply == {"status": "succeeded", "result": {"n_train": 42}}
+
+
+def test_saturated_flower_consumer_leaves_native_execution_available(monkeypatch):
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=1)
+    )
+    monkeypatch.setitem(
+        handlers.specifications.enabled_algorithms,
+        "xgboost",
+        SimpleNamespace(type=module.AlgorithmType.FLOWER),
+    )
+    execute = AsyncMock(return_value="{}")
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
+
+    async def scenario():
+        consumers = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers
+        flower = consumers["flower"]
+        release = asyncio.Event()
+        flower.handler.executions["running"] = asyncio.create_task(release.wait())
+        body = {**ANALYSIS_BODY, "algorithm": {"name": "xgboost", "y": ["x"]}}
+        queued, channel, events = resources(body, correlation_id="queued")
+        delivery = asyncio.create_task(deliver(flower, queued, channel))
+        native, connection, replies = resources(correlation_id="native")
+        await deliver(consumers["exareme3"], native, connection)
+        assert replies == ["publish", "ack"]
+        assert not delivery.done()
+        execute.assert_awaited_once()
+        assert execute.await_args.args[0].request_id == "native"
+        release.set()
+        await delivery
+        assert events == ["publish", "ack"]
+        assert execute.await_args.args[0].request_id == "queued"
+
+    asyncio.run(asyncio.wait_for(scenario(), 2))
+
+
+@pytest.mark.parametrize(
+    "queue, backend",
+    [
+        ("exareme3", module.AlgorithmType.FLOWER),
+        ("flower", module.AlgorithmType.EXAREME3),
+    ],
+)
+def test_executor_rejects_misrouted_request(monkeypatch, queue, backend):
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=1)
+    )
+    intake = module.AnalysisIntake(RabbitMQSettings(), lambda: True)
+    monkeypatch.setitem(
+        handlers.specifications.enabled_algorithms,
+        "sample_algo",
+        SimpleNamespace(type=backend),
+    )
+    execute = AsyncMock()
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
+    message, channel, events = resources()
+    asyncio.run(deliver(intake.consumers[queue], message, channel))
+    execute.assert_not_awaited()
+    assert events == ["publish", "ack"]
+    reply = json.loads(channel.default_exchange.publish.call_args.args[0].body)
+    assert reply["error"]["code"] == "BadRequest"
+
+
+def test_flower_reset_precedes_subscription(monkeypatch):
+    reset = AsyncMock()
+    monkeypatch.setattr(module.flower_client, "reset", reset)
+    subscribe = AsyncMock()
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=1)
+    )
+    worker = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers["flower"]
+    monkeypatch.setattr(worker, "_subscribe", subscribe)
+    reset.side_effect = TimeoutError()
+    asyncio.run(worker._run())
+    subscribe.assert_not_awaited()
+    assert worker.last_error == "TimeoutError"
+    reset.side_effect = None
+    asyncio.run(worker._run())
+    subscribe.assert_awaited_once()
+
+
+def test_flower_capacity_is_terminal(monkeypatch):
+    worker = handlers.AnalysisExecutor(module.AlgorithmType.FLOWER, 1024)
+    execute = AsyncMock(side_effect=handlers.FlowerCapacityError())
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
+    reply = asyncio.run(worker._execute(Mock()))
+    assert reply.error.code == "flower_capacity_exceeded"
+    execute.assert_awaited_once()

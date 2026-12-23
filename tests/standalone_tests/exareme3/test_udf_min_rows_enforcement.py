@@ -12,7 +12,8 @@ import pytest
 from exaflow.algorithms.exareme3.missing_values.missing_values_handler import (
     MissingValuesHandler,
 )
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
+from exaflow.worker.exareme3 import udf_service
 from exaflow.worker_communication import InsufficientDataError
 from exaflow.worker_communication import RunUdfSystemArgs
 
@@ -26,7 +27,7 @@ def _count_rows(data):
 @pytest.fixture
 def two_row_worker(monkeypatch):
     """A worker that holds two rows and requires three."""
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 3)
+    monkeypatch.setattr(data_preparation.worker_config.privacy, "minimum_row_count", 3)
     monkeypatch.setattr(udf_service, "_get_udf_or_raise", lambda _: _count_rows)
     monkeypatch.setattr(
         udf_service,
@@ -34,11 +35,11 @@ def two_row_worker(monkeypatch):
         lambda _, udf: udf,
     )
     monkeypatch.setattr(
-        udf_service, "_create_aggregation_client_if_required", lambda **_: None
+        data_preparation, "create_aggregation_client_if_required", lambda **_: None
     )
     monkeypatch.setattr(
-        udf_service,
-        "_load_worker_data_for_udf",
+        data_preparation,
+        "load_algorithm_arrow_table",
         lambda **_: pd.DataFrame({"x": [1, 2]}),
     )
 
@@ -143,12 +144,12 @@ def test_fitted_step_checks_after_drops_even_when_udf_opts_out(
         close=lambda: cleanup.append("close"),
     )
     monkeypatch.setattr(
-        udf_service,
-        "_load_worker_data_for_udf",
+        data_preparation,
+        "load_algorithm_arrow_table",
         lambda **_: pd.DataFrame({"x": [1, 2, None]}),
     )
     monkeypatch.setattr(
-        udf_service, "_create_aggregation_client_if_required", lambda **_: client
+        data_preparation, "create_aggregation_client_if_required", lambda **_: client
     )
     monkeypatch.setattr(
         udf_service.exareme3_registry, "min_rows_check_required", lambda key: False

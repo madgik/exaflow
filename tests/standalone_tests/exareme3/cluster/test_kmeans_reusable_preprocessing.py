@@ -17,7 +17,7 @@ from exaflow.algorithms.exareme3.linear_model.linear_regression import local_ste
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.controller import config as controller_config
 from exaflow.protos.worker import worker_pb2
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
 from exaflow.worker_communication import BadUserInput
 from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 
@@ -107,7 +107,7 @@ def test_reusable_parameters_replay_same_assignments():
 
 
 def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch):
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 10)
+    monkeypatch.setattr(data_preparation.worker_config.privacy, "minimum_row_count", 10)
     parameters = build_kmeans_preprocessing_parameters(
         _reusable(), new_column_names=["cluster"]
     )
@@ -140,7 +140,7 @@ def test_reusable_parameters_replay_after_worker_protobuf_round_trip(monkeypatch
     # Controller verification is complete; workers must not need the key.
     monkeypatch.setattr(controller_config, "output_signing_key", SecretBytes(b""))
 
-    data, metadata = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    data, metadata = data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame(
             {
                 "x": [0.0] * 12 + [10.0] * 12,

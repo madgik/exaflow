@@ -16,6 +16,7 @@ service WorkerService {
 
 
   rpc RunUdf(RunUdfRequest) returns (RunUdfResponse);
+  rpc PrepareFlower(PrepareFlowerRequest) returns (PrepareFlowerResponse);
 }
 
 
@@ -123,4 +124,15 @@ message RunUdfRequest {
 message RunUdfResponse {
   bytes result = 1;
   string result_format = 2;
+}
+
+message PrepareFlowerRequest {
+  string request_id = 1;
+  // FlowerPreparation JSON preserves integer dataset and category codes.
+  bytes preparation = 2;
+}
+
+message PrepareFlowerResponse {
+  string worker_id = 1;
+  repeated string roles = 2;
 }

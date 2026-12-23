@@ -553,7 +553,7 @@ class WorkerLandscapeAggregator:
         )
         return {
             data_model: {
-                column: _cdes_metadata_payload(metadata)
+                column: metadata.model_dump(mode="json")
                 for column, metadata in cdes.values.items()
             }
             for data_model, cdes in cdes_per_data_model.items()
@@ -665,22 +665,6 @@ class WorkerLandscapeAggregator:
                 if metadata is not None
             }
         )
-
-
-def _cdes_metadata_payload(metadata: CommonDataElement) -> dict:
-    """Serialise one variable with enumerations as an ordered code/label array.
-
-    JSON object keys would re-stringify the integer codes on the public API,
-    so the enumeration is emitted as ``[{"code": ..., "label": ...}]``,
-    matching ``CDEsMetadata.json`` and preserving the declared order.
-    """
-    payload = metadata.model_dump()
-    enumerations = payload.get("enumerations")
-    if enumerations is not None:
-        payload["enumerations"] = [
-            {"code": code, "label": label} for code, label in enumerations.items()
-        ]
-    return payload
 
 
 def dataset_codes(

@@ -43,7 +43,9 @@ class _RecordingHandler:
         self.system_args = None
         self.kw_args = None
 
-    def run_udf(self, udf_registry_key, kw_args, system_args):
+    def run_udf(self, request_id, udf_registry_key, kw_args, system_args, timeout):
+        assert request_id == "req-min-rows"
+        assert timeout == 30
         self.kw_args = kw_args
         self.system_args = system_args
         return _FinishedCall({"ok": True})
@@ -80,6 +82,7 @@ def test_flow_engine_sends_no_minimum_row_flag_to_workers():
     engine = Exareme3AlgorithmFlowEngineInterface(
         request_id="req-min-rows",
         context_id="ctx",
+        task_timeout=30,
         tasks_handlers=[handler],
         inputdata=_inputdata(),
         metadata={},
@@ -89,8 +92,8 @@ def test_flow_engine_sends_no_minimum_row_flag_to_workers():
 
     assert results == [{"ok": True}]
     assert handler.kw_args == {"a": 1}
-    assert handler.system_args.add_dataset_variable is True
-    assert "check_min_rows" not in handler.system_args.model_dump()
+    assert handler.system_args["add_dataset_variable"] is True
+    assert "check_min_rows" not in handler.system_args
 
 
 def test_algorithm_base_class_has_no_check_min_rows_property():

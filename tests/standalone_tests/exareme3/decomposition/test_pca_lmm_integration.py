@@ -6,7 +6,8 @@ import pandas as pd
 from exaflow.algorithms.exareme3.decomposition.pca import build_pca_result
 from exaflow.algorithms.exareme3.decomposition.pca import local_step as pca_local_step
 from exaflow.algorithms.exareme3.mixed_effects.lmm import lmm_local_step
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
+from exaflow.worker.exareme3 import udf_service
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     _simulate_federated_execution,
 )
@@ -113,7 +114,7 @@ def test_pca_pc1_is_consumed_by_lmm_as_a_fixed_effect():
     ]
 
     transformed, transformed_metadata = (
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data_preparation._apply_preprocessing_steps_to_data_and_metadata(
             data=data,
             metadata=_metadata(),
             preprocessing=preprocessing,

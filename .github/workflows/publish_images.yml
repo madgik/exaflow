@@ -16,126 +16,21 @@ permissions:
   contents: read
 
 jobs:
-  build_and_push_controller:
-    name: Build CONTROLLER image and push to dockerhub
+  build_and_push:
+    name: Publish ${{ matrix.image }}
     runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-
-      - name: Harbor connectivity probe
-        run: |
-          set -x
-          getent hosts ${{ env.HARBOR_REGISTRY }} || true
-          curl -vI --connect-timeout 10 https://${{ env.HARBOR_REGISTRY }}/v2/ || true
-
-      - name: Disable IPv6 (job-scoped)
-        run: |
-          sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1
-          sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Log in to EBRAINS HARBOR (retry)
-        run: |
-          for i in $(seq 1 ${{ env.RETRY_ATTEMPTS }}); do
-            echo "${{ secrets.HARBOR_PASSWORD }}" | \
-            docker login ${{ env.HARBOR_REGISTRY }} \
-              -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin && exit 0
-            echo "Harbor login attempt $i failed; retrying in ${{ env.RETRY_SLEEP }}s..."
-            sleep ${{ env.RETRY_SLEEP }}
-          done
-          echo "Harbor login failed after ${{ env.RETRY_ATTEMPTS }} attempts" >&2
-          exit 1
-
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
-        with:
-          images: |
-            madgik/exaflow_controller
-            ${{ env.HARBOR_REGISTRY }}/medical-informatics-platform/exaflow_controller
-
-      - name: Build CONTROLLER service docker image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: exaflow/controller/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-
-
-  build_and_push_worker:
-    name: Build WORKER image and push to dockerhub
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-
-      - name: Harbor connectivity probe
-        run: |
-          set -x
-          getent hosts ${{ env.HARBOR_REGISTRY }} || true
-          curl -vI --connect-timeout 10 https://${{ env.HARBOR_REGISTRY }}/v2/ || true
-
-      - name: Disable IPv6 (job-scoped)
-        run: |
-          sudo sysctl -w net.ipv6.conf.all.disable_ipv6=1
-          sudo sysctl -w net.ipv6.conf.default.disable_ipv6=1
-
-      - name: Log in to Docker Hub
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-
-      - name: Log in to EBRAINS HARBOR (retry)
-        run: |
-          for i in $(seq 1 ${{ env.RETRY_ATTEMPTS }}); do
-            echo "${{ secrets.HARBOR_PASSWORD }}" | \
-            docker login ${{ env.HARBOR_REGISTRY }} \
-              -u "${{ secrets.HARBOR_USERNAME }}" --password-stdin && exit 0
-            echo "Harbor login attempt $i failed; retrying in ${{ env.RETRY_SLEEP }}s..."
-            sleep ${{ env.RETRY_SLEEP }}
-          done
-          echo "Harbor login failed after ${{ env.RETRY_ATTEMPTS }} attempts" >&2
-          exit 1
-
-      - name: Extract metadata (tags, labels) for Docker
-        id: meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
-        with:
-          images: |
-            madgik/exaflow_worker
-            ${{ env.HARBOR_REGISTRY }}/medical-informatics-platform/exaflow_worker
-
-      - name: Build WORKER service docker image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: exaflow/worker/Dockerfile
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-
-  build_and_push_aggregation_server:
-    name: Build AGGREGATION SERVER image and push to dockerhub
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: exaflow_controller
+            dockerfile: exaflow/controller/Dockerfile
+          - image: exaflow_worker
+            dockerfile: exaflow/worker/Dockerfile
+          - image: exaflow_aggregation_server
+            dockerfile: exaflow/aggregation_server/Dockerfile
+          - image: exaflow_flower
+            dockerfile: exaflow-flower/Dockerfile
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -182,14 +77,14 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6
         with:
           images: |
-            madgik/exaflow_aggregation_server
-            ${{ env.HARBOR_REGISTRY }}/medical-informatics-platform/exaflow_aggregation_server
+            madgik/${{ matrix.image }}
+            ${{ env.HARBOR_REGISTRY }}/medical-informatics-platform/${{ matrix.image }}
 
-      - name: Build AGGREGATION SERVER service docker image
+      - name: Build and push ${{ matrix.image }}
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .
-          file: exaflow/aggregation_server/Dockerfile
+          file: ${{ matrix.dockerfile }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

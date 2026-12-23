@@ -29,7 +29,8 @@ from exaflow.controller.services.api.analysis_request_dtos import AnalysisReques
 from exaflow.controller.services.api.analysis_request_validator import (
     _validate_and_apply_preprocessing,
 )
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
+from exaflow.worker.exareme3 import udf_service
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import CommonDataElement
 
@@ -114,7 +115,7 @@ def test_registration_inline_specs_and_dto_declare_no_aggregation(method):
     assert dto["outputs"]["columns"][0]["column_count_from_variables"]
     assert dto["outputs"]["columns"][0]["type"] == "continuous"
     assert step_cls.get_specification().components == []
-    assert not udf_service._preprocessing_requires_aggregation_server(
+    assert not data_preparation._preprocessing_requires_aggregation_server(
         preprocessing_steps(name, ["x"], params(), ["x"])
     )
 
@@ -151,7 +152,7 @@ def test_real_transport_and_worker_loop_preserve_sources_order_metadata_and_empt
     results = []
     for part in (frame.iloc[:split], frame.iloc[split:]):
         results.append(
-            udf_service._apply_preprocessing_steps_to_data_and_metadata(
+            data_preparation._apply_preprocessing_steps_to_data_and_metadata(
                 data=part.copy(),
                 metadata=deepcopy(source_metadata),
                 preprocessing=transported["preprocessing"],
@@ -234,7 +235,7 @@ def test_real_worker_never_constructs_an_aggregation_client_for_a_local_udf(
         udf_service, "_wrap_udf_with_lazy_aggregation_if_enabled", lambda _, udf: udf
     )
     monkeypatch.setattr(
-        udf_service, "_load_worker_data_for_udf", lambda **_: frame.copy()
+        data_preparation, "load_algorithm_arrow_table", lambda **_: frame.copy()
     )
     monkeypatch.setattr(
         udf_service.exareme3_registry, "min_rows_check_required", lambda _: False
@@ -243,7 +244,7 @@ def test_real_worker_never_constructs_an_aggregation_client_for_a_local_udf(
         udf_service.exareme3_registry, "aggregation_server_required", lambda _: False
     )
     monkeypatch.setattr(
-        udf_service,
+        data_preparation,
         "AggregationClient",
         lambda **_: pytest.fail("No client should be constructed"),
     )

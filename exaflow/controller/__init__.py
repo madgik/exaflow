@@ -29,6 +29,11 @@ def _ensure_grpc_message_config(cfg: AttrDict) -> None:
     cfg.grpc = grpc_cfg
 
 
+def _ensure_aggregation_config(cfg: AttrDict) -> None:
+    aggregation = cfg.setdefault("aggregation_server", AttrDict({"enabled": False}))
+    aggregation.dns = aggregation.get("dns") or None
+
+
 def _ensure_log_levels(cfg: AttrDict) -> None:
     for name in ("log_level", "framework_log_level"):
         value = cfg.get(name)
@@ -64,6 +69,7 @@ else:
         config = AttrDict(envtoml.load(fp))
 
 _ensure_grpc_message_config(config)
+_ensure_aggregation_config(config)
 _ensure_log_levels(config)
 _ensure_output_signing_key(config)
 

@@ -1,4 +1,4 @@
-"""Public HTTP contract and independent fixture references for sqrt_transformer."""
+"""Production contract and independent fixture references for sqrt_transformer."""
 
 import numpy as np
 import pytest

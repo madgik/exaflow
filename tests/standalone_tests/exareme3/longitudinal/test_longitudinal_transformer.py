@@ -13,7 +13,7 @@ from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.column_names import DATASET_COL
 from exaflow.column_names import SUBJECT_ID_COL
 from exaflow.column_names import VISIT_ID_COL
-from exaflow.worker.exareme3.udf.udf_service import (
+from exaflow.worker.exareme3.data_preparation import (
     _apply_preprocessing_steps_to_data_and_metadata,
 )
 from exaflow.worker_communication import AnalysisExecutionError

@@ -14,6 +14,14 @@ from exaflow.controller.services import controller_shutdown as budget
 from exaflow.controller.services.rabbitmq.settings import RabbitMQSettings
 
 
+def test_default_analysis_queue_names():
+    assert RabbitMQSettings().analysis_queues == (
+        "exaflow.analysis.requests",
+        "exaflow.analysis.exareme3",
+        "exaflow.analysis.flower",
+    )
+
+
 def test_disabled_broker_settings_do_not_block_controller_startup(monkeypatch):
     monkeypatch.setattr(
         app_module,
@@ -51,6 +59,7 @@ def test_disabled_broker_settings_do_not_block_controller_startup(monkeypatch):
     "overrides",
     [
         {"url": "invalid"},
+        {"dead_letter_queue": "exaflow.analysis.flower"},
         {"operation_timeout": 10},
         {"publish_timeout": 0},
         {"shutdown_drain_timeout": 30},
@@ -106,3 +115,22 @@ def test_helm_rabbitmq_values_keep_decimal_integers_and_fractional_timeouts():
     }
     for key, value in expected.items():
         assert re.search(rf'name: RABBITMQ_{key}\s+value: "{value}"', rendered)
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_http_mode_does_not_require_rabbitmq_secret():
+    root = Path(__file__).resolve().parents[4]
+    rendered = subprocess.check_output(
+        [
+            "helm",
+            "template",
+            str(root / "kubernetes"),
+            "--show-only",
+            "templates/exaflow-controller.yaml",
+            "--set",
+            "rabbitmq.enabled=false",
+        ],
+        text=True,
+    )
+    assert re.search(r'name: RABBITMQ_ENABLED\s+value: "false"', rendered)
+    assert "RABBITMQ_URL" not in rendered

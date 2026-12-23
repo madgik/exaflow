@@ -2,8 +2,9 @@ import re
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.helpers import analysis_request
-from tests.algorithm_validation_tests.exareme3.helpers import parse_response
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 GLMM_BINARY_CASES = [
     pytest.param(
@@ -31,7 +32,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="basic_dataset_grouping",
     ),
@@ -55,7 +55,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="minimal_valid",
     ),
@@ -84,7 +83,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="categorical_fixed_effect_one_hot",
     ),
@@ -124,7 +122,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="multiple_categorical_fixed_effects",
     ),
@@ -153,7 +150,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="numeric_age_covariate",
     ),
@@ -182,7 +178,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="non_dataset_grouping_agegroup",
     ),
@@ -211,7 +206,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="non_dataset_grouping_alzheimer_category",
     ),
@@ -235,7 +229,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 460,
             "expected_message": r"Positive class.*should be one of the following",
         },
         id="invalid_positive_class",
@@ -260,7 +253,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 460,
             "expected_message": (
                 r"Parameter 'grouping_var'.*must match exactly one variable included in 'x'"
                 r"|Grouping variable.*inputdata \['x'\].*should be one of the following"
@@ -288,7 +280,6 @@ GLMM_BINARY_CASES = [
                     },
                 },
             },
-            "expected_status": 460,
             "expected_message": r"Algorithm input 'Covariates and grouping variable' should include at least 2 values.",
         },
         id="only_grouping_var_no_fixed_left",
@@ -299,9 +290,7 @@ GLMM_BINARY_CASES = [
 @pytest.mark.parametrize("case", GLMM_BINARY_CASES)
 def test_glmm_binary_wrapper(case):
     response = analysis_request("glmm_binary", case["request"])
-    assert response.status_code == case["expected_status"], response.text
-
-    if case["expected_status"] == 200:
+    if "expected_message" not in case:
         result = parse_response(response)
 
         assert result["dependent_var"] == case["request"]["algorithm"]["y"][0]
@@ -324,4 +313,5 @@ def test_glmm_binary_wrapper(case):
         }:
             assert len(result["indep_vars"]) > 3
     else:
-        assert re.search(case["expected_message"], response.text), response.text
+        message = assert_failure(response, "BadUserInput")
+        assert re.search(case["expected_message"], message), message

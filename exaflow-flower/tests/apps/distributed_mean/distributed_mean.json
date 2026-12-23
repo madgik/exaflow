@@ -1,0 +1,16 @@
+{
+  "name": "distributed_mean",
+  "type": "flower",
+  "enabled": true,
+  "label": "Mean",
+  "desc": "Compute the mean of a numerical variable.",
+  "documentation": "Return the pooled mean and observation count.",
+  "y": {
+    "label": "Variable",
+    "desc": "Variable to average.",
+    "types": ["continuous", "discrete"],
+    "required": true,
+    "min_count": 1,
+    "max_count": 1
+  }
+}

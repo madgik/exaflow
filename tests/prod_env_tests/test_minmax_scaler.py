@@ -1,10 +1,12 @@
-"""HTTP integration of min-max derived outputs with downstream Describe."""
+"""RabbitMQ integration of min-max derived outputs with downstream Describe."""
 
 import pytest
 import requests
 
-from tests.prod_env_tests import analysis_url
 from tests.prod_env_tests import preprocessing_specifications_url
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
+from tests.prod_env_tests.analysis_client import submit_analysis
 
 
 def payload(sources, *, steps=None, outputs=None, datasets=None):
@@ -88,27 +90,23 @@ def test_minmax_scaler_preserves_sources_and_exposes_pooled_outputs(
     datasets, sources, bounds
 ):
     names = [f"minmax_{index}" for index in range(len(sources))]
-    baseline = requests.post(
-        analysis_url, json=payload(sources, datasets=datasets), timeout=(5, 120)
-    )
-    assert baseline.status_code == 200, baseline.text
+    baseline = submit_analysis(payload(sources, datasets=datasets))
+    baseline = parse_response(baseline)
     options = {} if bounds is None else {"feature_range": bounds}
-    response = requests.post(
-        analysis_url,
-        json=payload(
+    response = submit_analysis(
+        payload(
             sources,
             steps=[step(sources, names, **options)],
             outputs=names,
             datasets=datasets,
-        ),
-        timeout=(5, 120),
+        )
     )
-    assert response.status_code == 200, response.text
+    response = parse_response(response)
     lower, upper = [0, 1] if bounds is None else bounds
     for source, name in zip(sources, names):
-        expected = stats(baseline.json(), source)
-        original = stats(response.json(), source)
-        derived = stats(response.json(), name)
+        expected = stats(baseline, source)
+        original = stats(response, source)
+        derived = stats(response, name)
         for key in ("num_dtps", "num_na", "num_total", "mean", "std", "min", "max"):
             assert original[key] == pytest.approx(expected[key])
         scale = (upper - lower) / (expected["max"] - expected["min"] or 1)
@@ -143,35 +141,25 @@ def test_minmax_scaler_invalid_request_then_valid_request_succeeds(overrides):
             **overrides,
         }
     )
-    response = requests.post(
-        analysis_url, json=payload(sources, steps=[entry]), timeout=(5, 60)
-    )
-    assert response.status_code == 460, response.text
-    valid = requests.post(
-        analysis_url,
-        json=payload(
+    response = submit_analysis(payload(sources, steps=[entry]))
+    assert_failure(response, "BadUserInput")
+    valid = submit_analysis(
+        payload(
             sources,
             steps=[step([sources[0]], ["minmax_output"])],
             outputs=["minmax_output"],
-        ),
-        timeout=(5, 120),
+        )
     )
-    assert valid.status_code == 200, valid.text
+    parse_response(valid)
 
 
 def test_minmax_scaler_numerical_failure_then_valid_request_succeeds():
     sources = ["lefthippocampus"]
     invalid = step(sources, ["scaled"], feature_range=[-1e308, 1e308])
-    response = requests.post(
-        analysis_url,
-        json=payload(sources, steps=[invalid], outputs=["scaled"]),
-        timeout=(5, 120),
+    response = submit_analysis(payload(sources, steps=[invalid], outputs=["scaled"]))
+    message = assert_failure(response, "AnalysisExecutionError")
+    assert "finite scaling parameters" in message
+    valid = submit_analysis(
+        payload(sources, steps=[step(sources, ["scaled"])], outputs=["scaled"])
     )
-    assert response.status_code == 462, response.text
-    assert "finite scaling parameters" in response.text
-    valid = requests.post(
-        analysis_url,
-        json=payload(sources, steps=[step(sources, ["scaled"])], outputs=["scaled"]),
-        timeout=(5, 120),
-    )
-    assert valid.status_code == 200, valid.text
+    parse_response(valid)

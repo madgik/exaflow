@@ -15,6 +15,7 @@ from exaflow.controller.services.api.analysis_request_dtos import AnalysisAlgori
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisInputDataDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
 from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
+from exaflow.controller.services.exareme3.strategies import Exareme3Strategy
 from tests.standalone_tests.controller.asgi_client import controller_client
 
 ANALYSIS_BODY = {
@@ -69,8 +70,9 @@ def analysis_request() -> AnalysisRequestDTO:
     )
 
 
-def build_strategy(strategy_cls, algorithm_name="sample_algo"):
-    strategy = object.__new__(strategy_cls)
+def build_strategy(*, needs_aggregation=False, algorithm_name="sample_algo"):
+    strategy = object.__new__(Exareme3Strategy)
+    strategy._needs_aggregation = needs_aggregation
     strategy._analysis_request_dto = analysis_request()
     strategy._algorithm_name = algorithm_name
     strategy._request_id = "req"

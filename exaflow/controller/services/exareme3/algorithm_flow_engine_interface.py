@@ -3,27 +3,16 @@ from typing import Any
 from typing import Dict
 from typing import List
 from typing import Optional
+from typing import Sequence
 
 from exaflow.algorithms.exareme3.utils.metadata_enums import add_ordered_enums
 from exaflow.algorithms.exareme3.utils.registry import get_udf_registry_key
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.controller import logger as ctrl_logger
-from exaflow.controller.services.errors import WorkerTaskTimeoutError
-from exaflow.controller.services.errors import WorkerUnresponsiveError
-from exaflow.controller.services.exareme3.tasks_handler import Exareme3TasksHandler
-from exaflow.controller.worker_client.app import WorkerClientConnectionError
-from exaflow.controller.worker_client.app import WorkerClientTimeoutException
+from exaflow.controller.worker_client.tasks_handler import Exareme3Tasks
+from exaflow.controller.worker_client.tasks_handler import translate_worker_error
 from exaflow.worker_communication import InsufficientDataError
 from exaflow.worker_communication import RunUdfSystemArgs
-
-
-def translate_worker_error(exc: Exception) -> Exception:
-    """Return the error the HTTP layer documents for a failed worker call."""
-    if isinstance(exc, WorkerClientTimeoutException):
-        return WorkerTaskTimeoutError()
-    if isinstance(exc, WorkerClientConnectionError):
-        return WorkerUnresponsiveError()
-    return exc
 
 
 class Exareme3AlgorithmFlowEngineInterface:
@@ -31,14 +20,17 @@ class Exareme3AlgorithmFlowEngineInterface:
         self,
         request_id: str,
         context_id: str,
-        tasks_handlers: List[Exareme3TasksHandler],
+        tasks_handlers: Sequence[Exareme3Tasks],
+        task_timeout: int,
         inputdata: Inputdata,
         metadata: dict,
         preprocessing: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         self._logger = ctrl_logger.get_request_logger(request_id=request_id)
+        self._request_id = request_id
         self._context_id = context_id
         self._tasks_handlers = tasks_handlers
+        self._task_timeout = task_timeout
         self._preprocessing = preprocessing
         self._inputdata = inputdata
         self._metadata = metadata
@@ -62,6 +54,7 @@ class Exareme3AlgorithmFlowEngineInterface:
             preprocessing=self._preprocessing,
         )
 
+        arguments = system_args.model_dump()
         done = queue.SimpleQueue()
         calls = []
         try:
@@ -69,7 +62,9 @@ class Exareme3AlgorithmFlowEngineInterface:
                 udf_call = task_handler.run_udf(
                     udf_registry_key=udf_registry_key,
                     kw_args=kw_args,
-                    system_args=system_args,
+                    system_args=arguments,
+                    request_id=self._request_id,
+                    timeout=self._task_timeout,
                 )
                 udf_call.add_done_callback(lambda _, idx=idx: done.put(idx))
                 calls.append(udf_call)

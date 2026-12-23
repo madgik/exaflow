@@ -3,7 +3,7 @@ variable "REGISTRY" {
 }
 
 group "default" {
-  targets = ["worker", "controller", "aggregation_server"]
+  targets = ["worker", "controller", "aggregation_server", "flower"]
 }
 
 target "worker" {
@@ -22,4 +22,10 @@ target "aggregation_server" {
   context = "."
   dockerfile = "exaflow/aggregation_server/Dockerfile"
   tags = ["${REGISTRY}/madgik/exaflow_aggregation_server:dev"]
+}
+
+target "flower" {
+  context = "."
+  dockerfile = "exaflow-flower/Dockerfile"
+  tags = ["${REGISTRY}/madgik/exaflow_flower:dev"]
 }

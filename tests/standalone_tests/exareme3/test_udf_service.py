@@ -22,7 +22,8 @@ from exaflow.algorithms.fedloom.exceptions import FedValueError
 from exaflow.algorithms.fedloom.model_selection.cross_validation.splitter_kfold import (
     KFoldSplitter,
 )
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
+from exaflow.worker.exareme3 import udf_service
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import InsufficientDataError
@@ -60,7 +61,7 @@ class _FailingUnregisterAggClient(_DummyAggClient):
 
 class _BaseStep:
     check_min_rows = False
-    row_effect = udf_service.PreprocessingRowEffect.PRESERVE
+    row_effect = data_preparation.PreprocessingRowEffect.PRESERVE
     updated_variables = []
 
     @classmethod
@@ -80,7 +81,7 @@ class _BaseStep:
 
 
 class _DropAllStep(_BaseStep):
-    row_effect = udf_service.PreprocessingRowEffect.FILTER
+    row_effect = data_preparation.PreprocessingRowEffect.FILTER
 
     def transform_data_and_metadata(self, *, data, metadata, agg_client=None):
         return data.iloc[0:0], metadata
@@ -189,20 +190,20 @@ class _NoAggSpecStep(_BaseTransformAggStep):
 
 
 def test_check_min_rows_uses_pandas_row_count(monkeypatch):
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 3)
+    monkeypatch.setattr(data_preparation.worker_config.privacy, "minimum_row_count", 3)
     data = pd.DataFrame({"x": [1, 2]})
 
     with pytest.raises(InsufficientDataError, match="minimum required is 3"):
-        udf_service._check_min_rows_or_raise(
+        data_preparation.check_min_rows_or_raise(
             data=data,
             check_min_rows=True,
         )
 
 
 def test_apply_preprocessing_checks_only_the_opted_in_step(monkeypatch):
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 1)
+    monkeypatch.setattr(data_preparation.worker_config.privacy, "minimum_row_count", 1)
     monkeypatch.setattr(
-        udf_service,
+        data_preparation,
         "exareme3_preprocessing_step_classes",
         {"drop_all": _DropAllStep, "checked": _CheckedStep},
     )
@@ -210,7 +211,7 @@ def test_apply_preprocessing_checks_only_the_opted_in_step(monkeypatch):
     calls = []
 
     with pytest.raises(InsufficientDataError, match="minimum required is 1"):
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data_preparation._apply_preprocessing_steps_to_data_and_metadata(
             data=data,
             metadata={"x": {"type": "continuous"}},
             preprocessing=[
@@ -226,12 +227,12 @@ def test_apply_preprocessing_checks_only_the_opted_in_step(monkeypatch):
 def test_apply_preprocessing_uses_request_order(monkeypatch):
     calls = []
     monkeypatch.setattr(
-        udf_service,
+        data_preparation,
         "exareme3_preprocessing_step_classes",
         {"first": _FirstOrderedStep, "second": _SecondOrderedStep},
     )
 
-    udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame({"x": [1, 2]}),
         metadata={"x": {"type": "continuous"}},
         preprocessing=[
@@ -249,7 +250,9 @@ def test_apply_preprocessing_rejects_missing_values_in_written_columns(
     monkeypatch, column
 ):
     monkeypatch.setitem(
-        udf_service.exareme3_preprocessing_step_classes, "write", _ColumnWritingStep
+        data_preparation.exareme3_preprocessing_step_classes,
+        "write",
+        _ColumnWritingStep,
     )
     data = pd.DataFrame({"x": [1, 2]})
 
@@ -257,7 +260,7 @@ def test_apply_preprocessing_rejects_missing_values_in_written_columns(
         AnalysisExecutionError,
         match=rf"'write' produced missing values in columns: \['{column}'\]",
     ):
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data_preparation._apply_preprocessing_steps_to_data_and_metadata(
             data=data,
             metadata={},
             preprocessing=[
@@ -275,12 +278,14 @@ def test_apply_preprocessing_rejects_missing_values_in_written_columns(
 
 def test_apply_preprocessing_preserves_missing_values_in_unwritten_columns(monkeypatch):
     monkeypatch.setitem(
-        udf_service.exareme3_preprocessing_step_classes, "write", _ColumnWritingStep
+        data_preparation.exareme3_preprocessing_step_classes,
+        "write",
+        _ColumnWritingStep,
     )
     data = pd.DataFrame({"x": [1, 2], "selected": [None, "known"], "other": None})
     expected = data.assign(derived=3)
 
-    result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    result, _ = data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=data,
         metadata={},
         preprocessing=[
@@ -307,7 +312,7 @@ def test_apply_preprocessing_passes_agg_client_only_to_steps_that_accept_it(
     received_client = []
     agg_client = _DummyAggClient()
     monkeypatch.setattr(
-        udf_service,
+        data_preparation,
         "exareme3_preprocessing_step_classes",
         {
             "first": _FirstOrderedStep,
@@ -315,7 +320,7 @@ def test_apply_preprocessing_passes_agg_client_only_to_steps_that_accept_it(
         },
     )
 
-    udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame({"x": [1, 2]}),
         metadata={"x": {"type": "continuous"}},
         preprocessing=[
@@ -369,17 +374,17 @@ def test_preprocessing_requirement_can_create_client_for_non_aggregation_udf(
             self.aggregator_dns = aggregator_dns
             created_clients.append(self)
 
-    monkeypatch.setattr(udf_service, "AggregationClient", _CreatedAggClient)
+    monkeypatch.setattr(data_preparation, "AggregationClient", _CreatedAggClient)
     monkeypatch.setattr(
-        udf_service,
+        data_preparation,
         "exareme3_preprocessing_step_classes",
         {"agg_aware": _AggAwareStep},
     )
 
-    client = udf_service._create_aggregation_client_if_required(
+    client = data_preparation.create_aggregation_client_if_required(
         context_id="test-context",
         request_id="req",
-        udf_registry_key="non_agg_udf",
+        requires_aggregation=False,
         preprocessing=[{"name": "agg_aware", "variables": ["x"], "parameters": {}}],
     )
 
@@ -424,7 +429,7 @@ def test_execute_udf_passes_fixed_agg_client_name_to_aggregation_udf():
 
 def test_run_udf_converts_preprocessing_bad_input_to_bad_user_input(monkeypatch):
     agg_client = _DummyAggClient()
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 1)
+    monkeypatch.setattr(data_preparation.worker_config.privacy, "minimum_row_count", 1)
 
     def udf(data):
         return {"rows": len(data)}
@@ -436,17 +441,17 @@ def test_run_udf_converts_preprocessing_bad_input_to_bad_user_input(monkeypatch)
         lambda _, udf: udf,
     )
     monkeypatch.setattr(
-        udf_service,
-        "_create_aggregation_client_if_required",
+        data_preparation,
+        "create_aggregation_client_if_required",
         lambda **_: agg_client,
     )
     monkeypatch.setattr(
-        udf_service,
-        "_load_worker_data_for_udf",
+        data_preparation,
+        "load_algorithm_arrow_table",
         lambda **_: pd.DataFrame({"x": [1, 2]}),
     )
     monkeypatch.setattr(
-        udf_service,
+        data_preparation,
         "exareme3_preprocessing_step_classes",
         {"bad_input": _BadInputStep},
     )
@@ -474,11 +479,15 @@ def test_fisher_shape_error_reports_category_requirement_and_unregisters(monkeyp
     data = pd.DataFrame({"factor": [0, 0, 0], "outcome": [0, 1, 0]})
     agg_client = _DummyAggClient()
     monkeypatch.setattr(
-        udf_service.worker_config.privacy, "minimum_row_count", len(data)
+        data_preparation.worker_config.privacy, "minimum_row_count", len(data)
     )
-    monkeypatch.setattr(udf_service, "_load_worker_data_for_udf", lambda **_: data)
     monkeypatch.setattr(
-        udf_service, "_create_aggregation_client_if_required", lambda **_: agg_client
+        data_preparation, "load_algorithm_arrow_table", lambda **_: data
+    )
+    monkeypatch.setattr(
+        data_preparation,
+        "create_aggregation_client_if_required",
+        lambda **_: agg_client,
     )
     system_args = SimpleNamespace(
         context_id="test-context",
@@ -520,17 +529,19 @@ def test_fold_error_translates_without_logging_local_count(
     def udf(data):
         return list(KFoldSplitter(n_splits=8).split_indices(len(data)))
 
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 1)
+    monkeypatch.setattr(data_preparation.worker_config.privacy, "minimum_row_count", 1)
     monkeypatch.setattr(udf_service, "_get_udf_or_raise", lambda _: udf)
     monkeypatch.setattr(
         udf_service, "_wrap_udf_with_lazy_aggregation_if_enabled", lambda _, udf: udf
     )
     monkeypatch.setattr(
-        udf_service, "_create_aggregation_client_if_required", lambda **_: agg_client
+        data_preparation,
+        "create_aggregation_client_if_required",
+        lambda **_: agg_client,
     )
     monkeypatch.setattr(
-        udf_service,
-        "_load_worker_data_for_udf",
+        data_preparation,
+        "load_algorithm_arrow_table",
         lambda **_: pd.DataFrame({"x": range(7)}),
     )
     monkeypatch.setattr(udf_service, "get_logger", lambda: logging.getLogger(__name__))
@@ -608,17 +619,19 @@ def test_shared_boundary_translates_all_fed_error_types_and_cleans_up(
     def udf(data):
         raise error
 
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 1)
+    monkeypatch.setattr(data_preparation.worker_config.privacy, "minimum_row_count", 1)
     monkeypatch.setattr(udf_service, "_get_udf_or_raise", lambda _: udf)
     monkeypatch.setattr(
         udf_service, "_wrap_udf_with_lazy_aggregation_if_enabled", lambda _, udf: udf
     )
     monkeypatch.setattr(
-        udf_service, "_create_aggregation_client_if_required", lambda **_: agg_client
+        data_preparation,
+        "create_aggregation_client_if_required",
+        lambda **_: agg_client,
     )
     monkeypatch.setattr(
-        udf_service,
-        "_load_worker_data_for_udf",
+        data_preparation,
+        "load_algorithm_arrow_table",
         lambda **_: pd.DataFrame({"x": [1, 2]}),
     )
     monkeypatch.setattr(udf_service, "get_logger", lambda: logging.getLogger(__name__))
@@ -666,7 +679,7 @@ def test_shared_boundary_translates_all_fed_error_types_and_cleans_up(
 )
 def test_run_udf_closes_agg_client_without_unregistering(monkeypatch, udf, expectation):
     agg_client = _DummyAggClient()
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 1)
+    monkeypatch.setattr(data_preparation.worker_config.privacy, "minimum_row_count", 1)
     monkeypatch.setattr(udf_service, "_get_udf_or_raise", lambda _: udf)
     monkeypatch.setattr(
         udf_service,
@@ -674,13 +687,13 @@ def test_run_udf_closes_agg_client_without_unregistering(monkeypatch, udf, expec
         lambda _, udf: udf,
     )
     monkeypatch.setattr(
-        udf_service,
-        "_create_aggregation_client_if_required",
+        data_preparation,
+        "create_aggregation_client_if_required",
         lambda **_: agg_client,
     )
     monkeypatch.setattr(
-        udf_service,
-        "_load_worker_data_for_udf",
+        data_preparation,
+        "load_algorithm_arrow_table",
         lambda **_: pd.DataFrame({"x": [1, 2]}),
     )
     system_args = SimpleNamespace(
@@ -741,7 +754,7 @@ def test_run_udf_unregisters_once_before_closing_on_error(
         _FailingUnregisterAggClient() if unregister_fails else _DummyAggClient()
     )
     monkeypatch.setattr(
-        udf_service.worker_config.privacy, "minimum_row_count", minimum_row_count
+        data_preparation.worker_config.privacy, "minimum_row_count", minimum_row_count
     )
     monkeypatch.setattr(udf_service, "_get_udf_or_raise", lambda _: lambda data: {})
     monkeypatch.setattr(
@@ -750,17 +763,17 @@ def test_run_udf_unregisters_once_before_closing_on_error(
         lambda _, udf: udf,
     )
     monkeypatch.setattr(
-        udf_service,
-        "_create_aggregation_client_if_required",
+        data_preparation,
+        "create_aggregation_client_if_required",
         lambda **_: agg_client,
     )
     monkeypatch.setattr(
-        udf_service,
-        "_load_worker_data_for_udf",
+        data_preparation,
+        "load_algorithm_arrow_table",
         lambda **_: pd.DataFrame({"x": [None, None]}),
     )
     monkeypatch.setattr(
-        udf_service,
+        data_preparation,
         "exareme3_preprocessing_step_classes",
         {"bad_input": _BadInputStep, "missing_values_handler": MissingValuesHandler},
     )
@@ -828,7 +841,7 @@ def test_udf_service_has_no_text_bridge_and_preserves_integer_dtypes():
     ]
 
     data, transformed_metadata = (
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data_preparation._apply_preprocessing_steps_to_data_and_metadata(
             data=table,
             metadata=metadata,
             preprocessing=preprocessing,

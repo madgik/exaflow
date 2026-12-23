@@ -14,6 +14,7 @@ from exaflow.aggregation_clients.controller_aggregation_client import (
 )
 from exaflow.controller import DeploymentType
 from exaflow.controller.http import endpoints
+from exaflow.controller.services import aggregation_context
 from exaflow.controller.services import analysis_execution
 from exaflow.controller.services import controller_shutdown as shutdown
 from exaflow.controller.services.analysis_execution import reset_analysis_execution
@@ -21,9 +22,6 @@ from exaflow.controller.services.analysis_execution import run_blocking
 from exaflow.controller.services.analysis_execution import shutdown_analysis_execution
 from exaflow.controller.services.errors import ControllerShuttingDownError
 from exaflow.controller.services.exareme3 import strategies
-from exaflow.controller.services.exareme3.strategies import (
-    Exareme3WithAggregationServerStrategy,
-)
 from exaflow.controller.services.startup import stop_background_services
 from exaflow.controller.services.worker_landscape_aggregator.worker_landscape_aggregator import (
     WorkerLandscapeAggregator,
@@ -219,10 +217,10 @@ def test_shutdown_cleanup_uses_the_short_deadline(monkeypatch):
             return ResultModel(thread_name="analysis")
 
     monkeypatch.setattr(
-        strategies, "ControllerAggregationClient", FakeAggregationClient
+        aggregation_context, "ControllerAggregationClient", FakeAggregationClient
     )
     patch_algorithm(monkeypatch, strategies, FastAlgorithm)
-    strategy = build_strategy(Exareme3WithAggregationServerStrategy)
+    strategy = build_strategy(needs_aggregation=True)
 
     try:
         shutdown.begin_controller_shutdown()
@@ -410,6 +408,34 @@ def test_run_udf_rpc_is_registered_for_shutdown_cancel(monkeypatch):
     shutdown.begin_controller_shutdown()
 
     assert call.cancelled
+
+
+@pytest.mark.parametrize("shutdown_started", [True, False])
+def test_prepare_flower_rpc_cancel(monkeypatch, shutdown_started):
+    call = _BlockingCall()
+    handler = WorkerTasksHandler("127.0.0.1:1", logging.getLogger(__name__))
+    client = WorkerClient("127.0.0.1:1")
+    monkeypatch.setattr(handler, "_client", lambda: client)
+    monkeypatch.setattr(client, "start_call", lambda *_args: call)
+    preparation = SimpleNamespace(model_dump_json=lambda: "{}")
+
+    async def scenario():
+        task = asyncio.create_task(handler.prepare_flower("req", preparation, 10))
+        await asyncio.sleep(0)
+        if shutdown_started:
+            shutdown.begin_controller_shutdown()
+            expected = ControllerShuttingDownError
+        else:
+            task.cancel()
+            expected = asyncio.CancelledError
+        with pytest.raises(expected):
+            await asyncio.wait_for(task, timeout=2)
+
+    try:
+        asyncio.run(scenario())
+        assert call.cancelled
+    finally:
+        client.close()
 
 
 def test_default_worker_healthcheck_is_not_cancelled_by_shutdown(monkeypatch):

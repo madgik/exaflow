@@ -7,9 +7,11 @@ from starlette.responses import PlainTextResponse
 
 from exaflow.controller.http.request_body_limit import RequestBodyTooLargeError
 from exaflow.controller.logger import get_background_service_logger
-from exaflow.controller.services.analysis_execution import AnalysisCapacityExceeded
 from exaflow.controller.services.api.analysis_request_validator import BadRequest
 from exaflow.controller.services.errors import ControllerShuttingDownError
+from exaflow.controller.services.errors import FlowerCapacityError
+from exaflow.controller.services.errors import FlowerExecutionLostError
+from exaflow.controller.services.errors import FlowerUnavailableError
 from exaflow.controller.services.errors import WorkerTaskTimeoutError
 from exaflow.controller.services.errors import WorkerUnresponsiveError
 from exaflow.controller.worker_client.app import WorkerMessageTooLargeError
@@ -33,6 +35,7 @@ class HTTPStatusCode(enum.IntEnum):
     BAD_REQUEST = 400
     CONTENT_TOO_LARGE = 413
     UNPROCESSABLE_CONTENT = 422
+    TOO_MANY_REQUESTS = 429
     BAD_USER_INPUT = 460
     INSUFFICIENT_DATA_ERROR = 461
     ANALYSIS_EXECUTION_ERROR = 462
@@ -42,7 +45,9 @@ class HTTPStatusCode(enum.IntEnum):
 
 
 ERROR_RESPONSES = {
-    AnalysisCapacityExceeded: (HTTPStatusCode.SERVICE_UNAVAILABLE, logging.INFO),
+    FlowerExecutionLostError: (HTTPStatusCode.ANALYSIS_EXECUTION_ERROR, logging.INFO),
+    FlowerCapacityError: (HTTPStatusCode.TOO_MANY_REQUESTS, logging.INFO),
+    FlowerUnavailableError: (HTTPStatusCode.SERVICE_UNAVAILABLE, logging.INFO),
     ControllerShuttingDownError: (
         HTTPStatusCode.SERVICE_UNAVAILABLE,
         logging.INFO,

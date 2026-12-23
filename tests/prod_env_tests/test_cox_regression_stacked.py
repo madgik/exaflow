@@ -4,9 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
-from tests.algorithm_validation_tests.exareme3.conftest import parse_response
 from tests.algorithm_validation_tests.exareme3.helpers import get_test_params
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 algorithm_name = "cox_regression_stacked"
 
@@ -60,11 +61,11 @@ def test_cox_regression_stacked_invalid_positive_class():
     request["algorithm"]["parameters"]["positive_class"] = 999
 
     response = analysis_request(algorithm_name, request)
-    assert response.status_code == 460, response.text
+    message = assert_failure(response, "BadUserInput")
     assert re.search(
         r"positive_class.*levels declared",
-        response.text,
-    ), response.text
+        message,
+    ), message
 
 
 def test_cox_regression_stacked_rejects_multiple_time_variables():
@@ -78,5 +79,5 @@ def test_cox_regression_stacked_rejects_multiple_time_variables():
     transformer["parameters"]["strategies"][extra_time_variable] = "first"
 
     response = analysis_request(algorithm_name, request)
-    assert response.status_code == 460, response.text
-    assert re.search(r"Follow-up time.*at most 1 values", response.text), response.text
+    message = assert_failure(response, "BadUserInput")
+    assert re.search(r"Follow-up time.*at most 1 values", message), message

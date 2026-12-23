@@ -6,8 +6,8 @@ import time
 from exaflow.controller.http import endpoints
 from exaflow.controller.http.app import app
 from exaflow.controller.services import analysis_service
+from exaflow.controller.services.analysis_execution import run_blocking
 from exaflow.controller.services.exareme3 import strategies
-from exaflow.controller.services.exareme3.strategies import Exareme3Strategy
 from tests.standalone_tests.controller.analysis_support import ANALYSIS_BODY
 from tests.standalone_tests.controller.analysis_support import ResultModel
 from tests.standalone_tests.controller.analysis_support import (
@@ -35,7 +35,7 @@ def _patch_entrypoint(monkeypatch, strategy_factory):
     )
 
 
-def test_excess_concurrent_analyses_are_rejected(monkeypatch):
+def test_http_analyses_wait_for_pool_capacity(monkeypatch):
     set_max_concurrent_experiments(2)
     release = threading.Event()
     state = {"inside": 0, "max_inside": 0}
@@ -54,7 +54,7 @@ def test_excess_concurrent_analyses_are_rejected(monkeypatch):
                 with guard:
                     state["inside"] -= 1
 
-            await asyncio.to_thread(work)
+            await run_blocking(work)
             return "{}"
 
     _patch_entrypoint(monkeypatch, lambda dto, *, prepared: HoldingStrategy())
@@ -89,8 +89,8 @@ def test_excess_concurrent_analyses_are_rejected(monkeypatch):
         release.set()
 
     assert outcome["livez"] == 200
-    assert outcome["rejected_early"], outcome
-    assert outcome["status"] == 503, outcome
+    assert not outcome["rejected_early"], outcome
+    assert outcome["status"] == 200, outcome
     assert outcome["max_inside"] == 2
     assert outcome["first"] == 200
     assert outcome["second"] == 200
@@ -120,8 +120,8 @@ def test_analysis_run_uses_a_bounded_named_executor(monkeypatch):
             return ResultModel(thread_name=name)
 
     patch_algorithm(monkeypatch, strategies, RecordingAlgorithm)
-    first = build_strategy(Exareme3Strategy)
-    second = build_strategy(Exareme3Strategy)
+    first = build_strategy()
+    second = build_strategy()
 
     async def scenario():
         first_task = asyncio.create_task(first.execute())
@@ -158,7 +158,7 @@ def test_livez_while_algorithm_run_is_blocked(monkeypatch):
             return ResultModel(thread_name=threading.current_thread().name)
 
     patch_algorithm(monkeypatch, strategies, BlockingAlgorithm)
-    strategy = build_strategy(Exareme3Strategy)
+    strategy = build_strategy()
     _patch_entrypoint(monkeypatch, lambda dto, *, prepared: strategy)
 
     try:
@@ -200,8 +200,7 @@ def test_healthcheck_is_not_starved_by_running_analyses(monkeypatch):
 
     async def scenario():
         tasks = [
-            asyncio.create_task(build_strategy(Exareme3Strategy).execute())
-            for _ in range(pool_size)
+            asyncio.create_task(build_strategy().execute()) for _ in range(pool_size)
         ]
         deadline = time.monotonic() + 3
         while started["count"] < pool_size and time.monotonic() < deadline:
@@ -221,44 +220,3 @@ def test_healthcheck_is_not_starved_by_running_analyses(monkeypatch):
         release.set()
 
     assert healthy, "healthcheck did not return while analyses held the executor"
-
-
-def test_queued_analysis_waits_for_http_capacity_without_blocking_health(monkeypatch):
-    set_max_concurrent_experiments(1)
-
-    async def scenario():
-        entered = asyncio.Event()
-        release = asyncio.Event()
-        calls = []
-
-        class Strategy:
-            async def execute(self):
-                calls.append("execute")
-                entered.set()
-                await release.wait()
-                return "{}"
-
-        _patch_entrypoint(monkeypatch, lambda dto, *, prepared: Strategy())
-        from tests.standalone_tests.controller.analysis_support import analysis_request
-
-        async with controller_client(app) as client:
-            http = asyncio.create_task(client.post("/analysis", json=ANALYSIS_BODY))
-            await entered.wait()
-            queued = asyncio.create_task(
-                analysis_service.run_analysis(
-                    analysis_request(), wait_for_capacity=True
-                )
-            )
-            await asyncio.sleep(0)
-            assert not queued.done()
-            assert len(calls) == 1
-            assert (await client.get("/livez")).status_code == 200
-            assert (
-                await client.post("/analysis", json=ANALYSIS_BODY)
-            ).status_code == 503
-            release.set()
-            assert (await http).status_code == 200
-            assert await queued == "{}"
-            assert len(calls) == 2
-
-    asyncio.run(scenario())

@@ -18,6 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CI_FREE_UP_SPACE: "true"
+      REGISTRY: localhost:5001
+      TEST_VALUES: tests/prod_env_tests/deployment_configs/kubernetes_values.yaml
 
     steps:
       - name: Free up space in the background, by removing dotnet, android and haskell unused libs.
@@ -83,7 +85,6 @@ jobs:
             echo $? > /tmp/bake.exit
           ' > /tmp/bake.log 2>&1 &
         env:
-          REGISTRY: localhost:5001
           # bake-action sets this too; local cache dirs under /tmp need fs write access.
           BUILDX_BAKE_ENTITLEMENTS_FS: 0
 
@@ -97,13 +98,12 @@ jobs:
 
       - name: Configure Kind registry on nodes
         run: |
-          REG_HOST="localhost:5001"
           docker network connect kind kind-registry
           # Wire the local registry into Kind: map runner localhost to the in-network registry
           # so containerd on each node can pull freshly built images without a remote registry.
           for node in $(kind get nodes --name kind); do
-            docker exec "$node" mkdir -p "/etc/containerd/certs.d/${REG_HOST}"
-            cat <<'EOF' | docker exec -i "$node" tee "/etc/containerd/certs.d/${REG_HOST}/hosts.toml"
+            docker exec "$node" mkdir -p "/etc/containerd/certs.d/${REGISTRY}"
+            cat <<'EOF' | docker exec -i "$node" tee "/etc/containerd/certs.d/${REGISTRY}/hosts.toml"
           [host."http://kind-registry:5001"]
             capabilities = ["pull", "resolve", "push"]
           EOF
@@ -134,17 +134,10 @@ jobs:
           kubectl label node localworker2 worker=true
           kubectl label node localworker3 worker=true
 
-      - name: Copy prod_env_tests values.yaml
-        run: cp -r tests/prod_env_tests/deployment_configs/kubernetes_values.yaml kubernetes/values.yaml
-
-      - name: Rewrite image repos for local registry
-        run: |
-          REG="localhost:5001"
-          # Point Helm values at the local Kind registry so pods pull the locally built images.
-          sed -i "s#repository: madgik#repository: ${REG}/madgik#g" kubernetes/values.yaml
-
       - name: Print Helm Templates
-        run: helm template kubernetes/
+        run: |
+          helm template kubernetes/ --values "$TEST_VALUES" \
+            --set-string "exaflow_images.repository=$REGISTRY/madgik"
 
       - name: Deploy test RabbitMQ
         run: |
@@ -170,8 +163,18 @@ jobs:
             --from-literal=signing-key="$key" \
             --dry-run=client -o yaml | kubectl apply -f -
 
+      - name: Provision ephemeral Flower TLS certificate
+        run: |
+          set -euo pipefail
+          credentials=$(mktemp -d)
+          trap 'rm -rf "$credentials"' EXIT
+          bash exaflow-flower/tests/test_credentials.sh "$credentials"
+          kubectl create secret generic exaflow-flower-tls --from-file="$credentials/tls"
+
       - name: Deploy Helm
-        run: helm install exaflow kubernetes/ --debug
+        run: |
+          helm install exaflow kubernetes/ --debug --values "$TEST_VALUES" \
+            --set-string "exaflow_images.repository=$REGISTRY/madgik"
 
       - name: Wait for pods to get healthy
         run: |
@@ -270,12 +273,9 @@ jobs:
         run: curl "http://172.17.0.1:5100/healthcheck"
 
       - name: Run production env tests
-        run: uv run --no-sync pytest tests/prod_env_tests --verbosity=4
-
-      - name: Run isolated RabbitMQ recovery test
         env:
           RABBITMQ_TEST_RECOVERY: "1"
-        run: uv run --no-sync pytest -q tests/prod_env_tests/test_rabbitmq_analysis.py::test_redelivery_survives_broker_restart_and_controller_replacement
+        run: uv run --no-sync pytest -q --durations=5 tests/prod_env_tests
 
       - name: Pod restarts and probe failures
         if: always()

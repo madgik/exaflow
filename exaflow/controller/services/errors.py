@@ -27,3 +27,18 @@ class ControllerShuttingDownError(Exception):
         )
         super().__init__(message)
         self.message = message
+
+
+class FlowerExecutionLostError(Exception):
+    message = "Flower execution lost after a runtime restart."
+
+
+class FlowerCapacityError(Exception):
+    message = "flower_capacity_exceeded"
+
+
+class FlowerUnavailableError(Exception):
+    message = "Flower execution is unavailable."
+
+    def __init__(self):
+        super().__init__(self.message)

@@ -2,9 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
-from tests.algorithm_validation_tests.exareme3.conftest import parse_response
 from tests.algorithm_validation_tests.exareme3.helpers import get_test_params
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 algorithm_name = "outlier_report"
 expected_file = Path(__file__).parent / "expected" / f"{algorithm_name}_expected.json"
@@ -44,12 +45,9 @@ def test_outlier_report_validation(test_input, expected):
         drop_na=expected.get("drop_na", True),
     )
 
-    expected_status = expected.get("status_code", 200)
-    assert response.status_code == expected_status, (
-        f"{response.status_code}: {response.content}"
-    )
-    if expected_status != 200:
-        assert expected["message_contains"].lower().encode() in response.content.lower()
+    if "message_contains" in expected:
+        message = assert_failure(response, "BadUserInput")
+        assert expected["message_contains"].lower() in message.lower()
         return
 
     result = parse_response(response)

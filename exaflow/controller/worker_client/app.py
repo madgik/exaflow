@@ -121,7 +121,7 @@ class WorkerClient:
             error_details=details or str(status_code),
         ) from exc
 
-    def start_call(self, rpc_name: str, request: Any, timeout: int) -> grpc.Future:
+    def start_call(self, rpc_name: str, request: Any, timeout: float) -> grpc.Future:
         return getattr(self._stub, rpc_name).future(request, timeout=timeout)
 
     def finish_call(self, rpc_name: str, future: grpc.Future) -> Any:

@@ -13,7 +13,7 @@ from exaflow.aggregation_clients.exareme3_udf_aggregation_client import (
     Exareme3UDFAggregationClient,
 )
 from exaflow.aggregation_serialization import ndarray_to_bytes
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
 
 UNSET = object()
 
@@ -88,16 +88,15 @@ def test_worker_gives_its_task_timeout_to_the_aggregation_client(monkeypatch):
             created["request_id"] = request_id
             created.update(kwargs)
 
-    monkeypatch.setattr(udf_service, "AggregationClient", _Client)
-    monkeypatch.setattr(udf_service.worker_config.worker_tasks, "tasks_timeout", 42)
+    monkeypatch.setattr(data_preparation, "AggregationClient", _Client)
     monkeypatch.setattr(
-        udf_service.exareme3_registry, "aggregation_server_required", lambda key: True
+        data_preparation.worker_config.worker_tasks, "tasks_timeout", 42
     )
 
-    udf_service._create_aggregation_client_if_required(
+    data_preparation.create_aggregation_client_if_required(
         request_id="req-deadline",
         context_id="ctx-deadline",
-        udf_registry_key="any_udf",
+        requires_aggregation=True,
         preprocessing=[],
     )
 

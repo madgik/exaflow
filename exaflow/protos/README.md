@@ -52,3 +52,15 @@ together; mixed versions fail loudly instead of degrading:
   exact (no float widening) and preserve dict key order.
 - `DataModelAttributes.properties` still uses `google.protobuf.Struct`; it
   carries descriptive string/list attributes only.
+
+## Flower preparation
+
+`PrepareFlowerRequest` carries a request ID and the JSON bytes of one
+`FlowerPreparation`. It includes the context ID, expiry, algorithm, preprocessing steps, source and final CDEs,
+filters and worker-local integer dataset codes for each role. The response
+contains only the worker ID and prepared roles. Files and row counts stay local
+during preparation.
+
+This adds a worker RPC and leaves the native `RunUdf` wire contract unchanged.
+An older worker returns `UNIMPLEMENTED` for `PrepareFlower`. Drain analyses and
+upgrade or roll back controller and worker images together before resuming Flower.

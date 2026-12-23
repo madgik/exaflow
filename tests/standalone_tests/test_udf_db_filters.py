@@ -4,9 +4,9 @@ import pytest
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.data_filters import FilterError
 from exaflow.worker import config as worker_config
-from exaflow.worker.exareme3.udf.udf_db import _fetch_with_duckdb
-from exaflow.worker.exareme3.udf.udf_db import primary_table_name
-from exaflow.worker.exareme3.udf.udf_db import quote_identifier
+from exaflow.worker.utils.data_loader import _fetch_with_duckdb
+from exaflow.worker.utils.data_loader import primary_table_name
+from exaflow.worker.utils.data_loader import quote_identifier
 
 DATA_MODEL = "cohort:1.0"
 INJECTION_FILTER = {

@@ -22,8 +22,14 @@ with a FastAPI/Uvicorn controller, gRPC workers, optional aggregation server,
 algorithm implementations, Kubernetes deployment manifests, and a nested
 `exadata-validator` Python package.
 
-Focus on the native Exareme3 federated pipeline described below. See
-`documentation/context/risk-register.md` for review requirements.
+Keep the native Exareme3 pipeline and optional Flower runtime independent.
+The Python 3.12 project in `exaflow-flower/` owns its coordinator, Flower
+apps, prepared-data reader, XGBoost dependencies and tests under
+`exaflow-flower/tests/`. The Python 3.11 root owns request validation, routing,
+worker export, deployment and all integration tests under `tests/`. Never import
+across environments. Use the JSON specification, HTTP/JSON and worker-local
+Arrow IPC files with a JSON manifest. See [testing](documentation/context/testing.md#flower)
+and [risks](documentation/context/risk-register.md).
 
 ## Repository Layout
 
@@ -351,9 +357,9 @@ The pipeline below is what you usually need to reference or debug.
 
 1. **Strategy Selection and Metadata Prep**
 
-   - Exaflow algorithms use `ExaflowStrategy` /
-     `ExaflowWithAggregationServerStrategy`
-     (`exaflow/controller/services/exareme3/strategies.py`).
+   - Exaflow algorithms use `Exareme3Strategy`
+     (`exaflow/controller/services/exareme3/strategies.py`). The factory determines
+     whether the algorithm or its preprocessing requires aggregation.
    - Strategy pulls metadata through the Worker Landscape Aggregator (datasets,
      variables, CDEs) to validate that inputs exist on every worker.
    - If preprocessing requests longitudinal transforms, it calls
@@ -376,12 +382,14 @@ The pipeline below is what you usually need to reference or debug.
 
 1. **Flow Engine and Worker Calls**
 
-   - `ExaflowAlgorithmFlowEngineInterface`
+   - `Exareme3AlgorithmFlowEngineInterface`
      (`exaflow/controller/services/exareme3/algorithm_flow_engine_interface.py`)
      wraps parallel UDF dispatch. It retrieves worker UDF keys through
      `exareme3_registry`, injects preprocessing/raw-input metadata, and runs
-     requests concurrently via `ExaflowTasksHandler.run_udf` →
-     `WorkerTasksHandler` (gRPC client).
+     requests concurrently via `WorkerTasksHandler.run_udf` (gRPC client).
+   - `FlowerStrategy` uses `WorkerTasksHandler.prepare_flower` to call the
+     dedicated `PrepareFlower` RPC. Both worker services load filtered data
+     through `exaflow/worker/utils/data_loader.py`.
    - Each UDF is tagged with `@exareme3_udf`
      (`exaflow/algorithms/exareme3/utils/registry.py`), which registers it and
      optionally flags aggregation server support.
@@ -393,7 +401,7 @@ The pipeline below is what you usually need to reference or debug.
      `duck_db_csv_loader.load_all_csvs_from_data_folder`.
    - Worker-side `run_udf` loads selected data, applies preprocessing steps,
      enforces minimum-row privacy checks, and executes registered UDFs (usually
-     through helpers in `exaflow/worker/exareme3/udf/` and
+     through helpers in `exaflow/worker/exareme3/udf_service.py` and
      `exaflow/algorithms/exareme3/library/`).
    - For preprocessing-aware execution, worker-side `run_udf` asks each
      preprocessing step for `required_input_variables()`. For longitudinal
@@ -405,9 +413,11 @@ The pipeline below is what you usually need to reference or debug.
 1. **Aggregation Server**
 
    - UDFs that need vector aggregation set aggregation metadata in the registry.
-   - `ExaflowWithAggregationServerStrategy` configures
-     `ControllerAggregationClient`; workers use UDF aggregation clients to push
-     partial vectors and retrieve combined results.
+   - The shared `aggregation_context` async context manager
+     (`exaflow/controller/services/aggregation_context.py`) manages
+     `ControllerAggregationClient` Configure and Cleanup for aggregation-backed
+     execution. Workers use UDF aggregation clients to push partial vectors and
+     retrieve combined results.
    - Service config sits at `exaflow/aggregation_server/config.toml`; start with
      `uv run inv start-aggregation-server`.
    - The strategy must cleanup aggregation context after execution.

@@ -1,0 +1,73 @@
+{
+  "name": "xgboost",
+  "type": "flower",
+  "enabled": true,
+  "label": "XGBoost",
+  "desc": "Classify a binary outcome using boosted decision trees.",
+  "documentation": "Fits binary logistic trees with a fixed starting probability of 0.5. Each training site adds local trees to the current ensemble at the specified learning rate. More participants therefore add more trees per round. The learning rate ranges from 0.00001 to 1 (default 0.1). Use separate evaluation datasets. Only the Missing Values Handler is supported. Imputation uses local statistics computed separately for training and evaluation. The result reports training and evaluation counts, completed rounds, per-site ROC AUC and log loss, and log loss weighted by evaluation row count. A single-class evaluation site contributes to log loss with an undefined AUC.",
+  "requires_validation_datasets": true,
+  "unsupported_preprocessing": [
+    "asinh_transformer",
+    "kmeans_cluster_creator",
+    "log1p_transformer",
+    "longitudinal_transformer",
+    "maxabs_scaler",
+    "minmax_scaler",
+    "nominal_column_creator",
+    "outlier_winsorizer",
+    "pca_column_creator",
+    "robust_scaler",
+    "sqrt_transformer",
+    "standard_scaler"
+  ],
+  "x": {
+    "label": "Predictors",
+    "desc": "Variables used to predict the outcome.",
+    "types": ["continuous", "discrete", "nominal", "ordinal", "binary"],
+    "required": true,
+    "min_count": 1
+  },
+  "y": {
+    "label": "Outcome",
+    "desc": "Binary outcome variable.",
+    "types": ["binary"],
+    "required": true,
+    "min_count": 1,
+    "max_count": 1
+  },
+  "parameters": {
+    "positive_class": {
+      "label": "Positive class",
+      "desc": "Outcome category assigned the value one.",
+      "types": ["int"],
+      "required": true,
+      "multiple": false,
+      "enums": {"type": "input_var_CDE_enums", "source": ["y"]}
+    },
+    "num_rounds": {
+      "label": "Training rounds",
+      "desc": "Number of ensemble updates.",
+      "types": ["int"], "required": false, "multiple": false, "default": 5, "min": 1
+    },
+    "local_rounds": {
+      "label": "Local rounds",
+      "desc": "Trees added by each site per round.",
+      "types": ["int"], "required": false, "multiple": false, "default": 1, "min": 1
+    },
+    "learning_rate": {
+      "label": "Learning rate",
+      "desc": "Contribution of each new tree to the ensemble.",
+      "types": ["real"], "required": false, "multiple": false, "default": 0.1, "min": 0.00001, "max": 1
+    },
+    "max_depth": {
+      "label": "Maximum depth",
+      "desc": "Maximum depth of each tree.",
+      "types": ["int"], "required": false, "multiple": false, "default": 6, "min": 1, "max": 6
+    },
+    "seed": {
+      "label": "Random seed",
+      "desc": "Controls reproducibility of tree training.",
+      "types": ["int"], "required": false, "multiple": false, "default": 0, "min": 0
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import os
 from importlib.resources import open_binary
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import envtoml
 
@@ -17,6 +18,30 @@ def _ensure_duckdb_config(cfg: AttrDict) -> None:
         duckdb_path = str(default_path)
     duckdb_cfg.path = duckdb_path
     cfg.duckdb = duckdb_cfg
+
+
+def _ensure_flower_config(cfg: AttrDict) -> None:
+    flower = cfg.setdefault("flower", AttrDict({}))
+    path = flower.get("scratch_root", "")
+    if not isinstance(path, str):
+        raise ValueError("flower.scratch_root must be a directory path")
+    if not path.strip():
+        flower.scratch_root = None
+        return
+
+    interval = flower.get("cleanup_interval", 60)
+    if isinstance(interval, str) and interval.isdecimal():
+        interval = int(interval)
+    if type(interval) is not int or interval <= 0:
+        raise ValueError("flower.cleanup_interval must be a positive integer")
+    flower.cleanup_interval = interval
+
+    root = Path(path)
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Verify that exports can create and remove a private staging directory.
+    with TemporaryDirectory(dir=root):
+        pass
+    flower.scratch_root = root
 
 
 def _ensure_grpc_config(cfg: AttrDict) -> None:
@@ -83,6 +108,7 @@ else:
         config = AttrDict(envtoml.load(fp))
 
 _ensure_duckdb_config(config)
+_ensure_flower_config(config)
 _ensure_grpc_config(config)
 _ensure_worker_tasks_config(config)
 _ensure_log_levels(config)

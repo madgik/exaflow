@@ -9,7 +9,7 @@ when the hook starts. That hook calls
 RPCs, and every RPC registered afterwards, so a thread that starts its next
 batch stops too.
 
-Analysis RPCs (UDF calls and aggregation Configure) and worker-landscape
+Analysis RPCs (RunUdf, PrepareFlower and aggregation Configure) and worker-landscape
 metadata RPCs are registered. Cleanup and the other metadata calls are not,
 so shutdown cannot abort calls that release resources. Landscape metadata
 calls have to be cancelled: their executor threads are joined at process

@@ -26,7 +26,8 @@ from exaflow.controller.services.api.analysis_request_validator import (
     _validate_and_apply_preprocessing,
 )
 from exaflow.worker import config as worker_config
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
+from exaflow.worker.exareme3 import udf_service
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import CommonDataElement
@@ -268,9 +269,11 @@ def run_worker(monkeypatch, frame, client):
     monkeypatch.setattr(
         udf_service, "_wrap_udf_with_lazy_aggregation_if_enabled", lambda _, udf: udf
     )
-    monkeypatch.setattr(udf_service, "_load_worker_data_for_udf", lambda **_: frame)
     monkeypatch.setattr(
-        udf_service, "_create_aggregation_client_if_required", lambda **_: client
+        data_preparation, "load_algorithm_arrow_table", lambda **_: frame
+    )
+    monkeypatch.setattr(
+        data_preparation, "create_aggregation_client_if_required", lambda **_: client
     )
     monkeypatch.setattr(
         udf_service.exareme3_registry,
@@ -347,7 +350,7 @@ def test_small_dataset_contributions_are_not_excluded_or_checked_separately(
         }
     )
     original = frame.copy(deep=True)
-    result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    result, _ = data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=frame,
         metadata=metadata(),
         preprocessing=preprocessing_steps(["x"], step()),

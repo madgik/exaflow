@@ -39,6 +39,10 @@ COPY --chown=10001:10001 --from=builder $CODE_PATH/.venv $CODE_PATH/.venv
 # Copying the codebase
 #######################################################
 COPY --chown=10001:10001 exaflow/ ./exaflow/
+RUN --mount=type=bind,source=exaflow-flower/exaflower/algorithms,target=/flower-specs \
+    mkdir -p "$CODE_PATH/exaflow-flower/exaflower/algorithms" && \
+    cd /flower-specs && \
+    find . -type f -name '*.json' -exec cp --parents -t "$CODE_PATH/exaflow-flower/exaflower/algorithms" {} +
 RUN rm -rf exaflow/worker
 
 #######################################################

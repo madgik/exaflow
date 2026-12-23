@@ -1,4 +1,4 @@
-"""Fixture-based references shared by the three pointwise HTTP test modules."""
+"""Fixture-based references shared by the three pointwise production test modules."""
 
 import csv
 from pathlib import Path
@@ -10,8 +10,10 @@ import requests
 from tests.algorithm_validation_tests.exareme3.helpers import (
     build_analysis_request_payload,
 )
-from tests.prod_env_tests import analysis_url
 from tests.prod_env_tests import preprocessing_specifications_url
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
+from tests.prod_env_tests.analysis_client import submit_analysis
 
 SOURCE = "lefthippocampus"
 
@@ -102,18 +104,14 @@ def assert_transformed_outputs(name, operation, sources, datasets, *, centered=F
         values = (raw - raw.mean(axis=0)) / raw.std(axis=0)
     steps.append(step(name, selected, names))
     expected = operation(values)
-    baseline = requests.post(
-        analysis_url, json=payload(sources, [], [], datasets), timeout=(5, 120)
-    )
-    assert baseline.status_code == 200, baseline.text
-    response = requests.post(
-        analysis_url, json=payload(sources, steps, names, datasets), timeout=(5, 120)
-    )
-    assert response.status_code == 200, response.text
+    baseline = submit_analysis(payload(sources, [], [], datasets))
+    baseline = parse_response(baseline)
+    response = submit_analysis(payload(sources, steps, names, datasets))
+    response = parse_response(response)
     for index, (source, output) in enumerate(zip(sources, names)):
-        original = stats(response.json(), source)
-        before = stats(baseline.json(), source)
-        actual = stats(response.json(), output)
+        original = stats(response, source)
+        before = stats(baseline, source)
+        actual = stats(response, output)
         for key in ("num_dtps", "num_na", "num_total", "mean", "std", "min", "max"):
             assert original[key] == pytest.approx(before[key])
         observed = expected[:, index][~np.isnan(expected[:, index])]
@@ -133,18 +131,12 @@ def assert_invalid_contract_then_valid(name, selected, overrides):
     sources = [SOURCE, "righthippocampus"]
     entry = step(name, selected, ["derived"])
     entry["parameters"].update(overrides)
-    response = requests.post(
-        analysis_url, json=payload(sources, [entry], [], ["EDSD_0"]), timeout=(5, 60)
+    response = submit_analysis(payload(sources, [entry], [], ["EDSD_0"]))
+    assert_failure(response, "BadUserInput")
+    valid = submit_analysis(
+        payload(sources, [step(name, [SOURCE], ["derived"])], ["derived"], ["EDSD_0"])
     )
-    assert response.status_code == 460, response.text
-    valid = requests.post(
-        analysis_url,
-        json=payload(
-            sources, [step(name, [SOURCE], ["derived"])], ["derived"], ["EDSD_0"]
-        ),
-        timeout=(5, 120),
-    )
-    assert valid.status_code == 200, valid.text
+    parse_response(valid)
 
 
 def assert_negative_domain_failure_then_valid(name, datasets):
@@ -152,18 +144,10 @@ def assert_negative_domain_failure_then_valid(name, datasets):
         step("standard_scaler", [SOURCE], ["centered"]),
         step(name, ["centered"], ["derived"]),
     ]
-    response = requests.post(
-        analysis_url,
-        json=payload([SOURCE], entries, ["derived"], datasets),
-        timeout=(5, 120),
+    response = submit_analysis(payload([SOURCE], entries, ["derived"], datasets))
+    message = assert_failure(response, "BadUserInput")
+    assert "nonnegative" in message
+    valid = submit_analysis(
+        payload([SOURCE], [step(name, [SOURCE], ["derived"])], ["derived"], datasets)
     )
-    assert response.status_code == 460, response.text
-    assert "nonnegative" in response.text
-    valid = requests.post(
-        analysis_url,
-        json=payload(
-            [SOURCE], [step(name, [SOURCE], ["derived"])], ["derived"], datasets
-        ),
-        timeout=(5, 120),
-    )
-    assert valid.status_code == 200, valid.text
+    parse_response(valid)
