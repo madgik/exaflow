@@ -20,6 +20,17 @@ Library-specific development context is maintained in the
 [Fedloom development guide](../../exaflow/algorithms/fedloom/AGENTS.md), alongside its implementation.
 This directory owns application architecture, integration, and operational context.
 
+## Related Proposals
+
+- [Flower integration refactor](../flower/plan.md): living implementation plan,
+  [design](../flower/design.md), and [decision log](../flower/decisions.md).
+  Deferred features and remaining open items live in the
+  [follow-up register](../flower/future-work.md), with a separate
+  [future preprocessing PRD](../flower/prd/role-aware-preprocessing.md).
+  [Flower](../../exaflow-flower/README.md) has its own Python 3.12 environment,
+  lockfile and installed algorithm registry. The controller integrates over
+  HTTP and workers export private Arrow files.
+
 ## How To Use This Context
 
 Start with `AGENTS.md` at the repository root, then open the context file that

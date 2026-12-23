@@ -100,6 +100,45 @@ Dry-run an analysis request:
 ./run_analysis -a pca -y leftamygdala lefthippocampus -d PPMI_0 -m dementia:0.1 -n
 ```
 
+### Local Flower
+
+Use a trusted machine with synthetic data. The local cluster uses unauthenticated
+loopback connections. Set `enabled = true` under `[flower]` in `.deployment.toml`
+and run the following from the repository root.
+
+```bash
+uv run inv create-configs
+uv run inv deploy
+```
+
+`create-configs` writes `configs/flower/coordinator.toml`, sets the controller
+URL from `flower.coordinator.port` and gives each worker its own absolute
+directory under `flower.scratch_root`. Relative paths start at the repository
+root. Set `flower.cleanup_interval` to a positive number of whole seconds to
+control each worker's expiry checks (default 60). Set `supernode_port` per worker or use the sequence starting at 8001.
+All service ports must be unique. Regenerate configs after editing deployment
+settings. Aggregation and Flower can be enabled independently.
+
+`deploy` syncs the separate Python 3.12 environment when Flower is enabled.
+It waits for SuperLink, a SuperNode per worker and the coordinator before
+starting Exaflow. With `--no-install-dep`, sync both environments first.
+For a standalone start or restart of just these Flower processes, run
+
+```bash
+uv sync --locked --project exaflow-flower
+uv run inv start-flower
+uv run inv kill-flower
+```
+
+Invoke launches each process directly from the Flower virtual environment.
+Check `configs/flower/coordinator.log` and the service logs under
+`configs/flower/runtime/`. Each process has a PID file beside its log.
+`kill-flower` stops the coordinator, SuperNodes and SuperLink in that order.
+It also stops nodes removed from the deployment file and leaves worker data intact.
+`inv cleanup` also stops Flower as part of its existing data cleanup.
+To disable Flower, stop it, set `enabled = false`, regenerate configs and
+redeploy. See [coordinator settings](../../exaflow-flower/README.md#coordinator-settings).
+
 ## Controller Output Signing
 
 The top-level controller setting `output_signing_key` reads `OUTPUT_SIGNING_KEY`
@@ -313,15 +352,15 @@ uv run python .agents/skills/exaflow-algorithm-validate/scripts/validate_algorit
   deployment, and runs prod environment tests.
 - `.github/workflows/exadata_validator.yml` runs validator tests, builds the
   package, and smoke-tests the installed wheel.
-- `.github/workflows/publish_images.yml` and
-  `.github/workflows/publish_dev_images.yml` build and push controller, worker,
-  and aggregation-server images (release and dev channels).
+- The dev, staging and release workflows each use a four-image build matrix for
+  controller, worker, aggregation server and Flower. A failed image build leaves
+  the remaining jobs running. See [image channels](../../kubernetes/README.md#image-channels).
 - `.github/workflows/publish_exadata_validator.yml` publishes the validator
   package to its registry.
 - `.github/workflows/ebrains.yml` runs the subset of validation tied to the
   EBRAINS integration path.
-- `docker-bake.hcl` defines the multi-image build targets used by the publish
-  workflows.
+- `.github/workflows/docker-bake.hcl` defines the four targets built for the
+  kind tests using the local registry.
 
 ## RabbitMQ
 

@@ -49,7 +49,10 @@ commands, testing matrix, risk register, and review checklists).
    cp .deployment.sample.toml .deployment.toml
    ```
 
-1. Create the config files that the worker services will use
+1. Optionally enable [local Flower services](documentation/context/commands.md#local-flower)
+   by setting `enabled = true` under `[flower]` in `.deployment.toml`.
+
+1. Generate the local service configurations
 
    ```
    inv create-configs

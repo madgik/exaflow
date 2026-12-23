@@ -200,6 +200,12 @@ The full-reply-queue production regression checks the source queue's `x-death`
 queue, reason, and count; a dead-letter delivery's `x-delivery-count` is not a
 reliable measure of analysis executions.
 
+The production workflow passes `tests/prod_env_tests/deployment_configs/kubernetes_values.yaml`
+as a Helm override for both rendering and installation. This keeps chart defaults
+for omitted settings such as the Flower ports. CI overrides the image repository
+with the local kind registry. Before installation it creates one-day Flower test
+credentials and one Flower TLS Secret. Never use these credentials for production.
+
 Production tests provision `tests/prod_env_tests/deployment_configs/rabbitmq.yaml`
 in kind, pinned to RabbitMQ 4.4.1 with a 2Gi memory limit. `RABBITMQ_TEST_URL`
 is required. All analyses use `tests/prod_env_tests/analysis_client.py`.
@@ -210,3 +216,45 @@ the controller, then waits for readiness before returning. Broker access uses ki
 host port 5679 mapped to NodePort 30001 instead of a restart-sensitive port-forward.
 Production and local algorithm validation share the payload builder, including required
 missing-value preprocessing. See `documentation/rabbitmq-analysis.md`.
+
+## Flower
+
+Keep the two Python environments independent. The Python 3.12 coordinator,
+CLI, app, reader and numerical reference tests belong in `exaflow-flower/tests/`.
+Root tests cover Python 3.11 discovery, strategy, routing, worker export,
+Helm and cross-project behavior. From the repository root run
+
+```bash
+(cd exaflow-flower && uv sync --locked && uv run --locked python -m pytest -q tests)
+uv run --locked pytest -q tests/standalone_tests/controller/services/flower tests/standalone_tests/controller/rabbitmq tests/standalone_tests/test_worker_prepare_flower.py tests/standalone_tests/test_flower_deployment.py
+FLOWER_LOCAL_TEST=1 uv run --locked python -m pytest -q tests/flower_integration_tests
+```
+
+The Flower suite needs Bash, OpenSSL and loopback ports for the two-worker TLS test.
+The optional local test needs loopback ports and both synced environments.
+It generates service configurations and starts and stops the local cluster
+through the Invoke tasks using a temporary copy of the Flower project. The test installs the distributed mean fixture alongside
+XGBoost in that copy, runs both algorithms on the same cluster and checks
+the mean against DuckDB. The production bundle includes only installed apps.
+Real DuckDB data, worker preparation, coordinator and Flower apps exercise the file
+and HTTP contracts.
+Worker discovery and RPC delivery run in process. The existing RabbitMQ kind
+suite covers the full deployment in `tests/prod_env_tests/test_xgboost.py`.
+Both tests use the same EDSD reference fixture.
+
+### Release verification
+
+Run the following checks on a disposable deployment with synthetic data or test
+fixtures. Record the candidate revision and image tags with the results.
+
+- Set `flower.max_concurrent_runs=1`. Submit two Flower analyses and a native
+  analysis. Check that the second Flower request waits and native work can
+  finish while the first Flower request is running.
+- Exercise controller and coordinator restarts separately. Check that startup
+  drains outstanding runs before admitting new work. A lost attempt must never
+  supply a result to a later attempt. Check `/healthcheck/rabbitmq` for recovery.
+- Verify a worker with an unready SuperNode disappears from discovery on refresh
+  and returns after both containers recover. After a failed analysis, check
+  that an idle worker removes expired files on the next sweep.
+- Disable Flower and verify that XGBoost disappears from the specifications
+  while native discovery and execution continue to work.

@@ -6,7 +6,8 @@ Purpose: HTTP API, runtime config, worker discovery, execution strategies, and
 controller-side task orchestration.
 
 Key files: `http/endpoints.py`, `http/app.py`, `services/api/*`,
-`services/analysis_execution.py`, `services/exareme3/strategies.py`,
+`services/analysis_execution.py`, `services/controller.py`, `worker_client/tasks_handler.py`,
+`services/flower/strategy.py`, `services/exareme3/strategies.py`,
 `services/exareme3/algorithm_flow_engine_interface.py`.
 
 Used by: `run_analysis`, prod tests, algorithm validation tests, workers, and
@@ -21,10 +22,11 @@ Notes: Request/spec DTOs are part of the public API contract.
 
 ## `exaflow/worker`
 
-Purpose: gRPC worker service, DuckDB dataset loading, worker metadata, and UDF
-execution.
+Purpose: gRPC worker service, DuckDB dataset loading, worker metadata, UDF execution,
+and Flower preparation.
 
-Key files: `grpc_server.py`, `exareme3/udf/udf_service.py`,
+Key files: `grpc_server.py`, `exareme3/udf_service.py`,
+`exareme3/lazy_aggregation.py`, `flower/flower_service.py`, `utils/data_loader.py`,
 `worker_info/*`, `utils/duck_db_csv_loader.py`.
 
 Used by: Controller task handlers, local deployment, prod environment tests.

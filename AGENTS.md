@@ -22,8 +22,14 @@ with a FastAPI/Uvicorn controller, gRPC workers, optional aggregation server,
 algorithm implementations, Kubernetes deployment manifests, and a nested
 `exadata-validator` Python package.
 
-Focus on the native Exareme3 federated pipeline described below. See
-`documentation/context/risk-register.md` for review requirements.
+Keep the native Exareme3 pipeline and optional Flower runtime independent.
+The Python 3.12 project in `exaflow-flower/` owns its coordinator, Flower
+apps, prepared-data reader, XGBoost dependencies and tests under
+`exaflow-flower/tests/`. The Python 3.11 root owns request validation, routing,
+worker export, deployment and all integration tests under `tests/`. Never import
+across environments. Use the JSON specification, HTTP/JSON and worker-local
+Arrow IPC files with a JSON manifest. See [testing](documentation/context/testing.md#flower)
+and [risks](documentation/context/risk-register.md).
 
 ## Repository Layout
 
@@ -376,12 +382,14 @@ The pipeline below is what you usually need to reference or debug.
 
 1. **Flow Engine and Worker Calls**
 
-   - `ExaflowAlgorithmFlowEngineInterface`
+   - `Exareme3AlgorithmFlowEngineInterface`
      (`exaflow/controller/services/exareme3/algorithm_flow_engine_interface.py`)
      wraps parallel UDF dispatch. It retrieves worker UDF keys through
      `exareme3_registry`, injects preprocessing/raw-input metadata, and runs
-     requests concurrently via `ExaflowTasksHandler.run_udf` →
-     `WorkerTasksHandler` (gRPC client).
+     requests concurrently via `WorkerTasksHandler.run_udf` (gRPC client).
+   - `FlowerStrategy` uses `WorkerTasksHandler.prepare_flower` to call the
+     dedicated `PrepareFlower` RPC. Both worker services load filtered data
+     through `exaflow/worker/utils/data_loader.py`.
    - Each UDF is tagged with `@exareme3_udf`
      (`exaflow/algorithms/exareme3/utils/registry.py`), which registers it and
      optionally flags aggregation server support.
@@ -393,7 +401,7 @@ The pipeline below is what you usually need to reference or debug.
      `duck_db_csv_loader.load_all_csvs_from_data_folder`.
    - Worker-side `run_udf` loads selected data, applies preprocessing steps,
      enforces minimum-row privacy checks, and executes registered UDFs (usually
-     through helpers in `exaflow/worker/exareme3/udf/` and
+     through helpers in `exaflow/worker/exareme3/udf_service.py` and
      `exaflow/algorithms/exareme3/library/`).
    - For preprocessing-aware execution, worker-side `run_udf` asks each
      preprocessing step for `required_input_variables()`. For longitudinal

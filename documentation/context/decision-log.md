@@ -426,7 +426,7 @@ expected fixtures use native integers for stored CDEs. Specification DTOs expose
 an ordered list of `{code, label}` objects rather than a string-keyed map.
 
 Files affected: `exaflow/datatypes.py`, `exaflow/worker_communication.py`,
-`exaflow/worker/utils/duck_db_csv_loader.py`, `exaflow/worker/exareme3/udf/udf_service.py`,
+`exaflow/worker/utils/duck_db_csv_loader.py`, `exaflow/worker/exareme3/udf_service.py`,
 `exaflow/algorithms/specifications.py`, `exaflow/controller/services/api/`,
 `exaflow/controller/http/endpoints.py`, `exaflow/algorithms/exareme3/`,
 `exaflow/algorithms/fedloom/`, `exadata-validator/`, `documentation/`, `tests/`.
