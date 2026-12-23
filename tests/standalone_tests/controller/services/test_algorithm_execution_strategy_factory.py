@@ -1,6 +1,8 @@
 import sys
 import types
 
+import pytest
+
 from exaflow.algorithms.specifications import ComponentType
 
 dns_module = types.ModuleType("dns")
@@ -9,6 +11,7 @@ dns_module.resolver = dns_resolver_module
 sys.modules.setdefault("dns", dns_module)
 sys.modules.setdefault("dns.resolver", dns_resolver_module)
 
+from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.controller.services import algorithm_execution_strategy_factory as factory
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisAlgorithmDTO
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisInputDataDTO
@@ -16,10 +19,8 @@ from exaflow.controller.services.api.analysis_request_dtos import (
     AnalysisPreprocessingStepDTO,
 )
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
+from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
 from exaflow.controller.services.exareme3.strategies import Exareme3Strategy
-from exaflow.controller.services.exareme3.strategies import (
-    Exareme3WithAggregationServerStrategy,
-)
 
 
 class _NoAggregationPreprocessing:
@@ -35,20 +36,32 @@ class _AggregationPreprocessing:
 
 
 class _Specifications:
+    def __init__(self, needs_aggregation=False):
+        self.needs_aggregation = needs_aggregation
+
+    def get_algorithm_type(self, algo_name):
+        return factory.AlgorithmType.EXAREME3
+
     def get_component_types(self, algo_name):
-        return []
+        return [ComponentType.AGGREGATION_SERVER] if self.needs_aggregation else []
 
 
 def _request(preprocessing=None):
     return AnalysisRequestDTO(
         inputdata=AnalysisInputDataDTO(
             data_model="dementia",
-            datasets=["ppmi0"],
+            datasets=["PPMI_0"],
             variables=["x"],
         ),
         preprocessing=preprocessing,
         algorithm=AnalysisAlgorithmDTO(name="sample_algo", y=["x"]),
     )
+
+
+@pytest.fixture
+def prepared():
+    source = Inputdata(data_model="dementia", datasets=[1], variables=["x"])
+    return PreparedAnalysis(source, {}, source, {})
 
 
 def test_preprocessing_aggregation_requirement_contributes_component(monkeypatch):
@@ -78,19 +91,41 @@ def test_preprocessing_aggregation_requirement_contributes_component(monkeypatch
     assert ComponentType.AGGREGATION_SERVER in components
 
 
-def test_preprocessing_aggregation_component_selects_aggregation_strategy():
-    strategy_type = factory._get_algorithm_strategy_type(
-        algo_type=factory.AlgorithmType.EXAREME3,
-        algo_component_types=[ComponentType.AGGREGATION_SERVER],
+@pytest.mark.parametrize("algorithm_needs_aggregation", [False, True])
+@pytest.mark.parametrize("preprocessing_needs_aggregation", [None, False, True])
+def test_factory_selects_one_strategy_with_aggregation_requirement(
+    monkeypatch, prepared, algorithm_needs_aggregation, preprocessing_needs_aggregation
+):
+    monkeypatch.setattr(
+        factory, "specifications", _Specifications(algorithm_needs_aggregation)
     )
-
-    assert strategy_type is Exareme3WithAggregationServerStrategy
-
-
-def test_no_aggregation_component_selects_plain_exareme3_strategy():
-    strategy_type = factory._get_algorithm_strategy_type(
-        algo_type=factory.AlgorithmType.EXAREME3,
-        algo_component_types=[],
+    monkeypatch.setattr(
+        factory,
+        "exareme3_preprocessing_step_classes",
+        {
+            "local": _NoAggregationPreprocessing,
+            "global": _AggregationPreprocessing,
+        },
     )
+    controller = types.SimpleNamespace(get_worker_tasks_handlers=lambda *args: [])
+    monkeypatch.setattr(factory, "get_exareme3_controller", lambda: controller)
+    preprocessing = (
+        [
+            AnalysisPreprocessingStepDTO(
+                name="global" if preprocessing_needs_aggregation else "local",
+                variables=["x"],
+                parameters={},
+            )
+        ]
+        if preprocessing_needs_aggregation is not None
+        else None
+    )
+    request = _request(preprocessing=preprocessing)
 
-    assert strategy_type is Exareme3Strategy
+    strategy = factory.get_algorithm_execution_strategy(request, prepared=prepared)
+
+    assert type(strategy) is Exareme3Strategy
+    assert strategy._prepared is prepared
+    assert strategy._needs_aggregation is (
+        algorithm_needs_aggregation or bool(preprocessing_needs_aggregation)
+    )

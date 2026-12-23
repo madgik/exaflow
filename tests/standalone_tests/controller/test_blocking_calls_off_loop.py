@@ -1,10 +1,8 @@
 import threading
 
+from exaflow.controller.services import aggregation_context
 from exaflow.controller.services import analysis_service
 from exaflow.controller.services.exareme3 import strategies as exareme3_strategies
-from exaflow.controller.services.exareme3.strategies import (
-    Exareme3WithAggregationServerStrategy,
-)
 from exaflow.protos.aggregation_server import aggregation_server_pb2 as agg_pb2
 from tests.standalone_tests.controller.analysis_support import ANALYSIS_BODY
 from tests.standalone_tests.controller.analysis_support import ResultModel
@@ -59,10 +57,10 @@ def _aggregation_strategy(monkeypatch, configure, cleanup):
             pass
 
     monkeypatch.setattr(
-        exareme3_strategies, "ControllerAggregationClient", FakeAggregationClient
+        aggregation_context, "ControllerAggregationClient", FakeAggregationClient
     )
     patch_algorithm(monkeypatch, exareme3_strategies, _FastAlgorithm)
-    return build_strategy(Exareme3WithAggregationServerStrategy)
+    return build_strategy(needs_aggregation=True)
 
 
 def test_livez_during_aggregation_configure(monkeypatch):

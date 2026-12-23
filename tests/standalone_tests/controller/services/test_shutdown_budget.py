@@ -14,6 +14,7 @@ from exaflow.aggregation_clients.controller_aggregation_client import (
 )
 from exaflow.controller import DeploymentType
 from exaflow.controller.http import endpoints
+from exaflow.controller.services import aggregation_context
 from exaflow.controller.services import analysis_execution
 from exaflow.controller.services import controller_shutdown as shutdown
 from exaflow.controller.services.analysis_execution import reset_analysis_execution
@@ -21,9 +22,6 @@ from exaflow.controller.services.analysis_execution import run_blocking
 from exaflow.controller.services.analysis_execution import shutdown_analysis_execution
 from exaflow.controller.services.errors import ControllerShuttingDownError
 from exaflow.controller.services.exareme3 import strategies
-from exaflow.controller.services.exareme3.strategies import (
-    Exareme3WithAggregationServerStrategy,
-)
 from exaflow.controller.services.startup import stop_background_services
 from exaflow.controller.services.worker_landscape_aggregator.worker_landscape_aggregator import (
     WorkerLandscapeAggregator,
@@ -219,10 +217,10 @@ def test_shutdown_cleanup_uses_the_short_deadline(monkeypatch):
             return ResultModel(thread_name="analysis")
 
     monkeypatch.setattr(
-        strategies, "ControllerAggregationClient", FakeAggregationClient
+        aggregation_context, "ControllerAggregationClient", FakeAggregationClient
     )
     patch_algorithm(monkeypatch, strategies, FastAlgorithm)
-    strategy = build_strategy(Exareme3WithAggregationServerStrategy)
+    strategy = build_strategy(needs_aggregation=True)
 
     try:
         shutdown.begin_controller_shutdown()

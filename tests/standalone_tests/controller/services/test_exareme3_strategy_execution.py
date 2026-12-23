@@ -44,6 +44,7 @@ def strategy(monkeypatch):
     )
 
     strategy = object.__new__(Exareme3Strategy)
+    strategy._needs_aggregation = False
     strategy._analysis_request_dto = AnalysisRequestDTO(
         inputdata=AnalysisInputDataDTO(
             data_model="dementia:0.1", datasets=["ppmi0"], variables=["x"]
@@ -73,6 +74,7 @@ def strategy(monkeypatch):
     strategy._logger = logging.getLogger("test")
     strategy._worker_tasks_handlers = []
     strategy._controller = types.SimpleNamespace(
+        task_timeout=30,
         worker_landscape_aggregator=types.SimpleNamespace(
             get_metadata=lambda data_model, variable_names: {},
             get_dataset_codes=lambda data_model, labels: (
@@ -80,7 +82,7 @@ def strategy(monkeypatch):
                 if not labels
                 else [int(label.removeprefix("ppmi")) for label in labels]
             ),
-        )
+        ),
     )
     return strategy
 

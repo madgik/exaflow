@@ -12,9 +12,6 @@ from exaflow.controller.services.exareme3 import (
     get_exareme3_controller as get_exareme3_controller,
 )
 from exaflow.controller.services.exareme3.strategies import Exareme3Strategy
-from exaflow.controller.services.exareme3.strategies import (
-    Exareme3WithAggregationServerStrategy,
-)
 from exaflow.controller.services.strategy_interface import AlgorithmExecutionStrategyI
 from exaflow.controller.uid_generator import UIDGenerator
 
@@ -31,9 +28,14 @@ def get_algorithm_execution_strategy(
     algo_type = specifications.get_algorithm_type(algorithm_name)
     components = _get_required_component_types(analysis_request_dto)
     controller = _get_algorithm_controller(algo_type)
-    strategy_type = _get_algorithm_strategy_type(algo_type, components)
+    strategy_type = _get_algorithm_strategy_type(algo_type)
 
-    return strategy_type(controller, analysis_request_dto, prepared=prepared)
+    return strategy_type(
+        controller,
+        analysis_request_dto,
+        prepared=prepared,
+        needs_aggregation=ComponentType.AGGREGATION_SERVER in components,
+    )
 
 
 def _get_algorithm_controller(algo_type: AlgorithmType) -> ControllerI:
@@ -61,11 +63,8 @@ def _get_required_component_types(
 
 def _get_algorithm_strategy_type(
     algo_type: AlgorithmType,
-    algo_component_types: List[ComponentType],
 ) -> Type[Exareme3Strategy]:
     if algo_type == AlgorithmType.EXAREME3:
-        if ComponentType.AGGREGATION_SERVER in algo_component_types:
-            return Exareme3WithAggregationServerStrategy
         return Exareme3Strategy
 
     raise NotImplementedError(

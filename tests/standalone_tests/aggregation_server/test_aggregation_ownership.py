@@ -16,8 +16,8 @@ from exaflow.aggregation_clients.controller_aggregation_client import (
     ControllerAggregationClient,
 )
 from exaflow.aggregation_server.server import AggregationServer
+from exaflow.controller.services import aggregation_context
 from exaflow.controller.services.errors import ControllerShuttingDownError
-from exaflow.controller.services.exareme3 import strategies
 from exaflow.protos.aggregation_server import aggregation_server_pb2 as pb2
 from tests.standalone_tests.controller.analysis_support import build_strategy
 
@@ -115,8 +115,8 @@ def test_duplicate_lost_configure_does_not_remove_the_owners_context(monkeypatch
             cleanup,
         )
 
-    monkeypatch.setattr(strategies, "ControllerAggregationClient", factory)
-    strategy = build_strategy(strategies.Exareme3WithAggregationServerStrategy)
+    monkeypatch.setattr(aggregation_context, "ControllerAggregationClient", factory)
+    strategy = build_strategy(needs_aggregation=True)
     strategy._request_id = request_id
     strategy._context_id = request_id
     strategy._logger = logging.getLogger("aggregation-ownership")

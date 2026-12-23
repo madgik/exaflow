@@ -48,7 +48,7 @@ from exaflow.worker_communication import RunUdfSystemArgs
 TEST_DATA_PATH = Path(__file__).parents[2] / "test_data"
 N_WORKERS = 3
 # Generous grpc deadline for the in-process aggregation client; the real
-# controller passes its task timeout (see Exareme3WithAggregationServerStrategy).
+# controller passes its task timeout (see aggregation_context).
 AGG_CLIENT_TIMEOUT = 300.0
 # CSV file stem -> integer dataset code declared in the data model metadata.
 DATASET_FILES = {

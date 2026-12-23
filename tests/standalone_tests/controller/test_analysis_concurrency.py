@@ -7,7 +7,6 @@ from exaflow.controller.http import endpoints
 from exaflow.controller.http.app import app
 from exaflow.controller.services import analysis_service
 from exaflow.controller.services.exareme3 import strategies
-from exaflow.controller.services.exareme3.strategies import Exareme3Strategy
 from tests.standalone_tests.controller.analysis_support import ANALYSIS_BODY
 from tests.standalone_tests.controller.analysis_support import ResultModel
 from tests.standalone_tests.controller.analysis_support import (
@@ -120,8 +119,8 @@ def test_analysis_run_uses_a_bounded_named_executor(monkeypatch):
             return ResultModel(thread_name=name)
 
     patch_algorithm(monkeypatch, strategies, RecordingAlgorithm)
-    first = build_strategy(Exareme3Strategy)
-    second = build_strategy(Exareme3Strategy)
+    first = build_strategy()
+    second = build_strategy()
 
     async def scenario():
         first_task = asyncio.create_task(first.execute())
@@ -158,7 +157,7 @@ def test_livez_while_algorithm_run_is_blocked(monkeypatch):
             return ResultModel(thread_name=threading.current_thread().name)
 
     patch_algorithm(monkeypatch, strategies, BlockingAlgorithm)
-    strategy = build_strategy(Exareme3Strategy)
+    strategy = build_strategy()
     _patch_entrypoint(monkeypatch, lambda dto, *, prepared: strategy)
 
     try:
@@ -200,8 +199,7 @@ def test_healthcheck_is_not_starved_by_running_analyses(monkeypatch):
 
     async def scenario():
         tasks = [
-            asyncio.create_task(build_strategy(Exareme3Strategy).execute())
-            for _ in range(pool_size)
+            asyncio.create_task(build_strategy().execute()) for _ in range(pool_size)
         ]
         deadline = time.monotonic() + 3
         while started["count"] < pool_size and time.monotonic() < deadline:

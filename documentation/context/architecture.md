@@ -41,7 +41,10 @@ flowchart TD
    answered with `422`. `analysis_service.run_analysis` then delegates to
    `validate_analysis_request`, which checks prerequisites and step variable
    selections in request order and prepares the source and transformed schema.
-1. `get_algorithm_execution_strategy` selects a native Exareme3 strategy.
+1. `get_algorithm_execution_strategy` selects `Exareme3Strategy` and determines
+   whether aggregation is required from the algorithm and preprocessing specifications.
+   When required, the strategy uses the shared `aggregation_context` async context
+   manager for Configure and Cleanup around execution.
 1. The Exareme3 strategy uses the prepared source schema to construct the
    `Exareme3AlgorithmFlowEngineInterface` and passes the transformed schema to
    the algorithm wrapper.
@@ -204,7 +207,8 @@ that caller configured it.
 ## Config and Environment Model
 
 - Controller reads `EXAFLOW_CONTROLLER_CONFIG_FILE` or bundled
-  `exaflow/controller/config.toml`.
+  `exaflow/controller/config.toml`. At startup, an absent or empty aggregation
+  DNS setting selects the aggregation client's default address.
 - Worker reads `EXAFLOW_WORKER_CONFIG_FILE` or bundled
   `exaflow/worker/config.toml`.
 - Aggregation server reads `AGG_SERVER_CONFIG_FILE` or bundled

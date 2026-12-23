@@ -351,9 +351,9 @@ The pipeline below is what you usually need to reference or debug.
 
 1. **Strategy Selection and Metadata Prep**
 
-   - Exaflow algorithms use `ExaflowStrategy` /
-     `ExaflowWithAggregationServerStrategy`
-     (`exaflow/controller/services/exareme3/strategies.py`).
+   - Exaflow algorithms use `Exareme3Strategy`
+     (`exaflow/controller/services/exareme3/strategies.py`). The factory determines
+     whether the algorithm or its preprocessing requires aggregation.
    - Strategy pulls metadata through the Worker Landscape Aggregator (datasets,
      variables, CDEs) to validate that inputs exist on every worker.
    - If preprocessing requests longitudinal transforms, it calls
@@ -405,9 +405,11 @@ The pipeline below is what you usually need to reference or debug.
 1. **Aggregation Server**
 
    - UDFs that need vector aggregation set aggregation metadata in the registry.
-   - `ExaflowWithAggregationServerStrategy` configures
-     `ControllerAggregationClient`; workers use UDF aggregation clients to push
-     partial vectors and retrieve combined results.
+   - The shared `aggregation_context` async context manager
+     (`exaflow/controller/services/aggregation_context.py`) manages
+     `ControllerAggregationClient` Configure and Cleanup for aggregation-backed
+     execution. Workers use UDF aggregation clients to push partial vectors and
+     retrieve combined results.
    - Service config sits at `exaflow/aggregation_server/config.toml`; start with
      `uv run inv start-aggregation-server`.
    - The strategy must cleanup aggregation context after execution.

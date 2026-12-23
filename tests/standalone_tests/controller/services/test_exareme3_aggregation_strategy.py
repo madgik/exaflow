@@ -6,17 +6,36 @@ from concurrent.futures import Future
 import grpc
 import pytest
 
+from exaflow import AttrDict
 from exaflow.aggregation_clients.controller_aggregation_client import (
     ControllerAggregationClient,
 )
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
 from exaflow.algorithms.fedloom.exceptions import FedValueError
+from exaflow.controller import _ensure_aggregation_config
+from exaflow.controller.services import aggregation_context
 from exaflow.controller.services.controller_shutdown import SHUTDOWN_CLEANUP_TIMEOUT
 from exaflow.controller.services.errors import ControllerShuttingDownError
 from exaflow.controller.services.exareme3 import strategies
 from exaflow.protos.aggregation_server import aggregation_server_pb2 as agg_pb2
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
+
+
+@pytest.mark.parametrize(
+    "settings,expected",
+    [
+        ({}, None),
+        ({"enabled": True}, None),
+        ({"enabled": True, "dns": ""}, None),
+        ({"enabled": True, "dns": "aggregation:50051"}, "aggregation:50051"),
+    ],
+)
+def test_aggregation_dns_at_startup(settings, expected):
+    config = AttrDict({"aggregation_server": settings} if settings else {})
+    _ensure_aggregation_config(config)
+    assert config.aggregation_server.dns == expected
+    assert config.aggregation_server.enabled is bool(settings)
 
 
 class _RecordingAggregationClient:
@@ -77,9 +96,10 @@ def test_aggregation_strategy_cleans_up_and_closes_client_when_algorithm_fails(
     async def failing_execute(self):
         raise error
 
-    monkeypatch.setattr(strategies, "ControllerAggregationClient", factory)
+    monkeypatch.setattr(aggregation_context, "ControllerAggregationClient", factory)
     monkeypatch.setattr(strategies.Exareme3Strategy, "_execute", failing_execute)
-    strategy = object.__new__(strategies.Exareme3WithAggregationServerStrategy)
+    strategy = object.__new__(strategies.Exareme3Strategy)
+    strategy._needs_aggregation = True
     strategy._request_id = "req"
     strategy._context_id = "ctx"
     strategy._worker_tasks_handlers = [object(), object()]
@@ -110,13 +130,51 @@ class _DeadlineRpcError(grpc.RpcError):
 
 
 def _make_strategy(task_timeout):
-    strategy = object.__new__(strategies.Exareme3WithAggregationServerStrategy)
+    strategy = object.__new__(strategies.Exareme3Strategy)
+    strategy._needs_aggregation = True
     strategy._request_id = "req"
     strategy._context_id = "ctx"
     strategy._worker_tasks_handlers = [object(), object()]
     strategy._logger = logging.getLogger(__name__)
     strategy._controller = types.SimpleNamespace(task_timeout=task_timeout)
     return strategy
+
+
+@pytest.mark.parametrize("needs_aggregation", [False, True])
+def test_successful_execution_only_configures_aggregation_when_required(
+    monkeypatch, needs_aggregation
+):
+    calls = []
+
+    class RecordingClient(_RecordingAggregationClient):
+        def __init__(self, request_id, context_id, **kwargs):
+            assert request_id == "req"
+            assert context_id == "ctx"
+            self.calls = calls
+            calls.append("init")
+
+        def configure(self, num_workers, timeout=None):
+            assert num_workers == 2
+            return super().configure(num_workers, timeout)
+
+    async def execute(self):
+        calls.append("execute")
+        return "{}"
+
+    monkeypatch.setattr(
+        aggregation_context, "ControllerAggregationClient", RecordingClient
+    )
+    monkeypatch.setattr(strategies.Exareme3Strategy, "_execute", execute)
+    strategy = _make_strategy(task_timeout=123)
+    strategy._needs_aggregation = needs_aggregation
+
+    assert asyncio.run(strategy.execute()) == "{}"
+    expected = (
+        ["init", "configure", "execute", "cleanup", "close"]
+        if needs_aggregation
+        else ["execute"]
+    )
+    assert calls == expected
 
 
 def test_configure_and_cleanup_send_the_controller_task_timeout_as_deadline(
@@ -149,8 +207,10 @@ def test_configure_and_cleanup_send_the_controller_task_timeout_as_deadline(
     async def ok_execute(self):
         return "{}"
 
-    monkeypatch.setattr(strategies, "ControllerAggregationClient", DeadlineClient)
-    monkeypatch.setattr(strategies.Exareme3Strategy, "execute", ok_execute)
+    monkeypatch.setattr(
+        aggregation_context, "ControllerAggregationClient", DeadlineClient
+    )
+    monkeypatch.setattr(strategies.Exareme3Strategy, "_execute", ok_execute)
     strategy = _make_strategy(task_timeout=123)
 
     asyncio.run(strategy.execute())
@@ -247,7 +307,7 @@ def test_failed_configure_still_cleans_up_with_the_short_deadline(monkeypatch, e
     client_cls = type(
         "FailingConfigure", (_ConfigureFailsClient,), {"error": error, "calls": []}
     )
-    monkeypatch.setattr(strategies, "ControllerAggregationClient", client_cls)
+    monkeypatch.setattr(aggregation_context, "ControllerAggregationClient", client_cls)
     strategy = _make_strategy(task_timeout=300)
 
     with pytest.raises(type(error)):
