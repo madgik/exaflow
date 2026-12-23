@@ -12,6 +12,7 @@ from google.protobuf import wrappers_pb2
 from grpc_health.v1 import health
 from grpc_health.v1 import health_pb2
 from grpc_health.v1 import health_pb2_grpc
+from pydantic import ValidationError
 
 from exaflow.grpc_options import grpc_message_options
 from exaflow.protos.worker import worker_pb2
@@ -19,7 +20,9 @@ from exaflow.protos.worker import worker_pb2_grpc
 from exaflow.udf_result_serialization import UDF_RESULT_FORMAT_JSON_BYTES_V1
 from exaflow.udf_result_serialization import encode_udf_result
 from exaflow.worker import config as worker_config
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import udf_service
+from exaflow.worker.flower import flower_service
+from exaflow.worker.flower.export import cleanup_exports
 from exaflow.worker.utils import duck_db_csv_loader
 from exaflow.worker.worker_info import worker_info_service
 from exaflow.worker_communication import AnalysisExecutionError
@@ -28,6 +31,7 @@ from exaflow.worker_communication import CommonDataElement
 from exaflow.worker_communication import CommonDataElements
 from exaflow.worker_communication import DataModelAttributes
 from exaflow.worker_communication import DatasetsInfoPerDataModel
+from exaflow.worker_communication import FlowerPreparation
 from exaflow.worker_communication import InsufficientDataError
 from exaflow.worker_communication import RunUdfSystemArgs
 from exaflow.worker_communication import WorkerInfo
@@ -116,6 +120,12 @@ def _data_model_attributes_to_proto(
 
 class WorkerService(worker_pb2_grpc.WorkerServiceServicer):
     def __init__(self, *, health_servicer: Optional[health.HealthServicer] = None):
+        root = worker_config.flower.scratch_root
+        if root is None:
+            self._prepare_flower = flower_service.reject_preparation
+        else:
+            cleanup_exports(root, startup=True)
+            self._prepare_flower = flower_service.prepare_flower
         self._health_servicer = health_servicer
         self._set_health_status(health_pb2.HealthCheckResponse.NOT_SERVING)
         try:
@@ -193,6 +203,19 @@ class WorkerService(worker_pb2_grpc.WorkerServiceServicer):
         except Exception as exc:  # noqa: BLE001
             self._handle_exception(context, exc)
 
+    def PrepareFlower(self, request, context):
+        try:
+            preparation = FlowerPreparation.model_validate_json(request.preparation)
+        except ValidationError:
+            return context.abort(
+                grpc.StatusCode.INVALID_ARGUMENT, "Invalid Flower preparation"
+            )
+        try:
+            receipt = self._prepare_flower(request.request_id, preparation)
+            return worker_pb2.PrepareFlowerResponse(**receipt)
+        except Exception as exc:  # noqa: BLE001
+            self._handle_exception(context, exc)
+
     def RunUdf(self, request, context):
         try:
             kw_args = json.loads(request.kw_args)
@@ -240,6 +263,20 @@ def _create_grpc_server(max_workers: int) -> grpc.Server:
     )
 
 
+def _wait_for_termination(server: grpc.Server) -> None:
+    flower = worker_config.flower
+    if flower.scratch_root is None:
+        server.wait_for_termination()
+        return
+
+    # gRPC returns True only when the wait timed out and the server is still up.
+    while server.wait_for_termination(timeout=flower.cleanup_interval):
+        try:
+            cleanup_exports(flower.scratch_root)
+        except OSError:
+            LOGGER.exception("Flower export cleanup failed. Retrying next interval.")
+
+
 def serve() -> None:
     logging.basicConfig(
         level=worker_config.framework_log_level,
@@ -271,7 +308,7 @@ def serve() -> None:
         worker_pb2.DESCRIPTOR.services_by_name["WorkerService"].full_name,
     )
 
-    server.wait_for_termination()
+    _wait_for_termination(server)
     LOGGER.info("Worker gRPC server shut down.")
 
 

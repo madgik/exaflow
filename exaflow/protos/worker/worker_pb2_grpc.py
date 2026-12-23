@@ -77,6 +77,12 @@ class WorkerServiceStub:
             response_deserializer=exaflow_dot_protos_dot_worker_dot_worker__pb2.RunUdfResponse.FromString,
             _registered_method=True,
         )
+        self.PrepareFlower = channel.unary_unary(
+            "/exaflow.worker.api.WorkerService/PrepareFlower",
+            request_serializer=exaflow_dot_protos_dot_worker_dot_worker__pb2.PrepareFlowerRequest.SerializeToString,
+            response_deserializer=exaflow_dot_protos_dot_worker_dot_worker__pb2.PrepareFlowerResponse.FromString,
+            _registered_method=True,
+        )
 
 
 class WorkerServiceServicer:
@@ -118,6 +124,12 @@ class WorkerServiceServicer:
         context.set_details("Method not implemented!")
         raise NotImplementedError("Method not implemented!")
 
+    def PrepareFlower(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details("Method not implemented!")
+        raise NotImplementedError("Method not implemented!")
+
 
 def add_WorkerServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -150,6 +162,11 @@ def add_WorkerServiceServicer_to_server(servicer, server):
             servicer.RunUdf,
             request_deserializer=exaflow_dot_protos_dot_worker_dot_worker__pb2.RunUdfRequest.FromString,
             response_serializer=exaflow_dot_protos_dot_worker_dot_worker__pb2.RunUdfResponse.SerializeToString,
+        ),
+        "PrepareFlower": grpc.unary_unary_rpc_method_handler(
+            servicer.PrepareFlower,
+            request_deserializer=exaflow_dot_protos_dot_worker_dot_worker__pb2.PrepareFlowerRequest.FromString,
+            response_serializer=exaflow_dot_protos_dot_worker_dot_worker__pb2.PrepareFlowerResponse.SerializeToString,
         ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -334,6 +351,36 @@ class WorkerService:
             "/exaflow.worker.api.WorkerService/RunUdf",
             exaflow_dot_protos_dot_worker_dot_worker__pb2.RunUdfRequest.SerializeToString,
             exaflow_dot_protos_dot_worker_dot_worker__pb2.RunUdfResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True,
+        )
+
+    @staticmethod
+    def PrepareFlower(
+        request,
+        target,
+        options=(),
+        channel_credentials=None,
+        call_credentials=None,
+        insecure=False,
+        compression=None,
+        wait_for_ready=None,
+        timeout=None,
+        metadata=None,
+    ):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            "/exaflow.worker.api.WorkerService/PrepareFlower",
+            exaflow_dot_protos_dot_worker_dot_worker__pb2.PrepareFlowerRequest.SerializeToString,
+            exaflow_dot_protos_dot_worker_dot_worker__pb2.PrepareFlowerResponse.FromString,
             options,
             channel_credentials,
             insecure,

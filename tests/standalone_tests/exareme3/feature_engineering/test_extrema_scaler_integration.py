@@ -7,7 +7,8 @@ import pandas as pd
 import pytest
 
 from exaflow.algorithms.utils.inputdata_utils import Inputdata
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
+from exaflow.worker.exareme3 import udf_service
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import InsufficientDataError
@@ -17,7 +18,7 @@ from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
 def test_ordered_preprocessing_chain_uses_derived_source():
     frame = pd.DataFrame({"x": np.linspace(-4, 8, 40)})
     source = frame["x"].copy()
-    result, metadata = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    result, metadata = data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=frame,
         metadata={
             "x": {
@@ -59,9 +60,9 @@ def test_ordered_preprocessing_chain_uses_derived_source():
 
 @pytest.mark.parametrize("name", ["minmax_scaler", "maxabs_scaler"])
 def test_worker_checks_scaler_rows_before_fitting(monkeypatch, name):
-    monkeypatch.setattr(udf_service.worker_config.privacy, "minimum_row_count", 3)
+    monkeypatch.setattr(data_preparation.worker_config.privacy, "minimum_row_count", 3)
     with pytest.raises(InsufficientDataError, match="minimum required is 3"):
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data_preparation._apply_preprocessing_steps_to_data_and_metadata(
             data=pd.DataFrame({"x": [1.0, 2.0]}),
             metadata={},
             preprocessing=[
@@ -127,10 +128,10 @@ def test_worker_translates_errors_cleans_up_and_accepts_next_request(
         udf_service, "_wrap_udf_with_lazy_aggregation_if_enabled", lambda _, udf: udf
     )
     monkeypatch.setattr(
-        udf_service, "_load_worker_data_for_udf", lambda **_: frame.copy()
+        data_preparation, "load_algorithm_arrow_table", lambda **_: frame.copy()
     )
     monkeypatch.setattr(
-        udf_service, "_create_aggregation_client_if_required", lambda **_: client
+        data_preparation, "create_aggregation_client_if_required", lambda **_: client
     )
     monkeypatch.setattr(
         udf_service.exareme3_registry, "min_rows_check_required", lambda _: False

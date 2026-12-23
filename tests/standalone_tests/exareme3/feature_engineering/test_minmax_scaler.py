@@ -24,7 +24,7 @@ from exaflow.controller.services.api.analysis_request_dtos import AnalysisReques
 from exaflow.controller.services.api.analysis_request_validator import (
     _validate_and_apply_preprocessing,
 )
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import CommonDataElement
 from tests.standalone_tests.fedloom.utils.dummy_agg_client import DummyAggClient
@@ -124,7 +124,7 @@ def test_worker_preserves_endpoints_with_asymmetric_output_bounds():
         json.dumps({"preprocessing": preprocessing_steps(["x"], entry)})
     )
     result, result_metadata = (
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data_preparation._apply_preprocessing_steps_to_data_and_metadata(
             data=frame,
             metadata=deepcopy(source_metadata),
             preprocessing=transported["preprocessing"],
@@ -164,7 +164,7 @@ def test_real_worker_transport_preserves_order_sources_and_metadata(
             json.dumps({"preprocessing": preprocessing_steps(list(frame), entry)})
         )
         try:
-            return udf_service._apply_preprocessing_steps_to_data_and_metadata(
+            return data_preparation._apply_preprocessing_steps_to_data_and_metadata(
                 data=part.copy(),
                 metadata=deepcopy(original_metadata),
                 preprocessing=transported["preprocessing"],

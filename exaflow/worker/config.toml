@@ -25,3 +25,7 @@ max_message_mb = "${GRPC_MAX_MESSAGE_MB:-100}"
 [aggregation_server]
 enabled = "$AGGREGATION_SERVER_ENABLED"
 dns= "$AGGREGATION_SERVER_DNS"
+
+[flower]
+scratch_root = "${FLOWER_SCRATCH_ROOT:-}"
+cleanup_interval = "${FLOWER_CLEANUP_INTERVAL:-60}"

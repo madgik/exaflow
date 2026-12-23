@@ -5,10 +5,13 @@ from typing import Dict
 from typing import List
 from typing import Optional
 from typing import Union
+from uuid import UUID
 
+from pydantic import AwareDatetime
 from pydantic import BaseModel
 from pydantic import ConfigDict
 from pydantic import Field
+from pydantic import field_serializer
 from pydantic import field_validator
 
 from exaflow import DType
@@ -180,6 +183,13 @@ class CommonDataElement(ImmutableBaseModel):
             raise ValueError("Enumerations must be a dictionary or a code/label list.")
         return validated
 
+    @field_serializer("enumerations", when_used="json")
+    def serialize_enumerations(self, enumerations):
+        # JSON object keys would stringify the declared integer codes.
+        if enumerations is None:
+            return None
+        return [{"code": code, "label": label} for code, label in enumerations.items()]
+
     @property
     def is_categorical(self) -> bool:
         return self.type in CATEGORICAL_STAT_TYPES
@@ -256,6 +266,28 @@ class CommonDataElements(BaseModel):
                 return False
 
         return True
+
+
+class FlowerPreparation(BaseModel):
+    """Inputs for one worker's role-specific export."""
+
+    model_config = ConfigDict(extra="forbid")
+    context_id: UUID
+    inputdata: Inputdata
+    algorithm: dict
+    source_metadata: dict[str, CommonDataElement]
+    preprocessing: list[dict[str, Any]]
+    metadata: dict[str, CommonDataElement]
+    expires_at: AwareDatetime
+
+    @property
+    def datasets_by_role(self) -> dict[str, list[int]]:
+        roles = {}
+        if self.inputdata.datasets:
+            roles["training"] = self.inputdata.datasets
+        if self.inputdata.validation_datasets:
+            roles["validation"] = self.inputdata.validation_datasets
+        return roles
 
 
 class RunUdfSystemArgs(BaseModel):

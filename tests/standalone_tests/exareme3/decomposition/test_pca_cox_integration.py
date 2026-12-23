@@ -8,7 +8,8 @@ from exaflow.algorithms.exareme3.decomposition.pca import local_step as pca_loca
 from exaflow.algorithms.exareme3.linear_model.cox_regression_classical import (
     cox_regression_classical_local_step,
 )
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
+from exaflow.worker.exareme3 import udf_service
 from tests.standalone_tests.fedloom.utils.federated_algorithm_test import (
     _simulate_federated_execution,
 )
@@ -171,7 +172,7 @@ def test_pca_pc1_is_consumed_by_classical_cox():
     ]
 
     transformed, transformed_metadata = (
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data_preparation._apply_preprocessing_steps_to_data_and_metadata(
             data=data,
             metadata=_metadata(),
             preprocessing=preprocessing,

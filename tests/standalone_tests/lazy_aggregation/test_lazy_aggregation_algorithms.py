@@ -38,7 +38,7 @@ from exaflow.controller.services.api.analysis_request_dtos import AnalysisReques
 from exaflow.udf_result_serialization import decode_udf_result
 from exaflow.udf_result_serialization import encode_udf_result
 from exaflow.worker import config as worker_config
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import udf_service
 from exaflow.worker.utils.duck_db_csv_loader import load_all_csvs_from_data_folder
 from exaflow.worker.worker_info import duckdb_adapter
 from exaflow.worker.worker_info.worker_info_db import get_data_model_cdes

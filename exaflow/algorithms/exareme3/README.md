@@ -138,7 +138,7 @@ are resolved recursively; duplicate filenames are rejected.
 - Lazy aggregation (now default for aggregation UDFs):
 
   - `exareme3_udf(with_aggregation_server=True)` enables lazy aggregation.
-    The worker applies `lazy_agg` from `exaflow/worker/exareme3/lazy_aggregation`.
+    The worker applies `lazy_agg` from `exaflow/worker/exareme3/lazy_aggregation.py`.
   - Disable batching with `enable_lazy_aggregation=False`.
 
 ## Preprocessing and metadata helpers

@@ -225,15 +225,12 @@ def test_configured_limit_reaches_channel_and_server_options(monkeypatch):
     grpc_server._create_grpc_server(max_workers=1)
 
     from exaflow.aggregation_server.server import serve
-    from exaflow.worker.exareme3.udf import udf_service
+    from exaflow.worker.exareme3 import data_preparation
 
-    monkeypatch.setattr(
-        udf_service.exareme3_registry, "aggregation_server_required", lambda _: True
-    )
-    udf_service._create_aggregation_client_if_required(
+    data_preparation.create_aggregation_client_if_required(
         request_id="req-size",
         context_id="size-test-context",
-        udf_registry_key="udf",
+        requires_aggregation=True,
         preprocessing=None,
     )
     serve()

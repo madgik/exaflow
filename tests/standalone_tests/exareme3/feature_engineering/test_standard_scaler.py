@@ -33,7 +33,8 @@ from exaflow.controller.services.api.analysis_request_validator import (
 )
 from exaflow.protos.worker import worker_pb2
 from exaflow.worker import config as worker_config
-from exaflow.worker.exareme3.udf import udf_service
+from exaflow.worker.exareme3 import data_preparation
+from exaflow.worker.exareme3 import udf_service
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import CommonDataElement
@@ -166,9 +167,11 @@ def run_scaler_request(
     monkeypatch.setattr(
         udf_service, "_wrap_udf_with_lazy_aggregation_if_enabled", lambda _, udf: udf
     )
-    monkeypatch.setattr(udf_service, "_load_worker_data_for_udf", lambda **_: frame)
     monkeypatch.setattr(
-        udf_service, "_create_aggregation_client_if_required", lambda **_: client
+        data_preparation, "load_algorithm_arrow_table", lambda **_: frame
+    )
+    monkeypatch.setattr(
+        data_preparation, "create_aggregation_client_if_required", lambda **_: client
     )
     monkeypatch.setattr(
         udf_service.exareme3_registry,
@@ -353,7 +356,7 @@ def test_scaler_uses_worker_policy_without_silently_excluding_small_datasets(
     )
     original = frame.copy(deep=True)
     client = CountingClient()
-    result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    result, _ = data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=frame,
         metadata=metadata(),
         preprocessing=[scaler_step(parameters())],
@@ -372,7 +375,7 @@ def test_scaler_fits_after_handler_imputes_selected_source():
     steps = scaler_steps(parameters(), handler_variables=["crp"])
     steps[0]["parameters"]["strategies"]["crp"] = "median"
     client = CountingClient()
-    result, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    result, _ = data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=frame,
         metadata=metadata(),
         preprocessing=steps,
@@ -469,7 +472,7 @@ def test_controller_rejects_unsupported_parameters(extra):
 def test_variables_and_declared_aggregation_requirement():
     step = StandardScalerStep(variables=["crp"], params=parameters())
     assert step.transform_variables(variables=["crp"]) == ["crp", "crp__scaled"]
-    assert udf_service._preprocessing_requires_aggregation_server(
+    assert data_preparation._preprocessing_requires_aggregation_server(
         [scaler_step(parameters())]
     )
 
@@ -488,7 +491,7 @@ def test_real_worker_preprocessing_loop_forwards_derived_column():
     q1, q3 = survivors["crp"].quantile([0.25, 0.75])
     expected_crp = survivors["crp"].clip(q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1))
     result, result_metadata = (
-        udf_service._apply_preprocessing_steps_to_data_and_metadata(
+        data_preparation._apply_preprocessing_steps_to_data_and_metadata(
             data=data,
             metadata={**metadata(), **HANDLER_METADATA},
             preprocessing=[
@@ -564,7 +567,7 @@ def test_multiple_sources_preserve_order_and_values_across_workers(count, partit
                 ).encode("utf-8")
             )
             transported = json.loads(request.system_args)
-            return udf_service._apply_preprocessing_steps_to_data_and_metadata(
+            return data_preparation._apply_preprocessing_steps_to_data_and_metadata(
                 data=part.copy(),
                 metadata=deepcopy({**source_metadata, **HANDLER_METADATA}),
                 preprocessing=transported["preprocessing"],
@@ -615,7 +618,7 @@ def test_controller_rejects_duplicate_sources_with_matching_output_count():
 
 
 def test_describe_retains_its_own_small_group_masking_after_scaling():
-    data, _ = udf_service._apply_preprocessing_steps_to_data_and_metadata(
+    data, _ = data_preparation._apply_preprocessing_steps_to_data_and_metadata(
         data=pd.DataFrame(
             {"crp": [42.0, *np.arange(10.0)], "dataset": ["small", *(["large"] * 10)]}
         ),

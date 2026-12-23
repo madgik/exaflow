@@ -1,12 +1,18 @@
+import asyncio
 import json
 from ipaddress import IPv4Address
 from logging import Logger
+from typing import Protocol
 
 import grpc
 from google.protobuf import json_format
 
 from exaflow.controller.services.controller_shutdown import register_inflight_rpc
+from exaflow.controller.services.errors import WorkerTaskTimeoutError
+from exaflow.controller.services.errors import WorkerUnresponsiveError
+from exaflow.controller.worker_client.app import WorkerClientConnectionError
 from exaflow.controller.worker_client.app import WorkerClientFactory
+from exaflow.controller.worker_client.app import WorkerClientTimeoutException
 from exaflow.protos.worker import worker_pb2
 from exaflow.udf_result_serialization import UDF_RESULT_FORMAT_JSON_BYTES_V1
 from exaflow.udf_result_serialization import decode_udf_result
@@ -15,7 +21,17 @@ from exaflow.worker_communication import CommonDataElements
 from exaflow.worker_communication import DataModelAttributes
 from exaflow.worker_communication import DatasetInfo
 from exaflow.worker_communication import DatasetsInfoPerDataModel
+from exaflow.worker_communication import FlowerPreparation
 from exaflow.worker_communication import WorkerInfo
+
+
+def translate_worker_error(exc: Exception) -> Exception:
+    """Return the error the HTTP layer documents for a failed worker call."""
+    if isinstance(exc, WorkerClientTimeoutException):
+        return WorkerTaskTimeoutError()
+    if isinstance(exc, WorkerClientConnectionError):
+        return WorkerUnresponsiveError()
+    return exc
 
 
 class RunUdfCall:
@@ -42,6 +58,29 @@ class RunUdfCall:
                 f"Unsupported RunUdfResponse result format: {response.result_format!r}"
             )
         return decode_udf_result(response.result)
+
+
+class Exareme3Tasks(Protocol):
+    @property
+    def worker_id(self) -> str: ...
+
+    def run_udf(
+        self,
+        request_id: str,
+        udf_registry_key: str,
+        kw_args: dict,
+        system_args: dict,
+        timeout: int,
+    ) -> RunUdfCall: ...
+
+
+class FlowerTasks(Protocol):
+    @property
+    def worker_id(self) -> str: ...
+
+    async def prepare_flower(
+        self, request_id: str, preparation: FlowerPreparation, timeout: float
+    ) -> worker_pb2.PrepareFlowerResponse: ...
 
 
 def _proto_worker_to_model(worker: worker_pb2.WorkerInfo) -> WorkerInfo:
@@ -102,9 +141,18 @@ def _proto_attributes_to_model(
 
 
 class WorkerTasksHandler:
-    def __init__(self, worker_queue_addr: str, logger: Logger):
+    def __init__(
+        self, worker_queue_addr: str, logger: Logger, *, worker_id: str | None = None
+    ):
         self._worker_queue_addr = worker_queue_addr
         self._logger = logger
+        self._worker_id = worker_id
+
+    @property
+    def worker_id(self) -> str:
+        if self._worker_id is None:
+            raise ValueError("Worker identity is unavailable during discovery.")
+        return self._worker_id
 
     def _client(self):
         return WorkerClientFactory().get_client(self._worker_queue_addr)
@@ -208,3 +256,27 @@ class WorkerTasksHandler:
         # Register analysis UDFs so shutdown can cancel them.
         register_inflight_rpc(future)
         return RunUdfCall(self, future)
+
+    async def prepare_flower(
+        self, request_id: str, preparation: FlowerPreparation, timeout: float
+    ) -> worker_pb2.PrepareFlowerResponse:
+        client = self._client()
+        future = client.start_call(
+            "PrepareFlower",
+            worker_pb2.PrepareFlowerRequest(
+                request_id=request_id,
+                preparation=preparation.model_dump_json().encode(),
+            ),
+            timeout,
+        )
+        register_inflight_rpc(future)
+        # gRPC invokes callbacks on its own thread. Keep the event loop free.
+        loop = asyncio.get_running_loop()
+        done = asyncio.Event()
+        future.add_done_callback(lambda _: loop.call_soon_threadsafe(done.set))
+        try:
+            await done.wait()
+        except asyncio.CancelledError:
+            future.cancel()
+            raise
+        return client.finish_call("PrepareFlower", future)
