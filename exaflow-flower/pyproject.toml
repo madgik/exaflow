@@ -1,0 +1,42 @@
+[project]
+name = "exaflower"
+description = "Federated algorithms with Flower and prepared Arrow inputs"
+license = "MIT"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "flwr==1.43.0",
+    "envtoml>=0.5.0,<0.6.0",
+    "fastapi",
+    "httpx",
+    "uvicorn",
+    "xgboost-cpu==3.4.1",
+    "numpy",
+    "scikit-learn",
+    "pyarrow",
+    "pydantic>=2",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.flwr.app]
+publisher = "exaflow"
+fab-include = ["pyproject.toml", "exaflower/"]
+
+[tool.flwr.app.components]
+serverapp = "exaflower.server_app:app"
+clientapp = "exaflower.client_app:app"
+
+[tool.flwr.app.config]
+context-id = ""
+attempt = ""
+completion-port = 0
+message-timeout = 60
+roles = "{}"
+algorithm = ""
+parameters = "{}"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
