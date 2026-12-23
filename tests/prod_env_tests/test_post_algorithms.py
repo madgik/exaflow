@@ -1,10 +1,10 @@
-import json
 import re
 
 import pytest
-import requests
 
-from tests.prod_env_tests import analysis_url
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
+from tests.prod_env_tests.analysis_client import submit_analysis
 
 
 def get_parametrization_list_exception_cases():
@@ -20,7 +20,10 @@ def get_parametrization_list_exception_cases():
             "y": ["test_cde3"],
         }
     }
-    expected_response = (422, ".*Request malformed")
+    expected_response = (
+        "invalid_request",
+        "Request does not match the analysis schema or identifiers.",
+    )
     parametrization_list.append((algorithm_name, request_dict, expected_response))
 
     # ~~~~~~~~~~exception case 2~~~~~~~~~~
@@ -52,7 +55,7 @@ def get_parametrization_list_exception_cases():
         },
     }
 
-    expected_response = (460, "Data model .* does not exist.*")
+    expected_response = ("BadUserInput", "Data model .* does not exist.*")
     parametrization_list.append((algorithm_name, request_dict, expected_response))
 
     # ~~~~~~~~~~exception case 3~~~~~~~~~~
@@ -103,8 +106,8 @@ def get_parametrization_list_exception_cases():
     }
 
     expected_response = (
-        461,
-        "The algorithm could not run with the input provided because there are insufficient data.",
+        "insufficient_data",
+        "Insufficient data for this analysis.",
     )
     parametrization_list.append((algorithm_name, request_dict, expected_response))
 
@@ -115,24 +118,18 @@ def get_parametrization_list_exception_cases():
     "algorithm_name, request_dict, expected_response",
     get_parametrization_list_exception_cases(),
 )
-def test_post_algorithm_error(algorithm_name, request_dict, expected_response):
+def test_analysis_error(algorithm_name, request_dict, expected_response):
     if "algorithm" in request_dict:
         request_dict["algorithm"] = {
             **request_dict["algorithm"],
             "name": algorithm_name,
         }
-    headers = {"Content-type": "application/json", "Accept": "text/plain"}
-    request_json = json.dumps(request_dict)
-    response = requests.post(analysis_url, data=request_json, headers=headers)
-    exp_response_status, exp_response_message = expected_response
-    print(response.text)
-    assert response.status_code == exp_response_status, (
-        f"Response message: {response.text}"
-    )
-    assert re.search(exp_response_message, response.text)
+    code, pattern = expected_response
+    message = assert_failure(submit_analysis(request_dict), code)
+    assert re.search(pattern, message)
 
 
-def test_post_algorithm_with_request_id():
+def test_analysis_with_request_id():
     algorithm_name = "pca"
     request_dict = {
         "inputdata": {
@@ -158,9 +155,4 @@ def test_post_algorithm_with_request_id():
         },
         "request_id": "89aace55-60e8-4b29-958b-84cca8785120",
     }
-    headers = {"Content-type": "application/json", "Accept": "text/plain"}
-    request_json = json.dumps(request_dict)
-    response = requests.post(analysis_url, data=request_json, headers=headers)
-    assert response.status_code == 200, pytest.fail(
-        f"Algorithm did not succeed with {response.status_code=} and {response.text=}"
-    )
+    parse_response(submit_analysis(request_dict))

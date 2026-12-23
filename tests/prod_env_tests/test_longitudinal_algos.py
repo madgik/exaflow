@@ -1,6 +1,8 @@
 from copy import deepcopy
 
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 base_input = {
     "inputdata": {
@@ -53,7 +55,7 @@ def test_longitudinal_anova_oneway():
         },
     )
     response = analysis_request("anova_oneway", input)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)
 
 
 def test_longitudinal_anova_twoway():
@@ -69,7 +71,7 @@ def test_longitudinal_anova_twoway():
         },
     )
     response = analysis_request("anova_twoway", input)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)
 
 
 def test_longitudinal_linear_regression():
@@ -83,7 +85,7 @@ def test_longitudinal_linear_regression():
         },
     )
     response = analysis_request("linear_regression", input)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)
 
 
 def test_longitudinal_linear_regression_cv():
@@ -98,7 +100,7 @@ def test_longitudinal_linear_regression_cv():
         },
     )
     response = analysis_request("linear_regression_cv", input)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)
 
 
 def test_longitudinal_logistic_regression():
@@ -114,7 +116,7 @@ def test_longitudinal_logistic_regression():
         },
     )
     response = analysis_request("logistic_regression", input)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)
 
 
 def test_longitudinal_logistic_regression_error_less_strategies():
@@ -139,7 +141,7 @@ def test_longitudinal_logistic_regression_error_less_strategies():
     )
 
     response = analysis_request("logistic_regression", input)
-    assert response.status_code == 460, f"{response.status_code}: {response.content}"
+    assert_failure(response, "BadUserInput")
 
 
 def test_longitudinal_logistic_regression_cv():
@@ -155,7 +157,7 @@ def test_longitudinal_logistic_regression_cv():
         },
     )
     response = analysis_request("logistic_regression_cv", input)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)
 
 
 def test_longitudinal_naive_bayes_gaussian_cv():
@@ -171,7 +173,7 @@ def test_longitudinal_naive_bayes_gaussian_cv():
         },
     )
     response = analysis_request("naive_bayes_gaussian_cv", input)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)
 
 
 def test_longitudinal_naive_bayes_categorical_cv():
@@ -186,4 +188,4 @@ def test_longitudinal_naive_bayes_categorical_cv():
         },
     )
     response = analysis_request("naive_bayes_categorical_cv", input)
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
+    parse_response(response)

@@ -20,6 +20,22 @@ class RabbitMQSettings(BaseModel):
     publish_timeout: float = Field(default=30, gt=0)
     shutdown_drain_timeout: float = Field(default=20, ge=0, le=20)
 
+    @property
+    def _queue_prefix(self):
+        return self.request_queue.removesuffix(".requests")
+
+    @property
+    def native_queue(self):
+        return f"{self._queue_prefix}.exareme3"
+
+    @property
+    def flower_queue(self):
+        return f"{self._queue_prefix}.flower"
+
+    @property
+    def analysis_queues(self):
+        return (self.request_queue, self.native_queue, self.flower_queue)
+
     @classmethod
     def from_config(cls, values):
         enabled = TypeAdapter(
@@ -33,6 +49,6 @@ class RabbitMQSettings(BaseModel):
             raise ValueError("Enabled RabbitMQ requires an AMQP URL")
         if not self.request_queue or not self.dead_letter_queue:
             raise ValueError("RabbitMQ queue names must be nonempty")
-        if self.request_queue == self.dead_letter_queue:
+        if self.dead_letter_queue in self.analysis_queues:
             raise ValueError("Request and dead-letter queues must differ")
         return self

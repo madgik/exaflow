@@ -1,4 +1,4 @@
-"""HTTP coverage of ordered multi-column StandardScaler preprocessing."""
+"""RabbitMQ coverage of ordered multi-column StandardScaler preprocessing."""
 
 import csv
 import math
@@ -8,8 +8,10 @@ from pathlib import Path
 import pytest
 import requests
 
-from tests.prod_env_tests import analysis_url
 from tests.prod_env_tests import preprocessing_specifications_url
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
+from tests.prod_env_tests.analysis_client import submit_analysis
 
 SOURCE = "lefthippocampus"
 OUTPUT = "hippocampus__scaled"
@@ -91,27 +93,23 @@ def test_standard_scaler_source_preserved_and_output_visible_downstream(
 ):
     # The single-dataset case leaves other selected participants without rows.
     names = [f"derived_{index}" for index in range(len(sources))]
-    baseline = requests.post(
-        analysis_url,
-        json=payload([], sources, datasets=datasets, input_variables=sources),
-        timeout=(5, 120),
+    baseline = submit_analysis(
+        payload([], sources, datasets=datasets, input_variables=sources)
     )
-    assert baseline.status_code == 200, baseline.text
-    response = requests.post(
-        analysis_url,
-        json=payload(
+    baseline = parse_response(baseline)
+    response = submit_analysis(
+        payload(
             [step(variables=sources, new_column_names=names)],
             sources + names,
             datasets=datasets,
             input_variables=sources,
-        ),
-        timeout=(5, 120),
+        )
     )
-    assert response.status_code == 200, response.text
+    response = parse_response(response)
     for variable, name in zip(sources, names):
-        expected = global_stats(baseline.json(), variable)
-        source = global_stats(response.json(), variable)
-        output = global_stats(response.json(), name)
+        expected = global_stats(baseline, variable)
+        source = global_stats(response, variable)
+        output = global_stats(response, name)
         for key in ("num_dtps", "num_na", "num_total", "mean", "std", "min", "max"):
             assert source[key] == pytest.approx(expected[key])
         n = expected["num_dtps"]
@@ -159,16 +157,14 @@ def test_standard_scaler_rejects_below_minimum_and_next_request_succeeds(case):
             }
         ],
     }
-    response = requests.post(analysis_url, json=request, timeout=(5, 60))
-    assert response.status_code == 461, response.text
+    response = submit_analysis(request)
+    assert_failure(response, "insufficient_data")
 
-    following = requests.post(
-        analysis_url,
-        json=payload([step()], [SOURCE, OUTPUT], datasets=["EDSD_0"]),
-        timeout=(5, 120),
+    following = submit_analysis(
+        payload([step()], [SOURCE, OUTPUT], datasets=["EDSD_0"])
     )
-    assert following.status_code == 200, following.text
-    assert global_stats(following.json(), OUTPUT)["num_dtps"] > 1
+    following = parse_response(following)
+    assert global_stats(following, OUTPUT)["num_dtps"] > 1
 
 
 @pytest.mark.parametrize(
@@ -201,24 +197,20 @@ def test_standard_scaler_rejects_below_minimum_and_next_request_succeeds(case):
     ],
 )
 def test_standard_scaler_invalid_contract_rejected(overrides, expected_error):
-    response = requests.post(
-        analysis_url, json=payload([step(**overrides)], [SOURCE]), timeout=(5, 30)
-    )
-    assert response.status_code == 460, response.text
-    assert expected_error in response.text, response.text
+    response = submit_analysis(payload([step(**overrides)], [SOURCE]))
+    message = assert_failure(response, "BadUserInput")
+    assert expected_error in message, message
 
 
 @pytest.mark.parametrize("names", [["one"], ["one", "two", "three"]])
 def test_standard_scaler_multiple_source_output_count_mismatch(names):
     sources = [SOURCE, "righthippocampus"]
-    response = requests.post(
-        analysis_url,
-        json=payload(
+    response = submit_analysis(
+        payload(
             [step(variables=sources, new_column_names=names)],
             sources,
             input_variables=sources,
-        ),
-        timeout=(5, 30),
+        )
     )
-    assert response.status_code == 460, response.text
-    assert "must contain exactly 2" in response.text, response.text
+    message = assert_failure(response, "BadUserInput")
+    assert "must contain exactly 2" in message, message

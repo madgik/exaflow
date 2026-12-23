@@ -2,8 +2,8 @@ from exaflow.algorithms.exareme3.cluster.kmeans import KMeansReusablePreprocessi
 from exaflow.algorithms.exareme3.cluster.kmeans import (
     build_kmeans_preprocessing_parameters,
 )
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
-from tests.algorithm_validation_tests.exareme3.conftest import parse_response
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import parse_response
 
 
 def _inputdata():

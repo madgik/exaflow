@@ -7,7 +7,7 @@ from exaflow.controller.http import endpoints
 from exaflow.controller.http.error_handlers import register_error_handlers
 from exaflow.controller.http.request_body_limit import RequestBodyLimitMiddleware
 from exaflow.controller.services import get_worker_landscape_aggregator
-from exaflow.controller.services.rabbitmq.consumer import AnalysisConsumer
+from exaflow.controller.services.rabbitmq.consumer import AnalysisIntake
 from exaflow.controller.services.rabbitmq.settings import RabbitMQSettings
 
 
@@ -16,7 +16,7 @@ async def lifespan(_app: FastAPI):
     # Validate configuration before starting resources, without connecting to AMQP.
     settings = RabbitMQSettings.from_config(ctrl_config.get("rabbitmq", {}))
     await endpoints.startup()
-    consumer = AnalysisConsumer(
+    consumer = AnalysisIntake(
         settings,
         lambda: get_worker_landscape_aggregator().initial_refresh_complete.is_set(),
     )

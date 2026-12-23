@@ -8,6 +8,7 @@ from exaflow.controller.services.api.algorithm_spec_dtos import specifications
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
 from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
 from exaflow.controller.services.controller_interface import ControllerI
+from exaflow.controller.services.errors import FlowerUnavailableError
 from exaflow.controller.services.exareme3 import (
     get_exareme3_controller as get_exareme3_controller,
 )
@@ -26,6 +27,8 @@ def get_algorithm_execution_strategy(
 
     algorithm_name = analysis_request_dto.algorithm.name
     algo_type = specifications.get_algorithm_type(algorithm_name)
+    if algo_type == AlgorithmType.FLOWER:
+        raise FlowerUnavailableError()
     components = _get_required_component_types(analysis_request_dto)
     controller = _get_algorithm_controller(algo_type)
     strategy_type = _get_algorithm_strategy_type(algo_type)

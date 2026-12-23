@@ -160,6 +160,9 @@ def test_scaffold_creates_domain_package_and_preserves_core_family(tmp_path):
     assert "class Example:" in core.read_text()
     assert not (tmp_path / "exaflow/algorithms/exareme3/example.py").exists()
     prod_test = (tmp_path / "tests/prod_env_tests/test_example.py").read_text()
+    assert (
+        "from tests.prod_env_tests.analysis_client import analysis_request" in prod_test
+    )
     assert "algorithm_layout" not in prod_test
     assert "sys.path" not in prod_test
 

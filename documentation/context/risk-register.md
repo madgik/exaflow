@@ -38,11 +38,12 @@ Rollback is a revert of these changes, restoring the corresponding exposures.
 
 Broker persistence adds storage for analysis results and dead letters. Bound
 message size, queue growth, and retention; provide credentials through existing
-configuration/Secrets and keep URLs out of logs. AMQP is disabled by default and
-normal deployments provide an external broker. HTTP and AMQP share one analysis
-capacity limit; other HTTP routes remain independent.
+configuration/Secrets and keep URLs out of logs. Helm defaults to an
+external broker. Grant the controller access to both internal executor queues.
+HTTP mode is for tests and manual runs. Its bounded thread pool can accumulate
+unbounded pending work under sustained load.
 
-A sustained queue backlog can reject HTTP analyses with 503. Reply failures
+Reply failures
 must remain isolated from the consuming channel. Publish on a separate AMQP
 connection so a memory or disk alarm cannot block acknowledgements. Finished
 replies retained for redelivery are bounded to five minutes, 128 entries, and

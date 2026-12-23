@@ -44,8 +44,9 @@ controller:
   shutdown_timeout: 60
   shutdown_grace_margin: 20
 
-# Required external broker; the chart does not provision RabbitMQ.
+# Enable RabbitMQ intake with an external broker, or disable for HTTP intake.
 rabbitmq:
+  enabled: true
   existing_secret: "exaflow-rabbitmq"
   url_secret_key: "url"
   request_queue: "exaflow.analysis.requests"

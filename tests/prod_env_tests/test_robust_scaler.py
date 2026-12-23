@@ -1,4 +1,4 @@
-"""HTTP regression tests of robust scaling and downstream derived columns."""
+"""RabbitMQ regression tests of robust scaling and downstream derived columns."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -9,8 +9,10 @@ import pytest
 import requests
 from sklearn.preprocessing import RobustScaler as ReferenceScaler
 
-from tests.prod_env_tests import analysis_url
 from tests.prod_env_tests import preprocessing_specifications_url
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
+from tests.prod_env_tests.analysis_client import submit_analysis
 
 SOURCE = "lefthippocampus"
 OUTPUT = "hippocampus_robust"
@@ -48,7 +50,7 @@ def payload(steps, sources, outputs, datasets):
 
 
 def post(request):
-    return requests.post(analysis_url, json=request, timeout=(5, 120))
+    return submit_analysis(request)
 
 
 def global_stats(result, variable):
@@ -107,17 +109,17 @@ def test_reference_accuracy_sources_preserved_and_outputs_visible(datasets, sour
     # One-dataset requests can skip workers with no selected rows.
     names = [f"robust_{i}" for i in range(len(sources))]
     baseline = post(payload([], sources, sources, datasets))
-    assert baseline.status_code == 200, baseline.text
+    baseline = parse_response(baseline)
     response = post(payload([step(sources, names)], sources, sources + names, datasets))
-    assert response.status_code == 200, response.text
+    response = parse_response(response)
     fixture = np.column_stack(
         [fixture_values(tuple(datasets), source) for source in sources]
     )
     complete_rows = ~np.isnan(fixture).any(axis=1)
     for source, name, valid in zip(sources, names, fixture[complete_rows].T):
-        before = global_stats(baseline.json(), source)
-        original = global_stats(response.json(), source)
-        output = global_stats(response.json(), name)
+        before = global_stats(baseline, source)
+        original = global_stats(response, source)
+        output = global_stats(response, name)
         for key in ["num_dtps", "num_na", "num_total", "mean", "std", "min", "max"]:
             assert original[key] == pytest.approx(before[key])
         assert output["num_dtps"] == len(valid)
@@ -168,15 +170,15 @@ def test_invalid_public_contract_rejected(sources, names, extra):
         ["EDSD_0"],
     )
     response = post(request)
-    assert response.status_code == 460, response.text
+    assert_failure(response, "BadUserInput")
 
 
 def test_categorical_reference_is_rejected():
     response = post(
         payload([step(["gender"], [OUTPUT])], ["gender"], ["gender"], ["EDSD_0"])
     )
-    assert response.status_code == 460, response.text
-    assert "preprocessing input" in response.text
+    message = assert_failure(response, "BadUserInput")
+    assert "preprocessing input" in message
 
 
 def test_empty_population_failure_releases_aggregation_for_next_request():
@@ -197,11 +199,11 @@ def test_empty_population_failure_releases_aggregation_for_next_request():
         ],
     }
     response = post(request)
-    assert response.status_code == 461, response.text
-    assert "insufficient data" in response.text
+    message = assert_failure(response, "insufficient_data")
+    assert "Insufficient data" in message
     following = post(payload([step()], [SOURCE], [SOURCE, OUTPUT], ["EDSD_0"]))
-    assert following.status_code == 200, following.text
-    assert global_stats(following.json(), OUTPUT)["num_dtps"] > 1
+    following = parse_response(following)
+    assert global_stats(following, OUTPUT)["num_dtps"] > 1
 
 
 def test_request_chain_can_use_previous_derived_output():
@@ -212,8 +214,8 @@ def test_request_chain_can_use_previous_derived_output():
         ["EDSD_0"],
     )
     response = post(request)
-    assert response.status_code == 200, response.text
-    first = global_stats(response.json(), OUTPUT)
-    second = global_stats(response.json(), "second_robust")
+    response = parse_response(response)
+    first = global_stats(response, OUTPUT)
+    second = global_stats(response, "second_robust")
     for key in ["mean", "std", "min", "max"]:
         assert second[key] == pytest.approx(first[key], rel=0.02, abs=0.02)

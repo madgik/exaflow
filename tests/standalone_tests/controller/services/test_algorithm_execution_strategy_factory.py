@@ -20,6 +20,7 @@ from exaflow.controller.services.api.analysis_request_dtos import (
 )
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
 from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
+from exaflow.controller.services.errors import FlowerUnavailableError
 from exaflow.controller.services.exareme3.strategies import Exareme3Strategy
 
 
@@ -129,3 +130,14 @@ def test_factory_selects_one_strategy_with_aggregation_requirement(
     assert strategy._needs_aggregation is (
         algorithm_needs_aggregation or bool(preprocessing_needs_aggregation)
     )
+
+
+def test_flower_execution_unavailable_until_runtime_is_installed(monkeypatch, prepared):
+    request = _request(preprocessing=None)
+    monkeypatch.setitem(
+        factory.specifications.enabled_algorithms,
+        request.algorithm.name,
+        types.SimpleNamespace(type=factory.AlgorithmType.FLOWER),
+    )
+    with pytest.raises(FlowerUnavailableError):
+        factory.get_algorithm_execution_strategy(request, prepared=prepared)

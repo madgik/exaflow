@@ -9,8 +9,9 @@ from exaflow.algorithms.exareme3.cluster.kmeans import (
     build_kmeans_preprocessing_parameters,
 )
 from exaflow.algorithms.exareme3.cluster.kmeans import make_kmeans_input_fingerprint
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
-from tests.algorithm_validation_tests.exareme3.conftest import parse_response
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 DATA_MODEL = "dementia:0.1"
 DATASETS = [f"EDSD_{index}" for index in range(10)]
@@ -130,6 +131,6 @@ def test_controller_rejects_modified_or_unsigned_replay(creator_parameters, tamp
         },
         drop_na=False,
     )
-    assert response.status_code == 460, response.text
-    assert '"coefficients"' not in response.text
-    assert "signature" in response.text or "replay payload" in response.text
+    message = assert_failure(response, "BadUserInput")
+    assert '"coefficients"' not in message
+    assert "signature" in message or "replay payload" in message

@@ -159,11 +159,17 @@ async def rabbitmq_health(request: Request):
 
 
 @router.post("/analysis")
-async def run_analysis(analysis_request: AnalysisRequestDTO):
+async def run_analysis(request: Request, analysis_request: AnalysisRequestDTO):
+    if request.app.state.rabbitmq.settings.enabled:
+        return Response(
+            "HTTP analysis intake is disabled. Submit through RabbitMQ.",
+            status_code=503,
+            media_type="text/plain",
+        )
     # Each algorithm has its own result model, and the strategy returns it
     # already serialized, so the JSON is passed through as it is.
     return Response(
-        await analysis_service.run_analysis(analysis_request),
+        content=await analysis_service.run_analysis(analysis_request),
         media_type="application/json",
     )
 

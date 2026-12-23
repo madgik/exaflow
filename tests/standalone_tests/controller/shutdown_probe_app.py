@@ -19,14 +19,16 @@ import grpc
 from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 
+from exaflow.algorithms.specifications import AlgorithmType
 from exaflow.controller.http import endpoints
 from exaflow.controller.services import set_worker_landscape_aggregator
-from exaflow.controller.services.analysis_execution import analysis_slot
 from exaflow.controller.services.analysis_execution import run_blocking
 from exaflow.controller.services.analysis_execution import start_analysis_execution
+from exaflow.controller.services.analysis_execution import track_analysis
 from exaflow.controller.services.controller_shutdown import register_inflight_rpc
-from exaflow.controller.services.rabbitmq.consumer import AnalysisConsumer
-from exaflow.controller.services.rabbitmq.consumer import AnalysisReply
+from exaflow.controller.services.rabbitmq.consumer import RabbitMQConsumer
+from exaflow.controller.services.rabbitmq.handlers import AnalysisExecutor
+from exaflow.controller.services.rabbitmq.handlers import AnalysisReply
 from exaflow.controller.services.rabbitmq.settings import RabbitMQSettings
 from tests.standalone_tests.controller.analysis_support import ANALYSIS_BODY
 
@@ -66,9 +68,13 @@ _wait = grpc.insecure_channel(f"127.0.0.1:{_port}").unary_unary("/probe.Probe/Wa
 async def _lifespan(_app: FastAPI):
     set_worker_landscape_aggregator(_Landscape())
     start_analysis_execution()
-    _app.state.rabbitmq = _QueueProbeConsumer(
-        RabbitMQSettings(shutdown_drain_timeout=0.1, operation_timeout=1),
+    settings = RabbitMQSettings(shutdown_drain_timeout=0.1, operation_timeout=1)
+    _app.state.rabbitmq = RabbitMQConsumer(
+        settings,
         lambda: True,
+        queue_name=settings.native_queue,
+        limit=1,
+        handler=_QueueProbeExecutor(AlgorithmType.EXAREME3, settings.max_result_bytes),
     )
     try:
         yield
@@ -103,7 +109,7 @@ async def ping():
 
 @app.get("/analysis/{name}", response_class=PlainTextResponse)
 async def analysis(name: str):
-    async with analysis_slot():
+    async with track_analysis():
         try:
             return await run_blocking(_analysis, name)
         finally:
@@ -113,9 +119,9 @@ async def analysis(name: str):
             await run_blocking(_event, f"{name}:cleanup-ran")
 
 
-class _QueueProbeConsumer(AnalysisConsumer):
+class _QueueProbeExecutor(AnalysisExecutor):
     async def _execute(self, request):
-        async with analysis_slot(wait_for_capacity=True):
+        async with track_analysis():
             try:
                 await run_blocking(_analysis, request.request_id)
                 return AnalysisReply(status="succeeded", result={})
@@ -158,7 +164,7 @@ async def queue_analysis(name: str):
     connection = SimpleNamespace(is_closed=False, channel=open_channel)
     runtime = app.state.rabbitmq
     runtime.publish_connection = connection
-    await runtime.handlers.acquire()
+    await runtime._wait_for_delivery_capacity()
     task = asyncio.create_task(runtime.handle(message, connection))
     runtime.deliveries.add(task)
     task.add_done_callback(runtime._delivery_done)

@@ -26,7 +26,6 @@
                 }
             },
             "output": {
-                "status_code": 200,
                 "variables": [
                     "lefthippocampus"
                 ],
@@ -76,7 +75,6 @@
                 }
             },
             "output": {
-                "status_code": 200,
                 "variables": [
                     "subjectageyears"
                 ],
@@ -129,7 +127,6 @@
                 }
             },
             "output": {
-                "status_code": 200,
                 "variables": [
                     "rightpallidum"
                 ],
@@ -185,7 +182,6 @@
                 }
             },
             "output": {
-                "status_code": 200,
                 "variables": [
                     "lefthippocampus",
                     "subjectageyears"
@@ -264,7 +260,6 @@
                 }
             },
             "output": {
-                "status_code": 460,
                 "drop_na": false,
                 "message_contains": "should not be categorical"
             }
@@ -310,7 +305,6 @@
                 }
             },
             "output": {
-                "status_code": 460,
                 "drop_na": false,
                 "message_contains": "Invalid outlier fold"
             }
@@ -356,7 +350,6 @@
                 }
             },
             "output": {
-                "status_code": 460,
                 "drop_na": false,
                 "message_contains": "should be of type: real"
             }

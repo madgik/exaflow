@@ -1,4 +1,4 @@
-"""Public HTTP contract and independent fixture references for log1p_transformer."""
+"""Production contract and independent fixture references for log1p_transformer."""
 
 import numpy as np
 import pytest

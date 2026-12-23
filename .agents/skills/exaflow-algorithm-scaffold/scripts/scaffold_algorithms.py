@@ -598,8 +598,8 @@ def prod_validation_test_template(algorithm: str) -> str:
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.helpers import analysis_request
-from tests.algorithm_validation_tests.exareme3.helpers import parse_response
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import parse_response
 from tests.algorithm_validation_tests.exareme3.helpers import get_test_params
 
 algorithm_name = "{algorithm}"

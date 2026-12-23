@@ -1,14 +1,17 @@
 # Analysis submission through RabbitMQ
 
-RabbitMQ is an optional second transport for the existing analysis service.
-HTTP routes, response formats, and algorithm result shapes remain unchanged.
+Use `rabbitmq.enabled` to choose one intake per deployment. Helm defaults to
+RabbitMQ. Local deployments default to HTTP for tests and manual runs. With
+RabbitMQ enabled, valid HTTP analysis submissions return 503 even during a
+broker outage. Metadata, specifications and health endpoints stay available.
 Both transports validate request IDs using the shared rule below. There is no
 job database or HTTP result polling endpoint.
 
 ## Execution and identifiers
 
-The FastAPI lifespan starts one asynchronous consumer after the first worker
-landscape refresh. HTTP and AMQP share an asyncio loop; blocking native analysis
+After the first worker landscape refresh, the FastAPI lifespan starts a router
+and a native executor in RabbitMQ mode. HTTP mode starts neither.
+HTTP and AMQP share an asyncio loop; blocking native analysis
 work stays in the dedicated analysis executor. The landscape refresher retains
 its existing background thread. Broker connection failures do not prevent HTTP
 startup or operation.
@@ -73,19 +76,21 @@ before analysis execution. That channel is opened on a dedicated publisher
 connection (`exaflow-analysis-publisher`), not on the connection that consumes
 requests and sends `basic.ack`. The check adds a channel and one broker round
 trip. Missing queues dead-letter the request without running the analysis.
-There are no queue-prefix restrictions or additional application permission
-checks; the broker is dedicated to Exaflow.
+The intake, executor and dead-letter queues cannot serve as reply destinations.
 
-The consumer parses the DTO, waits for shared analysis capacity, then validates
-against current worker metadata and constructs the execution strategy. HTTP
-keeps its original validation/admission order. Both transports share
-`max_concurrent_experiments`; there are no reserved slots. Other HTTP endpoints
-do not acquire analysis slots. Queue prefetch and active delivery handlers are
-bounded by that same limit, also across reconnects.
+The router and executor use the same parser to validate `AnalysisRequestDTO`
+and match the request ID to the AMQP correlation ID. Malformed requests receive
+`invalid_request` before forwarding. The router uses prefetch 4 and forwards
+native requests unchanged to `exaflow.analysis.exareme3`. Only the executor
+checks algorithm requirements and worker metadata. Its prefetch and thread pool
+are sized by `max_concurrent_experiments`. Surviving work counts toward this
+limit during reconnect. HTTP mode uses the same bounded thread pool, with no
+capacity rejection. Excess submissions can accumulate in memory.
 
-A sustained queue backlog can keep HTTP `POST /analysis` returning 503 until
-waiting queue analyses have been admitted. This shared-capacity policy is
-intentional; metadata and health routes remain available.
+The controller also declares `exaflow.analysis.flower` for future use. There is
+no Flower consumer yet. The router selects the executor queue from the enabled
+specification's type. Keep Flower specifications disabled until the consumer is
+available. Unregistered names, including `xgboost`, receive `BadRequest`.
 
 Replies contain parsed result JSON, rather than a JSON string inside JSON:
 
@@ -109,8 +114,11 @@ Validation and algorithm errors are terminal replies, not automatic retry jobs.
 
 ## Delivery, recovery, and shutdown
 
-A request is acknowledged only after a persistent reply has been routed and
-confirmed by the broker. Missing routing metadata, missing destinations,
+The router acknowledges intake after a mandatory, confirmed forward or a
+confirmed terminal error reply. A failed or uncertain handoff produces
+`analysis_forwarding_failed`. Only the error reply is retried in that delivery.
+A timeout can still mean the executor received the request. The executor
+acknowledges after a persistent, confirmed reply. Missing routing metadata, missing destinations,
 unroutable replies, and negative broker confirmations dead-letter only the
 affected request. Each delivery publishes through an isolated reply channel on
 the publisher connection. These failures do not close the consuming channel or
@@ -163,7 +171,7 @@ Uvicorn's existing HTTP drain precedes the lifespan hook.
 
 ## Configuration and provisioning
 
-AMQP defaults to disabled. Provision an external RabbitMQ 4.x broker; the normal
+Provision an external RabbitMQ 4.x broker; the normal
 Helm chart does not install it. Use one controller replica and one Uvicorn process.
 Disabled consumption ignores broker-specific settings. When enabled, invalid
 configuration fails startup; an unreachable broker retries independently of HTTP.
@@ -184,7 +192,7 @@ set `url = "${RABBITMQ_URL:-}"`. Run the existing config-generation task.
 Credentials are interpolated by the controller loader, not written into the
 sample file. Never commit generated private configuration.
 
-For Helm, RabbitMQ is always on. Supply `rabbitmq.existing_secret` containing
+For Helm, set `rabbitmq.enabled=false` for HTTP. When enabled, supply `rabbitmq.existing_secret` containing
 an AMQP URL at `rabbitmq.url_secret_key` (default `url`). Other settings are wired
 through the controller's TOML template:
 
@@ -215,8 +223,8 @@ waits plus analysis and reply publication. The test broker uses two hours.
 Persistent broker storage and high availability remain deployment responsibilities.
 
 `GET /healthcheck/rabbitmq` returns enabled/connected/consuming state, active job
-count, and the last safe error type. The JSON fields are unchanged. `connected`
-is true only when both the consumer and publisher connections are open, so a
+count, and the last safe error type. The `consumers` field reports router and exareme3 states. Aggregate `connected`
+is true only when all consumer and publisher connections are open, so a
 dropped publisher is unavailable even if the subscription is still up. It returns
 503 when enabled but not both connected and consuming, and 200 when disabled or
 ready. Existing `/livez` and `/healthcheck` semantics remain unchanged. Background
@@ -238,7 +246,7 @@ reply queue when retrying the same logical request.
 
 ## Testing and rollback
 
-- Standalone tests use fake AMQP boundaries for parsing, admission, replies,
+- Standalone tests use fake AMQP boundaries for parsing, routing, replies,
   acknowledgements, reconnect decisions, health, limits, and shutdown. Real gRPC
   aggregation tests check attempt isolation and cleanup ownership. Uvicorn process
   tests cover cancellation of queue analyses that run in executor threads.
@@ -248,21 +256,26 @@ reply queue when retrying the same logical request.
   transient publish retries, completed-result reuse, and cache bounds.
 - Algorithm validation tests continue submitting through HTTP, with no RabbitMQ
   dependency or transport mocks.
-- Production environment tests deploy pinned `rabbitmq:4.4.1` in kind with
+- CI runs one production suite against one RabbitMQ-enabled deployment.
+  Production environment tests deploy pinned `rabbitmq:4.4.1` in kind with
   persistent storage and an isolated generated Secret. The broker requests
   512Mi and limits memory to 2Gi. Kind nodes have no memory cap, the pod is
   created after image builds, and the public GitHub runner has 16 GiB, so the
   limit has room. The default high watermark is 0.6 of that limit. Set
-  `RABBITMQ_TEST_URL` to enable the AMQP cases. `RABBITMQ_TEST_RECOVERY=1`
+  `RABBITMQ_TEST_URL` for all production tests. `RABBITMQ_TEST_RECOVERY=1`
   additionally permits replacing the test
   controller and restarting this dedicated test broker; never use that flag
-  against a shared or production deployment. CI enables it only in a separate
-  recovery step after the normal production test suite. Recovery cleanup waits
+  against a shared or production deployment. CI runs recovery in the same serial suite. Recovery cleanup waits
   for the replacement controller rollout and HTTP/AMQP readiness before returning.
   The test broker uses NodePort 30001, mapped to localhost port 5679 by kind;
   this endpoint survives broker restarts without a port-forward process.
 
-Disable consumption to roll back the transport; pending durable requests stay in
-the broker and HTTP remains usable. Revert protocol changes across controller,
-workers, and aggregation server together. Retention and dead-letter inspection
-must be considered before removing broker resources.
+## Deployment and rollback
+
+Producers keep publishing to `exaflow.analysis.requests`. Grant the controller
+access to both internal queues. For custom intake names, the controller strips
+a trailing `.requests` before appending `.exareme3` or `.flower`.
+
+Before reverting to a controller without the router, pause producers and drain
+the intake and executor queues. Switching to HTTP leaves durable messages on
+the broker.

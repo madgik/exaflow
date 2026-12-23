@@ -695,7 +695,7 @@ The API returns the following error statuses:
 | `400` | Invalid request or filter format error. | Treat as client payload/schema issue. |
 | `413` | Request body larger than 16 MiB, or gRPC message exceeded the configured size limit. | Reduce variables, factor levels, or result size and retry. |
 | `422` | Request body is not JSON or does not match the request schema. | Treat as client payload/schema issue. |
-| `503` | The controller is already running its maximum number of concurrent analyses. | Retry later. The limit is `max_concurrent_experiments`. |
+| `503` | RabbitMQ intake is enabled or the requested Flower runtime is unavailable. | Use the configured transport and an available algorithm. |
 | `460` | Semantic user-input validation error. | Show the server message near the relevant form field when possible. |
 | `461` | Insufficient data for algorithm execution. | Explain that the chosen datasets/filters/variables do not leave enough usable data. |
 | `462` | The accepted analysis could not produce a valid result, for example because it did not converge. | Show the server explanation without treating the input as incorrect. |
@@ -726,14 +726,14 @@ ______________________________________________________________________
 - Algorithm/preprocessing names:
   - `exaflow/algorithms/specifications.py`
 
-## Optional RabbitMQ transport
+## Analysis intake
 
-`POST /analysis` keeps its current body, response, and error behavior. An optional
-RabbitMQ consumer accepts the same analysis JSON and publishes a correlated
-success/failure envelope; see [RabbitMQ analysis submission](rabbitmq-analysis.md).
+With `rabbitmq.enabled=true`, submit analysis JSON through
+[RabbitMQ](rabbitmq-analysis.md). Valid `POST /analysis` requests return 503.
+With the setting disabled, HTTP accepts analyses without a capacity rejection.
+Specifications and metadata remain available in either mode.
 
 `GET /healthcheck/rabbitmq` reports `enabled`, `connected`, `consuming`,
-`active_jobs`, and `last_error` (a safe error type or null). Its status is 503 when
+`active_jobs`, per-subscription `consumers`, and `last_error` (a safe error type or null). Its status is 503 when
 enabled but unavailable, otherwise 200. It does not change `/livez` or worker
-health checks. The aggregate HTTP/AMQP analysis limit is shared; only analysis
-submissions acquire a slot.
+health checks.

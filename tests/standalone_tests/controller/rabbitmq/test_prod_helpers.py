@@ -1,12 +1,10 @@
 """Catch production request and recovery-harness regressions without a cluster."""
 
-import asyncio
 import json
 import subprocess
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
-from unittest.mock import Mock
 
 import pytest
 
@@ -16,22 +14,46 @@ from exaflow.controller.services.api.analysis_request_validator import (
     _validate_required_preprocessing,
 )
 from tests.algorithm_validation_tests.exareme3 import helpers
+from tests.prod_env_tests import analysis_client
 from tests.prod_env_tests import test_rabbitmq_analysis as prod
 
 
-def test_production_pca_payload_satisfies_preprocessing_contract_and_matches_http(
-    monkeypatch,
-):
+@pytest.mark.parametrize("mismatched_id", [False, True])
+def test_production_pca_submission_checks_reply_id(monkeypatch, mismatched_id):
     body = prod.payload()
     request = AnalysisRequestDTO.model_validate(body)
     _validate_required_preprocessing(
         exareme3_algorithm_classes["pca"].get_specification(),
         request.preprocessing,
     )
-    post = Mock(return_value=SimpleNamespace(status_code=200, content=b"{}"))
-    monkeypatch.setattr(helpers.requests, "post", post)
-    helpers.analysis_request("pca", body)
-    assert json.loads(post.call_args.kwargs["data"]) == body
+    publish = AsyncMock()
+    channel = SimpleNamespace(default_exchange=SimpleNamespace(publish=publish))
+    result = {"status": "succeeded", "result": {"n_obs": 10}}
+    reply = SimpleNamespace(
+        correlation_id="wrong" if mismatched_id else body["request_id"],
+        body=json.dumps(result).encode(),
+        ack=AsyncMock(),
+    )
+    replies = SimpleNamespace(name="replies", get=AsyncMock(return_value=reply))
+
+    @asynccontextmanager
+    async def broker():
+        yield None, channel, replies
+
+    monkeypatch.setattr(analysis_client, "broker", broker)
+    if mismatched_id:
+        with pytest.raises(AssertionError):
+            analysis_client.analysis_request("pca", body)
+        return
+    response = analysis_client.analysis_request("pca", body)
+    assert analysis_client.parse_response(response) == result["result"]
+    publish.assert_awaited_once()
+    assert publish.call_args.kwargs["routing_key"] == "exaflow.analysis.requests"
+    sent = publish.call_args.args[0]
+    assert sent.correlation_id == body["request_id"]
+    assert sent.reply_to == replies.name
+    assert json.loads(sent.body) == body
+    reply.ack.assert_awaited_once()
     steps = [step.name for step in request.preprocessing]
     assert steps.count("missing_values_handler") == 1
 

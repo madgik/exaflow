@@ -1,13 +1,13 @@
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
-from tests.algorithm_validation_tests.exareme3.conftest import parse_response
 from tests.algorithm_validation_tests.exareme3.test_naive_bayes_gaussian import (
     cv_inputs,
 )
 from tests.algorithm_validation_tests.exareme3.test_naive_bayes_gaussian import (
     get_test_inputs,
 )
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import parse_response
 
 
 @pytest.mark.parametrize("test_input", get_test_inputs(cv_inputs))

@@ -109,7 +109,7 @@ uv run pytest tests/algorithm_validation_tests/exareme3 --verbosity=4
 ```
 
 Prod environment tests require Docker, kind, Helm, Kubernetes resources, built
-images, and generated worker data paths:
+images, generated worker data paths and a private `RABBITMQ_TEST_URL`.
 
 ```bash
 uv run pytest tests/prod_env_tests --verbosity=4
@@ -170,7 +170,7 @@ CI also builds the package and smoke-tests the wheel.
 ## RabbitMQ transport
 
 Focused fake-AMQP tests live in `tests/standalone_tests/controller/rabbitmq`.
-Controller concurrency and Uvicorn shutdown tests cover shared admission and queue
+Controller concurrency and Uvicorn shutdown tests cover exclusive intake, prefetch and queue
 cancellation; aggregation gRPC tests cover independent execution contexts.
 Algorithm validation stays on HTTP and requires no broker.
 
@@ -202,11 +202,11 @@ reliable measure of analysis executions.
 
 Production tests provision `tests/prod_env_tests/deployment_configs/rabbitmq.yaml`
 in kind, pinned to RabbitMQ 4.4.1 with a 2Gi memory limit. `RABBITMQ_TEST_URL`
-enables real-broker cases; the CI-only
-`RABBITMQ_TEST_RECOVERY=1` flag permits restarting the dedicated test broker and
-replacing its test controller. CI sets that flag only in a separate recovery
-step after the normal production suite, and recovery cleanup waits for controller
-rollout and transport readiness, including on failures. Broker access uses kind
+is required. All analyses use `tests/prod_env_tests/analysis_client.py`.
+HTTP remains available for health, metadata and landscape operations.
+CI runs one serial suite on one deployment. Only set `RABBITMQ_TEST_RECOVERY=1`
+on a dedicated test cluster. The recovery test restarts the broker and replaces
+the controller, then waits for readiness before returning. Broker access uses kind
 host port 5679 mapped to NodePort 30001 instead of a restart-sensitive port-forward.
-Queue and HTTP parity cases share the existing request builder, including required
+Production and local algorithm validation share the payload builder, including required
 missing-value preprocessing. See `documentation/rabbitmq-analysis.md`.

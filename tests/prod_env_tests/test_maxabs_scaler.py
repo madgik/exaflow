@@ -1,10 +1,12 @@
-"""HTTP integration of max-absolute derived outputs with downstream Describe."""
+"""RabbitMQ integration of max-absolute derived outputs with downstream Describe."""
 
 import pytest
 import requests
 
-from tests.prod_env_tests import analysis_url
 from tests.prod_env_tests import preprocessing_specifications_url
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
+from tests.prod_env_tests.analysis_client import submit_analysis
 
 
 def payload(sources, *, steps=None, outputs=None, datasets=None):
@@ -81,22 +83,16 @@ def test_maxabs_scaler_public_specification():
 )
 def test_maxabs_scaler_preserves_sources_and_exposes_pooled_outputs(datasets, sources):
     names = [f"maxabs_{index}" for index in range(len(sources))]
-    baseline = requests.post(
-        analysis_url, json=payload(sources, datasets=datasets), timeout=(5, 120)
+    baseline = submit_analysis(payload(sources, datasets=datasets))
+    baseline = parse_response(baseline)
+    response = submit_analysis(
+        payload(sources, steps=[step(sources, names)], outputs=names, datasets=datasets)
     )
-    assert baseline.status_code == 200, baseline.text
-    response = requests.post(
-        analysis_url,
-        json=payload(
-            sources, steps=[step(sources, names)], outputs=names, datasets=datasets
-        ),
-        timeout=(5, 120),
-    )
-    assert response.status_code == 200, response.text
+    response = parse_response(response)
     for source, name in zip(sources, names):
-        expected = stats(baseline.json(), source)
-        original = stats(response.json(), source)
-        derived = stats(response.json(), name)
+        expected = stats(baseline, source)
+        original = stats(response, source)
+        derived = stats(response, name)
         for key in ("num_dtps", "num_na", "num_total", "mean", "std", "min", "max"):
             assert original[key] == pytest.approx(expected[key])
         scale = max(abs(expected["min"]), abs(expected["max"])) or 1
@@ -127,17 +123,13 @@ def test_maxabs_scaler_invalid_request_then_valid_request_succeeds(overrides):
             **overrides,
         }
     )
-    response = requests.post(
-        analysis_url, json=payload(sources, steps=[entry]), timeout=(5, 60)
-    )
-    assert response.status_code == 460, response.text
-    valid = requests.post(
-        analysis_url,
-        json=payload(
+    response = submit_analysis(payload(sources, steps=[entry]))
+    assert_failure(response, "BadUserInput")
+    valid = submit_analysis(
+        payload(
             sources,
             steps=[step([sources[0]], ["maxabs_output"])],
             outputs=["maxabs_output"],
-        ),
-        timeout=(5, 120),
+        )
     )
-    assert valid.status_code == 200, valid.text
+    parse_response(valid)

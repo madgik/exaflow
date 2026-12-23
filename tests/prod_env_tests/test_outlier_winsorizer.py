@@ -2,8 +2,9 @@ from copy import deepcopy
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
-from tests.algorithm_validation_tests.exareme3.conftest import parse_response
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 
 def _with_drop_then_winsorizer(payload, winsorizer_strategies):
@@ -357,7 +358,6 @@ def test_outlier_winsorizer_runs_after_drop_na_for_many_algorithms(
 
     response = analysis_request(algorithm_name, payload, drop_na=True)
 
-    assert response.status_code == 200, f"{response.status_code}: {response.content}"
     assert parse_response(response)
 
 
@@ -381,7 +381,7 @@ def test_outlier_winsorizer_rejects_categorical_variable_after_drop_na():
 
     response = analysis_request("describe", payload, drop_na=True)
 
-    assert response.status_code == 460, f"{response.status_code}: {response.content}"
-    assert "'alzheimerbroadcategory'" in response.text
-    assert "preprocessing input 'Variables to clip'" in response.text
-    assert "should NOT be categorical" in response.text
+    message = assert_failure(response, "BadUserInput")
+    assert "'alzheimerbroadcategory'" in message
+    assert "preprocessing input 'Variables to clip'" in message
+    assert "should NOT be categorical" in message

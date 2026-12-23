@@ -171,6 +171,7 @@ ANALYSIS_URL = "http://127.0.0.1:5100/analysis"
 def parse_argv(argv):
     parser = ArgumentParser(
         prog=f"{sys.argv[0]}",
+        description="Submit over HTTP with rabbitmq.enabled=false.",
         epilog=f"To see full documentation run {sys.argv[0]} --doc.",
     )
     required_when_tty = sys.stdin.isatty()

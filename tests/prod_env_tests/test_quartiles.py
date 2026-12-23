@@ -2,10 +2,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
-from tests.algorithm_validation_tests.exareme3.conftest import parse_response
 from tests.algorithm_validation_tests.exareme3.helpers import assert_allclose
 from tests.algorithm_validation_tests.exareme3.helpers import get_test_params
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import parse_response
 
 algorithm_name = "quartiles"
 expected_file = Path(__file__).parent / "expected" / f"{algorithm_name}_expected.json"

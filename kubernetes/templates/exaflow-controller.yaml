@@ -49,12 +49,14 @@ spec:
               key: {{ .Values.output_signing.signing_key_key | quote }}
               optional: true
         - name: RABBITMQ_ENABLED
-          value: "true"
+          value: {{ .Values.rabbitmq.enabled | quote }}
+        {{- if .Values.rabbitmq.enabled }}
         - name: RABBITMQ_URL
           valueFrom:
             secretKeyRef:
               name: {{ .Values.rabbitmq.existing_secret | quote }}
               key: {{ .Values.rabbitmq.url_secret_key | quote }}
+        {{- end }}
         {{- range $key, $value := .Values.rabbitmq }}
         {{- if has $key (list "request_queue" "dead_letter_queue" "max_result_bytes" "queue_max_bytes" "reply_ttl_ms" "dead_letter_ttl_ms" "operation_timeout" "publish_timeout" "shutdown_drain_timeout") }}
         - name: RABBITMQ_{{ $key | upper }}

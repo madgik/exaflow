@@ -17,6 +17,7 @@ from exaflow.datatypes import StatType
 @unique
 class AlgorithmType(Enum):
     EXAREME3 = "exareme3"
+    FLOWER = "flower"
 
 
 @unique

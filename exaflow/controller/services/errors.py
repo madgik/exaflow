@@ -27,3 +27,10 @@ class ControllerShuttingDownError(Exception):
         )
         super().__init__(message)
         self.message = message
+
+
+class FlowerUnavailableError(Exception):
+    message = "Flower execution is unavailable."
+
+    def __init__(self):
+        super().__init__(self.message)

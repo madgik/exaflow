@@ -218,7 +218,7 @@ Notes: Can accept piped JSON and override fields with CLI args.
 `exaflow/controller/services/rabbitmq` owns typed broker settings, bounded async
 consumption, reply envelopes, manual acknowledgement, and reconnect/drain behavior.
 FastAPI lifespan owns its runtime instance; the HTTP layer exposes independent
-consumer health. Both transports call the shared analysis service, with AMQP
-waiting for capacity before semantic validation. Production broker provisioning
+consumer health. Both transports call the shared analysis service, with exclusive
+intake selected by `rabbitmq.enabled`. The router forwards to the native queue. Production broker provisioning
 remains external; test-only kind manifests live with production test deployment
 configuration. See `documentation/rabbitmq-analysis.md`.

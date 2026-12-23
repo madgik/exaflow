@@ -24,7 +24,6 @@ from exaflow.controller.http import endpoints
 from exaflow.controller.http import request_body_limit
 from exaflow.controller.http.app import app
 from exaflow.controller.services import analysis_service
-from exaflow.controller.services.analysis_execution import AnalysisCapacityExceeded
 from exaflow.controller.services.api.algorithm_spec_dtos import (
     algorithm_specifications_dtos,
 )
@@ -36,6 +35,7 @@ from exaflow.controller.services.api.inputdata_spec_dtos import (
     inputdata_specification_dto,
 )
 from exaflow.controller.services.errors import ControllerShuttingDownError
+from exaflow.controller.services.errors import FlowerUnavailableError
 from exaflow.controller.services.errors import WorkerTaskTimeoutError
 from exaflow.controller.services.errors import WorkerUnresponsiveError
 from exaflow.controller.worker_client.app import WorkerMessageTooLargeError
@@ -488,7 +488,7 @@ def test_request_body_at_the_limit_is_accepted(monkeypatch):
             lambda error: error.message,
         ),
         (
-            lambda: AnalysisCapacityExceeded(),
+            lambda: FlowerUnavailableError(),
             503,
             lambda error: error.message,
         ),

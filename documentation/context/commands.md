@@ -204,7 +204,8 @@ uv run inv deploy --no-install-dep
 uv run pytest tests/algorithm_validation_tests/exareme3 --verbosity=4
 ```
 
-Prod environment suite:
+Run the production suite serially against a RabbitMQ-enabled deployment with
+`RABBITMQ_TEST_URL` supplied privately.
 
 ```bash
 uv run pytest tests/prod_env_tests --verbosity=4
@@ -324,8 +325,8 @@ uv run python .agents/skills/exaflow-algorithm-validate/scripts/validate_algorit
 
 ## RabbitMQ
 
-Enable the optional external-broker transport through the existing deployment
-configuration and privately supplied `RABBITMQ_URL`. Configuration, Helm Secret
+Set `rabbitmq.enabled=true` (Helm default) for broker intake or false for HTTP.
+Broker intake requires a privately supplied `RABBITMQ_URL`. Configuration, Helm Secret
 wiring, producer instructions, and test-broker provisioning are documented in
 `documentation/rabbitmq-analysis.md`.
 

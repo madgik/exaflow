@@ -1,9 +1,8 @@
 """Bounded off-loop execution for analyses.
 
 Analyses share one thread pool sized to ``max_concurrent_experiments``.
-A semaphore of the same size rejects excess HTTP requests; queue consumers
-can explicitly wait for a slot instead of queueing work on that pool. Health checks and worker-landscape updates stay on
-the default executor.
+HTTP work waits in the pool. RabbitMQ prefetch limits queue deliveries.
+Health checks and worker-landscape updates stay on the default executor.
 """
 
 import asyncio
@@ -24,19 +23,8 @@ _DEFAULT_MAX_CONCURRENT_EXPERIMENTS = 32
 _THREAD_NAME_PREFIX = "exaflow-analysis"
 
 _executor: ThreadPoolExecutor | None = None
-_semaphore: asyncio.Semaphore | None = None
-_semaphore_loop: asyncio.AbstractEventLoop | None = None
 _active_analyses: set[asyncio.Future[None]] = set()
 _state_guard = threading.RLock()
-
-
-class AnalysisCapacityExceeded(Exception):
-    def __init__(self) -> None:
-        self.message = (
-            "The controller is already running the maximum number of "
-            "concurrent analyses."
-        )
-        super().__init__(self.message)
 
 
 def max_concurrent_experiments() -> int:
@@ -56,7 +44,6 @@ def max_concurrent_experiments() -> int:
 
 def start_analysis_execution() -> None:
     _ensure_executor()
-    _ensure_semaphore()
 
 
 def shutdown_analysis_execution(join_timeout: float = 0) -> None:
@@ -65,12 +52,10 @@ def shutdown_analysis_execution(join_timeout: float = 0) -> None:
     The wait is bounded so the shutdown hook stays within SHUTDOWN_TIMEOUT
     when a thread is stuck in work that no RPC cancel ends.
     """
-    global _executor, _semaphore, _semaphore_loop
+    global _executor
     with _state_guard:
         executor = _executor
         _executor = None
-        _semaphore = None
-        _semaphore_loop = None
         # Taken under the guard: cleanup that runs after this starts a new pool
         # whose idle threads must not be waited for.
         threads = [
@@ -95,7 +80,7 @@ def shutdown_analysis_execution(join_timeout: float = 0) -> None:
 
 
 def reset_analysis_execution() -> None:
-    """Drop the cached pool and semaphore. Tests use this between limits."""
+    """Drop the cached pool. Tests use this between limits."""
     shutdown_analysis_execution()
 
 
@@ -125,36 +110,20 @@ def _ensure_executor() -> ThreadPoolExecutor:
         return _executor
 
 
-def _ensure_semaphore() -> asyncio.Semaphore:
-    global _semaphore, _semaphore_loop
-    loop = asyncio.get_running_loop()
-    if _semaphore is None or _semaphore_loop is not loop:
-        _semaphore = asyncio.Semaphore(max_concurrent_experiments())
-        _semaphore_loop = loop
-    return _semaphore
-
-
 @asynccontextmanager
-async def analysis_slot(*, wait_for_capacity: bool = False):
-    """Hold one analysis slot; reject excess work unless waiting is requested."""
-    semaphore = _ensure_semaphore()
-    if not wait_for_capacity and semaphore.locked():
-        raise AnalysisCapacityExceeded()
-    await semaphore.acquire()
+async def track_analysis():
+    """Track execution through cleanup so shutdown can wait for it."""
+    if controller_is_shutting_down():
+        raise ControllerShuttingDownError()
+    finished = asyncio.get_running_loop().create_future()
+    with _state_guard:
+        _active_analyses.add(finished)
     try:
-        if controller_is_shutting_down():
-            raise ControllerShuttingDownError()
-        finished = asyncio.get_running_loop().create_future()
-        with _state_guard:
-            _active_analyses.add(finished)
-        try:
-            yield
-        finally:
-            with _state_guard:
-                _active_analyses.remove(finished)
-            finished.set_result(None)
+        yield
     finally:
-        semaphore.release()
+        with _state_guard:
+            _active_analyses.remove(finished)
+        finished.set_result(None)
 
 
 async def run_blocking(func, *args):

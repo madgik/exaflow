@@ -270,12 +270,9 @@ jobs:
         run: curl "http://172.17.0.1:5100/healthcheck"
 
       - name: Run production env tests
-        run: uv run --no-sync pytest tests/prod_env_tests --verbosity=4
-
-      - name: Run isolated RabbitMQ recovery test
         env:
           RABBITMQ_TEST_RECOVERY: "1"
-        run: uv run --no-sync pytest -q tests/prod_env_tests/test_rabbitmq_analysis.py::test_redelivery_survives_broker_restart_and_controller_replacement
+        run: uv run --no-sync pytest -q tests/prod_env_tests
 
       - name: Pod restarts and probe failures
         if: always()

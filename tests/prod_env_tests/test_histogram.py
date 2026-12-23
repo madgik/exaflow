@@ -1,15 +1,13 @@
-import json
-import re
 from pathlib import Path
 
 import pytest
-import requests
 
-from tests.algorithm_validation_tests.exareme3.conftest import analysis_request
-from tests.algorithm_validation_tests.exareme3.conftest import parse_response
 from tests.algorithm_validation_tests.exareme3.helpers import assert_allclose
 from tests.algorithm_validation_tests.exareme3.helpers import get_test_params
-from tests.prod_env_tests import analysis_url
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
+from tests.prod_env_tests.analysis_client import submit_analysis
 
 algorithm_name = "histogram"
 
@@ -99,13 +97,5 @@ def test_histogram_insufficient_data_after_filters_returns_461():
             "parameters": {"bins": 20},
         },
     }
-    headers = {"Content-type": "application/json", "Accept": "text/plain"}
-    response = requests.post(
-        analysis_url, data=json.dumps(request_dict), headers=headers
-    )
-
-    assert response.status_code == 461, f"Response message: {response.text}"
-    assert re.search(
-        "The algorithm could not run with the input provided because there are insufficient data.",
-        response.text,
-    )
+    message = assert_failure(submit_analysis(request_dict), "insufficient_data")
+    assert message == "Insufficient data for this analysis."

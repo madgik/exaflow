@@ -142,9 +142,8 @@ state such as worker landscape aggregation, and `start_analysis_execution()`,
 which creates the analysis thread pool. Shutdown stops that pool.
 
 Analyses run on one `ThreadPoolExecutor` sized by `max_concurrent_experiments`
-(Helm value, passed as `MAX_CONCURRENT_EXPERIMENTS`, default 32). A semaphore
-of the same size rejects further `POST /analysis` requests with HTTP 503
-instead of queueing them. `/livez`, `/healthcheck`, and `/wla` do not use that
+(Helm value, passed as `MAX_CONCURRENT_EXPERIMENTS`, default 32). HTTP submissions can wait for a thread.
+`/livez`, `/healthcheck`, and `/wla` do not use that
 pool. Aggregation configuration and cleanup also run on it. If the client
 disconnects, the request waits until the analysis thread finishes before
 aggregation cleanup.
@@ -227,19 +226,21 @@ that caller configured it.
 - Full production deployment expectations outside the documented Helm/kind flows
   need verification.
 
-## Optional RabbitMQ analysis transport
+## Analysis intake
 
-FastAPI lifespan can own a bounded async AMQP consumer alongside HTTP. Both call
-`analysis_service.run_analysis`; HTTP rejects excess analyses while AMQP waits
-for the same capacity and validates after admission. Metadata and health requests
-remain independent of analysis slots. The periodic worker landscape refresher runs in its background thread. The
+`rabbitmq.enabled` selects either the AMQP router and native consumer or HTTP
+analysis submission. Both use `analysis_service.run_analysis`. `AnalysisIntake`
+connects a `RabbitMQConsumer` to each queue. The `AnalysisRouter` forwards
+requests and the `AnalysisExecutor` tracks executions and unsettled replies.
+Native prefetch
+matches the thread pool size. The Flower queue is reserved. Health and metadata
+remain available in both modes. The periodic worker landscape refresher runs in its background thread. The
 periodic refresher and `POST /wla` share a single in-flight refresh. HTTP callers
 await its result without using an executor thread per caller. Each refresh fetches
 dataset metadata once per discovered worker; failed or empty reads are retried
 on the next refresh. Workers own data loading; discovery does not trigger it.
 
-A queue backlog can make HTTP analysis submissions return 503 until queued
-waiters are admitted. Each delivery passively checks its reply destination and
+Each delivery passively checks its reply destination and
 publishes through its own channel on a dedicated publisher connection, so a
 broker memory alarm cannot block request acknowledgements. A rejected reply
 dead-letters only that request. Transient publication retries reuse the result;

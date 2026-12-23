@@ -2,8 +2,9 @@ import re
 
 import pytest
 
-from tests.algorithm_validation_tests.exareme3.helpers import analysis_request
-from tests.algorithm_validation_tests.exareme3.helpers import parse_response
+from tests.prod_env_tests.analysis_client import analysis_request
+from tests.prod_env_tests.analysis_client import assert_failure
+from tests.prod_env_tests.analysis_client import parse_response
 
 GLMM_ORDINAL_CASES = [
     pytest.param(
@@ -37,7 +38,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="basic_5_level_dataset_grouping",
     ),
@@ -67,7 +67,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="minimal_valid",
     ),
@@ -102,7 +101,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="categorical_fixed_effect_one_hot",
     ),
@@ -148,7 +146,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="multiple_categorical_fixed_effects",
     ),
@@ -183,7 +180,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="numeric_age_covariate",
     ),
@@ -218,7 +214,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="non_dataset_grouping_gender",
     ),
@@ -253,7 +248,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 200,
         },
         id="non_dataset_grouping_alzheimer_category",
     ),
@@ -282,7 +276,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 460,
             "expected_message": r"Parameter 'category_order'.*does not match the order declared for ordinal variable 'agegroup'",
         },
         id="incomplete_category_order",
@@ -313,7 +306,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 460,
             "expected_message": r"Parameter 'category_order'.*does not match the order declared for ordinal variable 'agegroup'",
         },
         id="duplicate_category_order",
@@ -344,7 +336,6 @@ GLMM_ORDINAL_CASES = [
                     },
                 },
             },
-            "expected_status": 460,
             "expected_message": (
                 r"Parameter 'grouping_var'.*must match exactly one variable included in 'x'"
                 r"|Grouping variable.*inputdata \['x'\].*should be one of the following"
@@ -358,9 +349,7 @@ GLMM_ORDINAL_CASES = [
 @pytest.mark.parametrize("case", GLMM_ORDINAL_CASES)
 def test_glmm_ordinal_wrapper(case):
     response = analysis_request("glmm_ordinal", case["request"])
-    assert response.status_code == case["expected_status"], response.text
-
-    if case["expected_status"] == 200:
+    if "expected_message" not in case:
         result = parse_response(response)
 
         assert result["dependent_var"] == case["request"]["algorithm"]["y"][0]
@@ -385,4 +374,5 @@ def test_glmm_ordinal_wrapper(case):
         if case["name"] == "multiple_categorical_fixed_effects":
             assert len(result["indep_vars"]) > 3
     else:
-        assert re.search(case["expected_message"], response.text), response.text
+        message = assert_failure(response, "BadUserInput")
+        assert re.search(case["expected_message"], message), message

@@ -5,7 +5,6 @@ import json
 import os
 import subprocess
 import time
-from contextlib import asynccontextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -14,16 +13,13 @@ import numpy as np
 import pytest
 import requests
 
-from tests.algorithm_validation_tests.exareme3.helpers import analysis_request
 from tests.algorithm_validation_tests.exareme3.helpers import (
     build_analysis_request_payload,
 )
-from tests.algorithm_validation_tests.exareme3.helpers import parse_response
-
-pytestmark = pytest.mark.skipif(
-    not os.environ.get("RABBITMQ_TEST_URL"),
-    reason="Requires the production test RabbitMQ deployment and RABBITMQ_TEST_URL",
-)
+from tests.prod_env_tests.analysis_client import broker
+from tests.prod_env_tests.analysis_client import ready
+from tests.prod_env_tests.analysis_client import receive
+from tests.prod_env_tests.analysis_client import submit
 
 
 def payload():
@@ -35,91 +31,12 @@ def payload():
     return body
 
 
-async def ready():
-    deadline = time.monotonic() + 120
-    while time.monotonic() < deadline:
-        try:
-            response = await asyncio.to_thread(
-                requests.get,
-                "http://127.0.0.1:5100/healthcheck/rabbitmq",
-                timeout=5,
-            )
-            if response.status_code == 200 and response.json()["consuming"]:
-                return
-        except requests.RequestException:
-            pass
-        await asyncio.sleep(0.5)
-    raise AssertionError("Controller AMQP consumer did not become ready")
-
-
-@asynccontextmanager
-async def broker(reply_arguments=None):
-    connection = await aio_pika.connect_robust(
-        os.environ["RABBITMQ_TEST_URL"], timeout=10
-    )
-    channel = await connection.channel(publisher_confirms=True, on_return_raises=True)
-    replies = await channel.declare_queue(
-        f"exaflow.tests.replies.{uuid4().hex}",
-        durable=True,
-        arguments={
-            "x-message-ttl": 86400000,
-            "x-expires": 3600000,
-            "x-max-length-bytes": 268435456,
-            "x-overflow": "reject-publish",
-            **(reply_arguments or {}),
-        },
-    )
-    try:
-        yield connection, channel, replies
-    finally:
-        try:
-            await asyncio.wait_for(replies.delete(if_unused=False, if_empty=False), 10)
-        finally:
-            await asyncio.wait_for(connection.close(), 10)
-
-
-async def submit(channel, replies, body, **properties):
-    request_id = body.get("request_id", uuid4().hex)
-    message = aio_pika.Message(
-        json.dumps(body).encode(),
-        content_type="application/json",
-        delivery_mode=aio_pika.DeliveryMode.PERSISTENT,
-        correlation_id=request_id,
-        reply_to=replies.name,
-        message_id=uuid4().hex,
-    )
-    for key, value in properties.items():
-        setattr(message, key, value)
-    await channel.default_exchange.publish(
-        message,
-        routing_key="exaflow.analysis.requests",
-        mandatory=True,
-        timeout=10,
-    )
-    return message
-
-
-async def receive(queue, predicate=lambda message: True, timeout=180):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        message = await queue.get(fail=False, timeout=5)
-        if message is not None:
-            if predicate(message):
-                await message.ack()
-                return message
-            # Leave unrelated dead letters unacknowledged; channel closure restores them.
-        await asyncio.sleep(0.1)
-    raise AssertionError("Expected broker message did not arrive")
-
-
-def test_queue_pca_matches_http_and_repeat_request_gets_fresh_aggregation_context():
+def test_queue_pca_matches_reference_and_repeat_request_gets_fresh_aggregation_context():
     async def scenario():
-        await ready()
         body = payload()
-        case = {k: v for k, v in body.items() if k != "request_id"}
-        expected = parse_response(
-            await asyncio.to_thread(analysis_request, "pca", case)
-        )
+        expected = json.loads(
+            (Path(__file__).parent / "expected/pca_expected.json").read_text()
+        )["test_cases"][0]["output"]
         async with broker() as (_, channel, replies):
             for _ in range(2):
                 await submit(channel, replies, body)
@@ -129,10 +46,10 @@ def test_queue_pca_matches_http_and_repeat_request_gets_fresh_aggregation_contex
                 assert result["status"] == "succeeded", result
                 actual = result["result"]
                 assert actual["n_obs"] == expected["n_obs"]
-                assert actual["variables"] == expected["variables"]
+                assert actual["variables"] == body["algorithm"]["y"]
                 np.testing.assert_allclose(
                     [c["explained_variance"] for c in actual["components"]],
-                    [c["explained_variance"] for c in expected["components"]],
+                    expected["eigen_vals"],
                     rtol=1e-6,
                     atol=1e-9,
                 )
@@ -148,7 +65,6 @@ def test_queue_pca_matches_http_and_repeat_request_gets_fresh_aggregation_contex
 @pytest.mark.parametrize("malformed", [False, True])
 def test_queue_validation_failures_are_terminal_replies(malformed):
     async def scenario():
-        await ready()
         body = payload()
         if malformed:
             body = {"request_id": body["request_id"]}
@@ -170,7 +86,6 @@ def test_queue_validation_failures_are_terminal_replies(malformed):
 )
 def test_bad_routing_goes_to_real_dead_letter_queue(routing_error):
     async def scenario():
-        await ready()
         async with broker() as (_, channel, replies):
             properties = {"correlation_id": None}
             if routing_error != "missing_id":
@@ -192,7 +107,6 @@ def test_bad_routing_goes_to_real_dead_letter_queue(routing_error):
 
 def test_full_reply_queue_dead_letters_only_its_request():
     async def scenario():
-        await ready()
         async with broker({"x-max-length": 1}) as (_, channel, full):
             await channel.default_exchange.publish(
                 aio_pika.Message(
@@ -223,7 +137,7 @@ def test_full_reply_queue_dead_letters_only_its_request():
                 # Check the source queue's explicit rejection, not a broker-
                 # dependent x-delivery-count value or delivery-limit exhaustion.
                 death = rejected.headers["x-death"][0]
-                assert death["queue"] == "exaflow.analysis.requests"
+                assert death["queue"] == "exaflow.analysis.exareme3"
                 assert death["reason"] == "rejected"
                 assert death["count"] == 1
                 occupied = await full.get(timeout=5)
