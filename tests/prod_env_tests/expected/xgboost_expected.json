@@ -1,0 +1,30 @@
+{
+  "test_cases": [
+    {
+      "input": {
+        "inputdata": {
+          "data_model": "dementia:0.1",
+          "datasets": ["EDSD_1", "EDSD_2"],
+          "validation_datasets": ["EDSD_3", "EDSD_4"],
+          "variables": ["lefthippocampus", "righthippocampus", "gender"]
+        },
+        "algorithm": {
+          "name": "xgboost",
+          "x": ["lefthippocampus", "righthippocampus"],
+          "y": ["gender"],
+          "parameters": {"positive_class": 1}
+        }
+      },
+      "output": {
+        "n_train": 91,
+        "n_evaluation": 106,
+        "rounds_completed": 5,
+        "log_loss": 0.6230164484491599,
+        "evaluation_by_worker": [
+          {"n_evaluation": 53, "auc": 0.7640350877192983, "log_loss": 0.5733467190266095},
+          {"n_evaluation": 53, "auc": 0.7287581699346405, "log_loss": 0.6726861778717103}
+        ]
+      }
+    }
+  ]
+}

@@ -7,6 +7,8 @@ metadata:
     app: exaflow-controller
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: exaflow-controller
@@ -42,6 +44,20 @@ spec:
               command: ["sleep", {{ quote .Values.controller.shutdown_prestop_delay }}]
 
         env:
+        - name: FLOWER_ENABLED
+          value: {{ quote .Values.flower.enabled }}
+        {{- if .Values.flower.enabled }}
+        {{- with .Values.flower.algorithm_folders }}
+        - name: FLOWER_ALGORITHM_FOLDERS
+          value: {{ . | quote }}
+        {{- end }}
+        - name: FLOWER_COORDINATOR_URL
+          value: "http://exaflow-flower:{{ .Values.flower.coordinator.port }}"
+        - name: FLOWER_MAX_CONCURRENT_RUNS
+          value: {{ quote .Values.flower.max_concurrent_runs }}
+        - name: FLOWER_TIMEOUT
+          value: {{ quote .Values.flower.timeout }}
+        {{- end }}
         - name: OUTPUT_SIGNING_KEY
           valueFrom:
             secretKeyRef:

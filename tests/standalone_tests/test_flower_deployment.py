@@ -1,7 +1,10 @@
+import shutil
+import subprocess
 from unittest.mock import MagicMock
 from unittest.mock import Mock
 
 import pytest
+import yaml
 from invoke import Context
 
 import tasks
@@ -199,3 +202,73 @@ def test_deploy_orders_and_cleans_up_services(deployment, monkeypatch, enabled):
         ]
     else:
         assert names == ["kill_flower", "start_worker", "start_controller"]
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+def test_chart_uses_matching_ports_and_scratch_root():
+    result = subprocess.check_output(
+        [
+            "helm",
+            "template",
+            "test",
+            "kubernetes",
+            "--set",
+            "flower.enabled=true,flower.coordinator.port=9451",
+            "--set",
+            "flower.superlink.port=9452,flower.supernode_port=9453",
+            "--set",
+            "flower.scratch_root=/tmp/prepared,flower.coordinator.message_timeout=90",
+            "--set",
+            "flower.cleanup_interval=37",
+            "--show-only",
+            "templates/exaflow-flower.yaml",
+            "--show-only",
+            "templates/exaflow-controller.yaml",
+            "--show-only",
+            "templates/exaflow-localworker.yaml",
+        ],
+        text=True,
+    )
+    assert "http://exaflow-flower:9451" in result
+    assert result.count("port: 9451") == 5
+    assert "127.0.0.1:9452" in result and "exaflow-flower:9452" in result
+    assert result.count("port: 9452") == 3
+    assert result.count("9453") == 3
+    assert result.count("/tmp/prepared") == 4
+    assert result.count("name: FLOWER_CLEANUP_INTERVAL") == 1
+    assert 'FLOWER_CLEANUP_INTERVAL\n          value: "37"' in result
+    assert "--insecure" not in result
+    assert "--enable-supernode-auth" not in result
+    assert "--auth-supernode-private-key" not in result
+    assert "subPathExpr: $(POD_NAME)" not in result
+    assert "--root-certificates" in result
+    assert "--ssl-certfile" in result
+    mounted = {}
+    for resource in yaml.safe_load_all(result):
+        if resource["kind"] not in {"Deployment", "StatefulSet"}:
+            continue
+        pod = resource["spec"]["template"]["spec"]
+        secrets = {
+            v["name"]: v["secret"] for v in pod.get("volumes", []) if "secret" in v
+        }
+        for container in pod["containers"]:
+            if container["name"] in {"superlink", "coordinator", "supernode"}:
+                mounted[container["name"]] = [
+                    secrets[m["name"]]
+                    for m in container["volumeMounts"]
+                    if m["name"] in secrets
+                ]
+    for name in ("coordinator", "supernode"):
+        assert mounted[name] == [
+            {
+                "secretName": "exaflow-flower-tls",
+                "items": [{"key": "ca.crt", "path": "ca.crt"}],
+            }
+        ]
+    assert mounted["superlink"] == [
+        {"secretName": "exaflow-flower-tls", "defaultMode": 0o440}
+    ]
+    assert "kind: NetworkPolicy" in result
+    assert result.count("type: Recreate") == 2
+    assert result.count("name: FLOWER_MAX_CONCURRENT_RUNS") == 2
+    assert 'FLOWER_MESSAGE_TIMEOUT\n          value: "90"' in result

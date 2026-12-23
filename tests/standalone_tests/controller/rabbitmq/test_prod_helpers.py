@@ -16,6 +16,7 @@ from exaflow.controller.services.api.analysis_request_validator import (
 from tests.algorithm_validation_tests.exareme3 import helpers
 from tests.prod_env_tests import analysis_client
 from tests.prod_env_tests import test_rabbitmq_analysis as prod
+from tests.prod_env_tests import test_xgboost as prod_xgboost
 
 
 @pytest.mark.parametrize("mismatched_id", [False, True])
@@ -56,6 +57,28 @@ def test_production_pca_submission_checks_reply_id(monkeypatch, mismatched_id):
     reply.ack.assert_awaited_once()
     steps = [step.name for step in request.preprocessing]
     assert steps.count("missing_values_handler") == 1
+
+
+def test_xgboost_reply_wait_covers_execution_and_broker_publishes(monkeypatch):
+    @asynccontextmanager
+    async def broker():
+        yield None, None, None
+
+    receive = AsyncMock(side_effect=TimeoutError("stop at reply wait"))
+    monkeypatch.setattr(analysis_client, "broker", broker)
+    monkeypatch.setattr(analysis_client, "submit", AsyncMock())
+    monkeypatch.setattr(analysis_client, "receive", receive)
+    monkeypatch.setattr(
+        prod_xgboost.yaml,
+        "safe_load",
+        lambda _: {"flower": {"timeout": 500}, "rabbitmq": {"publish_timeout": 20}},
+    )
+    with pytest.raises(TimeoutError, match="stop at reply wait"):
+        prod_xgboost.test_xgboost()
+    receive.assert_awaited_once_with(None, timeout=540)
+    with pytest.raises(TimeoutError, match="stop at reply wait"):
+        analysis_client.analysis_request("pca", prod.payload())
+    receive.assert_awaited_with(None, timeout=180)
 
 
 def test_default_missing_values_step_covers_source_columns_outside_algorithm_inputs():

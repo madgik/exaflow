@@ -2,6 +2,7 @@ worker_count: 3
 managed_cluster: false
 
 exaflow_images:
+  flower_tag: ""
   repository: madgik
   version: dev
 
@@ -53,3 +54,9 @@ rabbitmq:
   operation_timeout: 5
   publish_timeout: 30
   shutdown_drain_timeout: 20
+
+flower:
+  enabled: true
+  max_concurrent_runs: 1
+  timeout: 600
+  scratch_size_limit: 1Gi

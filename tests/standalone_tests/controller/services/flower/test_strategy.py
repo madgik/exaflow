@@ -1,4 +1,6 @@
 import asyncio
+import shutil
+import subprocess
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from unittest.mock import Mock
@@ -433,6 +435,37 @@ def test_timeout_requests_cancel(monkeypatch):
     with pytest.raises(AnalysisExecutionError, match="timed out"):
         asyncio.run(client.execute("id", {}, 0.01))
     http.post.assert_awaited_with("/executions/id/cancel", timeout=5)
+
+
+@pytest.mark.skipif(shutil.which("helm") is None, reason="helm is not installed")
+@pytest.mark.parametrize("enabled", [False, True])
+def test_worker_mounts_and_controller_gate(enabled):
+    rendered = subprocess.check_output(
+        [
+            "helm",
+            "template",
+            "test",
+            "kubernetes",
+            "--set",
+            f"flower.enabled={str(enabled).lower()}",
+            "--set-string",
+            r"flower.algorithm_folders=/opt/first\,/opt/second",
+            "--show-only",
+            "templates/exaflow-localworker.yaml",
+            "--show-only",
+            "templates/exaflow-controller.yaml",
+        ],
+        text=True,
+    )
+    assert ("name: supernode" in rendered) == enabled
+    assert rendered.count("mountPath: /opt/flower-data") == (2 if enabled else 0)
+    assert ("name: FLOWER_COORDINATOR_URL" in rendered) == enabled
+    assert rendered.count("name: FLOWER_ALGORITHM_FOLDERS") == int(enabled)
+    assert ('value: "/opt/first,/opt/second"' in rendered) == enabled
+    if enabled:
+        sidecar = rendered.split("name: supernode", 1)[1]
+        assert "mountPath: /opt/csvs" not in sidecar
+        assert "mountPath: /opt/data" not in sidecar
 
 
 def test_exhausted_status_reads_cancel_without_resubmission(monkeypatch):

@@ -3,6 +3,7 @@ managed_cluster: false
 worker_count: 2
 
 exaflow_images:
+  flower_tag: ""
   repository: madgik
   version: 1.0.0
   # Per-image tags; each falls back to version when empty. Argo CD Image Updater sets these
@@ -91,3 +92,30 @@ storage:
         size: 100Mi
         accessModes:
           - ReadWriteMany
+
+flower:
+  enabled: false
+  # Comma-separated directories inside the controller. Empty uses bundled specs.
+  algorithm_folders: ""
+  max_concurrent_runs: 1
+  timeout: 600
+  tls_secret: exaflow-flower-tls
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  scratch_size_limit: 1Gi
+  scratch_root: /opt/flower-data
+  cleanup_interval: 60
+  supernode_port: 8001
+  coordinator:
+    port: 8080
+    poll_interval: 5
+    retention: 3600
+    message_timeout: 60
+  superlink:
+    port: 8000
+    cli_timeout: 30

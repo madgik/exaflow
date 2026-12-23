@@ -14,6 +14,8 @@ from tests.algorithm_validation_tests.exareme3.helpers import (
     build_analysis_request_payload,
 )
 
+DEFAULT_REPLY_TIMEOUT = 180
+
 
 async def ready():
     deadline = time.monotonic() + 120
@@ -79,7 +81,7 @@ async def submit(channel, replies, body, **properties):
     return message
 
 
-async def receive(queue, predicate=lambda message: True, timeout=180):
+async def receive(queue, predicate=lambda message: True, timeout=DEFAULT_REPLY_TIMEOUT):
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         message = await queue.get(fail=False, timeout=5)
@@ -89,22 +91,27 @@ async def receive(queue, predicate=lambda message: True, timeout=180):
                 return message
             # Leave unrelated dead letters unacknowledged; channel closure restores them.
         await asyncio.sleep(0.1)
-    raise AssertionError("Expected broker message did not arrive")
+    raise AssertionError(f"Expected broker message did not arrive within {timeout}s")
 
 
-def submit_analysis(body):
+def submit_analysis(body, *, reply_timeout=DEFAULT_REPLY_TIMEOUT):
     async def request():
         async with broker() as (_, channel, replies):
             sent = await submit(channel, replies, body)
-            reply = await receive(replies)
+            reply = await receive(replies, timeout=reply_timeout)
             assert reply.correlation_id == sent.correlation_id
             return json.loads(reply.body)
 
     return asyncio.run(request())
 
 
-def analysis_request(algorithm, input, drop_na=True):
-    return submit_analysis(build_analysis_request_payload(algorithm, input, drop_na))
+def analysis_request(
+    algorithm, input, drop_na=True, *, reply_timeout=DEFAULT_REPLY_TIMEOUT
+):
+    return submit_analysis(
+        build_analysis_request_payload(algorithm, input, drop_na),
+        reply_timeout=reply_timeout,
+    )
 
 
 def parse_response(reply):

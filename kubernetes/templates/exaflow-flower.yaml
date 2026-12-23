@@ -1,0 +1,170 @@
+{{- if .Values.flower.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exaflow-flower
+  namespace: {{ .Values.namespace }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: exaflow-flower
+  template:
+    metadata:
+      labels:
+        app: exaflow-flower
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: {{ add (mul 2 .Values.flower.superlink.cli_timeout) 10 }}
+      volumes:
+      - name: tls
+        secret:
+          secretName: {{ .Values.flower.tls_secret }}
+          defaultMode: 0440
+      - name: public
+        secret:
+          secretName: {{ .Values.flower.tls_secret }}
+          items:
+          - key: ca.crt
+            path: ca.crt
+      - name: runtime
+        emptyDir:
+          sizeLimit: 1Mi
+      - name: coordinator-tmp
+        emptyDir:
+          sizeLimit: 256Mi
+      - name: link-tmp
+        emptyDir:
+          sizeLimit: 1Gi
+      - name: link-home
+        emptyDir:
+          sizeLimit: 1Gi
+      containers:
+      - name: coordinator
+        image: {{ .Values.exaflow_images.repository }}/exaflow_flower:{{ .Values.exaflow_images.flower_tag | default .Values.exaflow_images.version }}
+        securityContext: &flowerSecurity
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          {{- toYaml .Values.flower.resources | nindent 10 }}
+        volumeMounts:
+        - name: public
+          mountPath: /etc/flower/public
+          readOnly: true
+        - name: runtime
+          mountPath: /run/flower
+          readOnly: true
+        - name: coordinator-tmp
+          mountPath: /tmp
+        env:
+        - name: FLOWER_CA_CERTIFICATE
+          value: /etc/flower/public/ca.crt
+        - name: FLOWER_GENERATION_FILE
+          value: /run/flower/generation
+        - name: FLOWER_MAX_CONCURRENT_RUNS
+          value: {{ .Values.flower.max_concurrent_runs | quote }}
+        - name: FLOWER_COORDINATOR_PORT
+          value: {{ .Values.flower.coordinator.port | quote }}
+        - name: FLOWER_SUPERLINK
+          value: "127.0.0.1:{{ .Values.flower.superlink.port }}"
+        - name: FLOWER_CLI_TIMEOUT
+          value: {{ .Values.flower.superlink.cli_timeout | quote }}
+        - name: FLOWER_POLL_INTERVAL
+          value: {{ .Values.flower.coordinator.poll_interval | quote }}
+        - name: FLOWER_RETENTION
+          value: {{ .Values.flower.coordinator.retention | quote }}
+        - name: FLOWER_MESSAGE_TIMEOUT
+          value: {{ .Values.flower.coordinator.message_timeout | quote }}
+        readinessProbe:
+          httpGet:
+            path: /readyz
+            port: {{ .Values.flower.coordinator.port }}
+          timeoutSeconds: 3
+        startupProbe:
+          httpGet:
+            path: /livez
+            port: {{ .Values.flower.coordinator.port }}
+          periodSeconds: 5
+          failureThreshold: 30
+        livenessProbe:
+          httpGet:
+            path: /livez
+            port: {{ .Values.flower.coordinator.port }}
+          initialDelaySeconds: 30
+      - name: superlink
+        image: {{ .Values.exaflow_images.repository }}/exaflow_flower:{{ .Values.exaflow_images.flower_tag | default .Values.exaflow_images.version }}
+        securityContext: *flowerSecurity
+        resources:
+          {{- toYaml .Values.flower.resources | nindent 10 }}
+        volumeMounts:
+        - name: tls
+          mountPath: /etc/flower/tls
+          readOnly: true
+        - name: runtime
+          mountPath: /run/flower
+        - name: link-tmp
+          mountPath: /tmp
+        - name: link-home
+          mountPath: /home/appuser
+        command: ["/bin/sh", "-ec"]
+        args:
+        - |
+          cat /proc/sys/kernel/random/uuid > /run/flower/generation
+          exec flower-superlink --host 0.0.0.0 --port {{ .Values.flower.superlink.port }} \
+            --disable-runtime-dependency-installation \
+            --ssl-ca-certfile /etc/flower/tls/ca.crt \
+            --ssl-certfile /etc/flower/tls/tls.crt --ssl-keyfile /etc/flower/tls/tls.key
+        readinessProbe:
+          tcpSocket:
+            port: {{ .Values.flower.superlink.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: exaflow-flower
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    app: exaflow-flower
+  ports:
+    - name: coordinator
+      port: {{ .Values.flower.coordinator.port }}
+    - name: superlink
+      port: {{ .Values.flower.superlink.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: exaflow-flower
+  namespace: {{ .Values.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: exaflow-flower
+  policyTypes: [Ingress]
+  ingress:
+  - from:
+    - podSelector:
+        matchLabels:
+          app: exaflow-controller
+    ports:
+    - port: {{ .Values.flower.coordinator.port }}
+  - from:
+    - podSelector:
+        matchLabels:
+          app: exaflow-worker
+          nodeType: localworker
+    ports:
+    - port: {{ .Values.flower.superlink.port }}
+{{- end }}

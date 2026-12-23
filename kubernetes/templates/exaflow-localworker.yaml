@@ -36,7 +36,29 @@ spec:
                 values:
                 - localworker
             topologyKey: kubernetes.io/hostname
+      {{- if .Values.flower.enabled }}
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 10001
+      {{- end }}
       volumes:
+        {{- if .Values.flower.enabled }}
+        - name: flower-public
+          secret:
+            secretName: {{ .Values.flower.tls_secret }}
+            items:
+            - key: ca.crt
+              path: ca.crt
+        - name: node-home
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: node-tmp
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: flower-data
+          emptyDir:
+            sizeLimit: {{ .Values.flower.scratch_size_limit }}
+        {{- end }}
         - name: duckdb-data
           emptyDir: {}
       # HostPath volumes if hostPath selected
@@ -50,11 +72,21 @@ spec:
       - name: worker
         image: {{ .Values.exaflow_images.repository }}/exaflow_worker:{{ .Values.exaflow_images.worker_tag | default .Values.exaflow_images.version }}
         volumeMounts:
+        {{- if .Values.flower.enabled }}
+        - mountPath: {{ .Values.flower.scratch_root }}
+          name: flower-data
+        {{- end }}
         - mountPath: /opt/data
           name: duckdb-data
         - mountPath: /opt/csvs
           name: csv-data
         env:
+        {{- if .Values.flower.enabled }}
+        - name: FLOWER_SCRATCH_ROOT
+          value: {{ .Values.flower.scratch_root }}
+        - name: FLOWER_CLEANUP_INTERVAL
+          value: {{ .Values.flower.cleanup_interval | quote }}
+        {{- end }}
         - name: WORKER_IDENTIFIER
           valueFrom:
             fieldRef:
@@ -115,6 +147,58 @@ spec:
           periodSeconds: 10
           timeoutSeconds: 30
           failureThreshold: 15
+      {{- if .Values.flower.enabled }}
+      - name: supernode
+        image: {{ .Values.exaflow_images.repository }}/exaflow_flower:{{ .Values.exaflow_images.flower_tag | default .Values.exaflow_images.version }}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 10001
+          runAsGroup: 10001
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          seccompProfile:
+            type: RuntimeDefault
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          {{- toYaml .Values.flower.resources | nindent 10 }}
+        command: ["flower-supernode"]
+        args:
+        - --root-certificates
+        - /etc/flower/public/ca.crt
+        - --superlink
+        - exaflow-flower:{{ .Values.flower.superlink.port }}
+        - --host
+        - "127.0.0.1"
+        - --port
+        - {{ .Values.flower.supernode_port | quote }}
+        - --node-config
+        - {{ printf "worker-id=\"$(WORKER_IDENTIFIER)\" scratch-root=%s" (.Values.flower.scratch_root | toJson) | quote }}
+        env:
+        - name: WORKER_IDENTIFIER
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        volumeMounts:
+        - name: flower-public
+          mountPath: /etc/flower/public
+          readOnly: true
+        - name: node-home
+          mountPath: /home/appuser
+        - name: node-tmp
+          mountPath: /tmp
+        - name: flower-data
+          mountPath: {{ .Values.flower.scratch_root }}
+        livenessProbe:
+          exec:
+            command: ["python", "-c", "import http.client; c = http.client.HTTPConnection('127.0.0.1', {{ .Values.flower.supernode_port }}, timeout=2); c.request('GET', '/health'); raise SystemExit(c.getresponse().status != 200)"]
+          initialDelaySeconds: 45
+          timeoutSeconds: 4
+        readinessProbe:
+          exec:
+            command: ["python", "-c", "import http.client; c = http.client.HTTPConnection('127.0.0.1', {{ .Values.flower.supernode_port }}, timeout=2); c.request('GET', '/health'); raise SystemExit(c.getresponse().status != 200)"]
+          timeoutSeconds: 4
+      {{- end }}
 
 
   {{- if .Values.managed_cluster }}
