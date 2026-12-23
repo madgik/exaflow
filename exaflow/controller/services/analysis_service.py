@@ -7,12 +7,12 @@ from exaflow.controller.services.algorithm_execution_strategy_factory import (
     get_algorithm_execution_strategy,
 )
 from exaflow.controller.services.analysis_execution import track_analysis
-from exaflow.controller.services.api.algorithm_spec_dtos import specifications
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
 from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
 from exaflow.controller.services.api.analysis_request_validator import (
     validate_analysis_request,
 )
+from exaflow.controller.services.specifications import specifications
 
 
 def _validate(analysis_request_dto: AnalysisRequestDTO) -> PreparedAnalysis:

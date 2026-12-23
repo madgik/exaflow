@@ -17,6 +17,8 @@ from exaflow.controller.services.api.limits import (
     MAX_REQUEST_BODY_BYTES as MAX_REQUEST_BYTES,
 )
 from exaflow.controller.services.errors import ControllerShuttingDownError
+from exaflow.controller.services.flower import client as flower_client
+from exaflow.controller.services.flower.settings import settings as flower
 from exaflow.controller.services.rabbitmq.handlers import AnalysisExecutor
 from exaflow.controller.services.rabbitmq.handlers import AnalysisRouter
 from exaflow.controller.services.rabbitmq.handlers import error_summary
@@ -557,6 +559,17 @@ class AnalysisIntake:
                 ),
             ),
         }
+        if flower.enabled:
+            self.consumers["flower"] = RabbitMQConsumer(
+                settings,
+                landscape_ready,
+                queue_name=settings.flower_queue,
+                limit=flower.max_concurrent_runs,
+                handler=AnalysisExecutor(
+                    AlgorithmType.FLOWER, settings.max_result_bytes
+                ),
+                startup=flower_client.reset,
+            )
 
     def start(self):
         for consumer in self.consumers.values():

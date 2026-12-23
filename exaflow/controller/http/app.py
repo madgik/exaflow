@@ -7,6 +7,8 @@ from exaflow.controller.http import endpoints
 from exaflow.controller.http.error_handlers import register_error_handlers
 from exaflow.controller.http.request_body_limit import RequestBodyLimitMiddleware
 from exaflow.controller.services import get_worker_landscape_aggregator
+from exaflow.controller.services.flower import client as flower_client
+from exaflow.controller.services.flower.settings import settings as flower
 from exaflow.controller.services.rabbitmq.consumer import AnalysisIntake
 from exaflow.controller.services.rabbitmq.settings import RabbitMQSettings
 
@@ -22,6 +24,8 @@ async def lifespan(_app: FastAPI):
     )
     _app.state.rabbitmq = consumer
     try:
+        if flower.enabled and not settings.enabled:
+            await flower_client.reset()
         consumer.start()
         yield
     finally:

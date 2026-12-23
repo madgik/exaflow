@@ -16,11 +16,9 @@ from exaflow.controller.services.errors import WorkerUnresponsiveError
 from exaflow.controller.services.exareme3.algorithm_flow_engine_interface import (
     Exareme3AlgorithmFlowEngineInterface,
 )
-from exaflow.controller.services.exareme3.algorithm_flow_engine_interface import (
-    translate_worker_error,
-)
 from exaflow.controller.worker_client.app import WorkerClientConnectionError
 from exaflow.controller.worker_client.app import WorkerClientTimeoutException
+from exaflow.controller.worker_client.tasks_handler import translate_worker_error
 from exaflow.worker_communication import AnalysisExecutionError
 from exaflow.worker_communication import BadUserInput
 from exaflow.worker_communication import InsufficientDataError
@@ -65,7 +63,7 @@ class _Handler:
         self._start_error = start_error
         self.call = None
 
-    def run_udf(self, udf_registry_key, kw_args, system_args):
+    def run_udf(self, request_id, udf_registry_key, kw_args, system_args, timeout):
         if self._start_error is not None:
             raise self._start_error
         self.call = _Call(self._outcome)
@@ -76,6 +74,7 @@ def _run(handlers):
     engine = Exareme3AlgorithmFlowEngineInterface(
         request_id="req-error-contract",
         context_id="ctx",
+        task_timeout=30,
         tasks_handlers=handlers,
         inputdata=Inputdata(data_model="dm:1", datasets=[1], variables=["x"]),
         metadata={},

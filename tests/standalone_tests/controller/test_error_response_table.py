@@ -11,6 +11,8 @@ from exaflow.controller.http.error_handlers import http_error_body
 from exaflow.controller.http.request_body_limit import RequestBodyTooLargeError
 from exaflow.controller.services.api.analysis_request_validator import BadRequest
 from exaflow.controller.services.errors import ControllerShuttingDownError
+from exaflow.controller.services.errors import FlowerCapacityError
+from exaflow.controller.services.errors import FlowerExecutionLostError
 from exaflow.controller.services.errors import FlowerUnavailableError
 from exaflow.controller.services.errors import WorkerTaskTimeoutError
 from exaflow.controller.services.errors import WorkerUnresponsiveError
@@ -26,6 +28,11 @@ from exaflow.worker_communication import InsufficientDataError
 def test_error_responses_are_one_table():
     assert not hasattr(HTTPStatusCode, "UNEXPECTED_ERROR")
     assert ERROR_RESPONSES == {
+        FlowerExecutionLostError: (
+            HTTPStatusCode.ANALYSIS_EXECUTION_ERROR,
+            logging.INFO,
+        ),
+        FlowerCapacityError: (HTTPStatusCode.TOO_MANY_REQUESTS, logging.INFO),
         FlowerUnavailableError: (HTTPStatusCode.SERVICE_UNAVAILABLE, logging.INFO),
         ControllerShuttingDownError: (
             HTTPStatusCode.SERVICE_UNAVAILABLE,

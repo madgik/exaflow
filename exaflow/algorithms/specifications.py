@@ -249,6 +249,18 @@ class AlgorithmSpecification(WorkflowStepSpecification):
     x: Optional[InputDataSpecification] = None
     requires_validation_datasets: bool = False
     type: AlgorithmType = AlgorithmType.EXAREME3
+    unsupported_preprocessing: List[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def check_preprocessing(self):
+        conflict = set(self.required_preprocessing).intersection(
+            self.unsupported_preprocessing
+        )
+        if conflict:
+            raise ValueError(
+                f"Required preprocessing cannot be unsupported: {sorted(conflict)}"
+            )
+        return self
 
 
 class PreprocessingStepSpecification(WorkflowStepSpecification):

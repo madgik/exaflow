@@ -1,21 +1,19 @@
-from typing import List
+from typing import Sequence
 
 from exaflow import exareme3_algorithm_classes
 from exaflow.algorithms.exareme3.utils.error_translation import translate_fedloom_error
 from exaflow.algorithms.fedloom.exceptions import FedError
 from exaflow.controller.federation_info_logs import log_experiment_execution
 from exaflow.controller.services.analysis_execution import run_blocking
-from exaflow.controller.services.exareme3 import Exareme3Controller
 from exaflow.controller.services.exareme3.algorithm_flow_engine_interface import (
     Exareme3AlgorithmFlowEngineInterface,
 )
-from exaflow.controller.services.exareme3.tasks_handler import Exareme3TasksHandler
 from exaflow.controller.services.strategy_interface import AlgorithmExecutionStrategyI
+from exaflow.controller.worker_client.tasks_handler import Exareme3Tasks
 
 
 class Exareme3Strategy(AlgorithmExecutionStrategyI):
-    _controller: Exareme3Controller
-    _worker_tasks_handlers: List[Exareme3TasksHandler]
+    _worker_tasks_handlers: Sequence[Exareme3Tasks]
 
     async def execute(self) -> str:
         async with self._aggregation_context(self._controller.task_timeout):
@@ -30,6 +28,7 @@ class Exareme3Strategy(AlgorithmExecutionStrategyI):
             request_id=self._request_id,
             context_id=self._context_id,
             tasks_handlers=self._worker_tasks_handlers,
+            task_timeout=self._controller.task_timeout,
             inputdata=prepared.source_inputdata,
             metadata={
                 name: cde.model_dump() for name, cde in prepared.source_cdes.items()

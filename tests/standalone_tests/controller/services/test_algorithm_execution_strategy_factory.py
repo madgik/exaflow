@@ -20,7 +20,6 @@ from exaflow.controller.services.api.analysis_request_dtos import (
 )
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
 from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
-from exaflow.controller.services.errors import FlowerUnavailableError
 from exaflow.controller.services.exareme3.strategies import Exareme3Strategy
 
 
@@ -109,7 +108,7 @@ def test_factory_selects_one_strategy_with_aggregation_requirement(
         },
     )
     controller = types.SimpleNamespace(get_worker_tasks_handlers=lambda *args: [])
-    monkeypatch.setattr(factory, "get_exareme3_controller", lambda: controller)
+    monkeypatch.setattr(factory, "get_controller", lambda: controller)
     preprocessing = (
         [
             AnalysisPreprocessingStepDTO(
@@ -132,12 +131,14 @@ def test_factory_selects_one_strategy_with_aggregation_requirement(
     )
 
 
-def test_flower_execution_unavailable_until_runtime_is_installed(monkeypatch, prepared):
+def test_factory_routes_enabled_flower_algorithm(monkeypatch, prepared):
     request = _request(preprocessing=None)
+    controller = types.SimpleNamespace(get_worker_tasks_handlers=lambda *args: [])
+    monkeypatch.setattr(factory, "get_controller", lambda: controller)
     monkeypatch.setitem(
         factory.specifications.enabled_algorithms,
         request.algorithm.name,
-        types.SimpleNamespace(type=factory.AlgorithmType.FLOWER),
+        types.SimpleNamespace(type=factory.AlgorithmType.FLOWER, components=[]),
     )
-    with pytest.raises(FlowerUnavailableError):
-        factory.get_algorithm_execution_strategy(request, prepared=prepared)
+    strategy = factory.get_algorithm_execution_strategy(request, prepared=prepared)
+    assert isinstance(strategy, factory.FlowerStrategy)

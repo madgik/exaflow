@@ -410,6 +410,34 @@ def test_run_udf_rpc_is_registered_for_shutdown_cancel(monkeypatch):
     assert call.cancelled
 
 
+@pytest.mark.parametrize("shutdown_started", [True, False])
+def test_prepare_flower_rpc_cancel(monkeypatch, shutdown_started):
+    call = _BlockingCall()
+    handler = WorkerTasksHandler("127.0.0.1:1", logging.getLogger(__name__))
+    client = WorkerClient("127.0.0.1:1")
+    monkeypatch.setattr(handler, "_client", lambda: client)
+    monkeypatch.setattr(client, "start_call", lambda *_args: call)
+    preparation = SimpleNamespace(model_dump_json=lambda: "{}")
+
+    async def scenario():
+        task = asyncio.create_task(handler.prepare_flower("req", preparation, 10))
+        await asyncio.sleep(0)
+        if shutdown_started:
+            shutdown.begin_controller_shutdown()
+            expected = ControllerShuttingDownError
+        else:
+            task.cancel()
+            expected = asyncio.CancelledError
+        with pytest.raises(expected):
+            await asyncio.wait_for(task, timeout=2)
+
+    try:
+        asyncio.run(scenario())
+        assert call.cancelled
+    finally:
+        client.close()
+
+
 def test_default_worker_healthcheck_is_not_cancelled_by_shutdown(monkeypatch):
     call = _BlockingCall()
     handler = WorkerTasksHandler("127.0.0.1:1", logging.getLogger(__name__))

@@ -6,10 +6,10 @@ from typing import Optional
 
 from pydantic import BaseModel
 from pydantic import ConfigDict
+from pydantic import Field
 from pydantic import RootModel
 
 from exaflow.algorithms.specifications import AlgorithmSpecification
-from exaflow.algorithms.specifications import AlgorithmType
 from exaflow.algorithms.specifications import InputDataSpecification
 from exaflow.algorithms.specifications import ParameterDictValueType
 from exaflow.algorithms.specifications import ParameterEnumSpecification
@@ -90,9 +90,9 @@ class AlgorithmSpecificationDTO(ImmutableBaseModel):
     y: AlgorithmInputDataSpecificationDTO
     x: Optional[AlgorithmInputDataSpecificationDTO] = None
     requires_validation_datasets: bool = False
+    unsupported_preprocessing: List[str] = Field(default_factory=list)
     parameters: Optional[Dict[str, ParameterSpecificationDTO]] = None
     required_preprocessing: List[str]
-    type: AlgorithmType
 
 
 class AlgorithmSpecificationsDTO(RootModel[List[AlgorithmSpecificationDTO]]):
@@ -198,6 +198,7 @@ def _convert_algorithm_specification_to_dto(
         y=_convert_inputdata_specification_to_dto(spec.y),
         x=_convert_inputdata_specification_to_dto(spec.x) if spec.x else None,
         requires_validation_datasets=spec.requires_validation_datasets,
+        unsupported_preprocessing=spec.unsupported_preprocessing,
         parameters=(
             {
                 name: _convert_parameter_specification_to_dto(value)
@@ -207,7 +208,6 @@ def _convert_algorithm_specification_to_dto(
             else None
         ),
         required_preprocessing=spec.required_preprocessing,
-        type=spec.type,
     )
 
 

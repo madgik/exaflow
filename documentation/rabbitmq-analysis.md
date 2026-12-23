@@ -87,10 +87,17 @@ are sized by `max_concurrent_experiments`. Surviving work counts toward this
 limit during reconnect. HTTP mode uses the same bounded thread pool, with no
 capacity rejection. Excess submissions can accumulate in memory.
 
-The controller also declares `exaflow.analysis.flower` for future use. There is
-no Flower consumer yet. The router selects the executor queue from the enabled
-specification's type. Keep Flower specifications disabled until the consumer is
-available. Unregistered names, including `xgboost`, receive `BadRequest`.
+The router selects the executor queue by enabled specification type. The
+controller always declares `exaflow.analysis.flower`. With Flower enabled,
+a separate consumer uses `flower.max_concurrent_runs` for prefetch. With
+Flower disabled, `xgboost` receives the usual unknown-algorithm error.
+Continue publishing only to `exaflow.analysis.requests`.
+
+The coordinator also enforces the execution limit. A submission rejected at
+capacity returns `flower_capacity_exceeded`. A lost execution after a runtime
+restart returns `flower_execution_lost`. These replies are terminal. Check the
+[deployment guide](../kubernetes/README.md#rollout-and-verification) before
+submitting another analysis.
 
 Replies contain parsed result JSON, rather than a JSON string inside JSON:
 

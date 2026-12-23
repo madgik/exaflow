@@ -1415,3 +1415,136 @@ def test_router_has_no_execution_state():
     assert router.limit == 4
     assert router.executor is None
     assert router.health()["active_jobs"] == 0
+
+
+def test_flower_reconnect_does_not_repeat_reset(monkeypatch):
+    reset = AsyncMock()
+    monkeypatch.setattr(module.flower_client, "reset", reset)
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=1)
+    )
+    worker = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers["flower"]
+    connect = AsyncMock(side_effect=ConnectionError())
+    monkeypatch.setattr(module.aio_pika, "connect", connect)
+
+    async def backoff(delay):
+        if connect.await_count == 2:
+            worker.stopping = True
+
+    monkeypatch.setattr(asyncio, "sleep", backoff)
+    asyncio.run(worker._run())
+    reset.assert_awaited_once()
+    assert connect.await_count == 2
+
+
+def test_flower_subscription_and_reply(monkeypatch):
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=2)
+    )
+    runtime = module.AnalysisIntake(RabbitMQSettings(), lambda: True)
+    flower = runtime.consumers["flower"]
+    assert flower.queue_name == "exaflow.analysis.flower"
+    assert flower.limit == 2
+    monkeypatch.setitem(
+        handlers.specifications.enabled_algorithms,
+        "sample_algo",
+        SimpleNamespace(type=module.AlgorithmType.FLOWER),
+    )
+    monkeypatch.setattr(
+        handlers.analysis_service,
+        "run_analysis",
+        AsyncMock(return_value='{"n_train":42}'),
+    )
+    message, channel, events = resources()
+    asyncio.run(deliver(flower, message, channel))
+    assert events == ["publish", "ack"]
+    reply = json.loads(channel.default_exchange.publish.call_args.args[0].body)
+    assert reply == {"status": "succeeded", "result": {"n_train": 42}}
+
+
+def test_saturated_flower_consumer_leaves_native_execution_available(monkeypatch):
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=1)
+    )
+    monkeypatch.setitem(
+        handlers.specifications.enabled_algorithms,
+        "xgboost",
+        SimpleNamespace(type=module.AlgorithmType.FLOWER),
+    )
+    execute = AsyncMock(return_value="{}")
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
+
+    async def scenario():
+        consumers = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers
+        flower = consumers["flower"]
+        release = asyncio.Event()
+        flower.handler.executions["running"] = asyncio.create_task(release.wait())
+        body = {**ANALYSIS_BODY, "algorithm": {"name": "xgboost", "y": ["x"]}}
+        queued, channel, events = resources(body, correlation_id="queued")
+        delivery = asyncio.create_task(deliver(flower, queued, channel))
+        native, connection, replies = resources(correlation_id="native")
+        await deliver(consumers["exareme3"], native, connection)
+        assert replies == ["publish", "ack"]
+        assert not delivery.done()
+        execute.assert_awaited_once()
+        assert execute.await_args.args[0].request_id == "native"
+        release.set()
+        await delivery
+        assert events == ["publish", "ack"]
+        assert execute.await_args.args[0].request_id == "queued"
+
+    asyncio.run(asyncio.wait_for(scenario(), 2))
+
+
+@pytest.mark.parametrize(
+    "queue, backend",
+    [
+        ("exareme3", module.AlgorithmType.FLOWER),
+        ("flower", module.AlgorithmType.EXAREME3),
+    ],
+)
+def test_executor_rejects_misrouted_request(monkeypatch, queue, backend):
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=1)
+    )
+    intake = module.AnalysisIntake(RabbitMQSettings(), lambda: True)
+    monkeypatch.setitem(
+        handlers.specifications.enabled_algorithms,
+        "sample_algo",
+        SimpleNamespace(type=backend),
+    )
+    execute = AsyncMock()
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
+    message, channel, events = resources()
+    asyncio.run(deliver(intake.consumers[queue], message, channel))
+    execute.assert_not_awaited()
+    assert events == ["publish", "ack"]
+    reply = json.loads(channel.default_exchange.publish.call_args.args[0].body)
+    assert reply["error"]["code"] == "BadRequest"
+
+
+def test_flower_reset_precedes_subscription(monkeypatch):
+    reset = AsyncMock()
+    monkeypatch.setattr(module.flower_client, "reset", reset)
+    subscribe = AsyncMock()
+    monkeypatch.setattr(
+        module, "flower", SimpleNamespace(enabled=True, max_concurrent_runs=1)
+    )
+    worker = module.AnalysisIntake(RabbitMQSettings(), lambda: True).consumers["flower"]
+    monkeypatch.setattr(worker, "_subscribe", subscribe)
+    reset.side_effect = TimeoutError()
+    asyncio.run(worker._run())
+    subscribe.assert_not_awaited()
+    assert worker.last_error == "TimeoutError"
+    reset.side_effect = None
+    asyncio.run(worker._run())
+    subscribe.assert_awaited_once()
+
+
+def test_flower_capacity_is_terminal(monkeypatch):
+    worker = handlers.AnalysisExecutor(module.AlgorithmType.FLOWER, 1024)
+    execute = AsyncMock(side_effect=handlers.FlowerCapacityError())
+    monkeypatch.setattr(handlers.analysis_service, "run_analysis", execute)
+    reply = asyncio.run(worker._execute(Mock()))
+    assert reply.error.code == "flower_capacity_exceeded"
+    execute.assert_awaited_once()

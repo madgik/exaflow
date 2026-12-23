@@ -36,3 +36,9 @@ dead_letter_ttl_ms = "${RABBITMQ_DEAD_LETTER_TTL_MS:-604800000}"
 operation_timeout = "${RABBITMQ_OPERATION_TIMEOUT:-5}"
 publish_timeout = "${RABBITMQ_PUBLISH_TIMEOUT:-30}"
 shutdown_drain_timeout = "${RABBITMQ_SHUTDOWN_DRAIN_TIMEOUT:-20}"
+
+[flower]
+enabled = "${FLOWER_ENABLED:-false}"
+coordinator_url = "${FLOWER_COORDINATOR_URL:-http://127.0.0.1:8080}"
+max_concurrent_runs = "${FLOWER_MAX_CONCURRENT_RUNS:-1}"
+timeout = "${FLOWER_TIMEOUT:-600}"

@@ -1,4 +1,5 @@
 import concurrent.futures
+import logging
 import threading
 
 import grpc
@@ -8,9 +9,9 @@ from exaflow.algorithms.utils.inputdata_utils import Inputdata
 from exaflow.controller.services.exareme3.algorithm_flow_engine_interface import (
     Exareme3AlgorithmFlowEngineInterface,
 )
-from exaflow.controller.services.exareme3.tasks_handler import Exareme3TasksHandler
 from exaflow.controller.worker_client.app import WorkerClient
 from exaflow.controller.worker_client.app import WorkerClientTimeoutException
+from exaflow.controller.worker_client.tasks_handler import WorkerTasksHandler
 from exaflow.protos.worker import worker_pb2
 from exaflow.worker_communication import InsufficientDataError
 
@@ -57,11 +58,10 @@ class _TrackedFuture(concurrent.futures.Future):
 
 def _make_handlers(n: int):
     return [
-        Exareme3TasksHandler(
-            request_id="fanout-req",
+        WorkerTasksHandler(
+            logger=logging.getLogger(__name__),
             worker_id=f"w{idx}",
             worker_queue_addr=f"127.0.0.1:{6000 + idx}",
-            tasks_timeout=30,
         )
         for idx in range(n)
     ]
@@ -77,6 +77,7 @@ def _make_engine(handlers):
         request_id="fanout-req",
         context_id="fanout-ctx",
         tasks_handlers=handlers,
+        task_timeout=30,
         inputdata=Inputdata(data_model="data_model", datasets=[0], variables=["x"]),
         metadata={},
     )

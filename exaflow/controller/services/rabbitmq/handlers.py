@@ -18,6 +18,8 @@ from exaflow.controller.services import analysis_service
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
 from exaflow.controller.services.api.analysis_request_validator import BadRequest
 from exaflow.controller.services.errors import ControllerShuttingDownError
+from exaflow.controller.services.errors import FlowerCapacityError
+from exaflow.controller.services.errors import FlowerExecutionLostError
 from exaflow.controller.services.errors import FlowerUnavailableError
 from exaflow.controller.services.errors import WorkerTaskTimeoutError
 from exaflow.controller.services.errors import WorkerUnresponsiveError
@@ -227,6 +229,10 @@ class AnalysisExecutor:
             return AnalysisReply(status="succeeded", result=json.loads(result))
         except ControllerShuttingDownError:
             raise
+        except FlowerExecutionLostError as exc:
+            return failure("flower_execution_lost", exc.message)
+        except FlowerCapacityError as exc:
+            return failure(exc.message, "Flower execution capacity exceeded.")
         except InsufficientDataError:
             return failure("insufficient_data", "Insufficient data for this analysis.")
         except (

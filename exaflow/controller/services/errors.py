@@ -29,6 +29,14 @@ class ControllerShuttingDownError(Exception):
         self.message = message
 
 
+class FlowerExecutionLostError(Exception):
+    message = "Flower execution lost after a runtime restart."
+
+
+class FlowerCapacityError(Exception):
+    message = "flower_capacity_exceeded"
+
+
 class FlowerUnavailableError(Exception):
     message = "Flower execution is unavailable."
 

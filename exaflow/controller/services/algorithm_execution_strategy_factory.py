@@ -1,18 +1,14 @@
 from typing import List
-from typing import Type
 
 from exaflow import exareme3_preprocessing_step_classes
 from exaflow.algorithms.specifications import AlgorithmType
 from exaflow.algorithms.specifications import ComponentType
-from exaflow.controller.services.api.algorithm_spec_dtos import specifications
 from exaflow.controller.services.api.analysis_request_dtos import AnalysisRequestDTO
 from exaflow.controller.services.api.analysis_request_validator import PreparedAnalysis
-from exaflow.controller.services.controller_interface import ControllerI
-from exaflow.controller.services.errors import FlowerUnavailableError
-from exaflow.controller.services.exareme3 import (
-    get_exareme3_controller as get_exareme3_controller,
-)
+from exaflow.controller.services.controller import get_controller
 from exaflow.controller.services.exareme3.strategies import Exareme3Strategy
+from exaflow.controller.services.flower.strategy import FlowerStrategy
+from exaflow.controller.services.specifications import specifications
 from exaflow.controller.services.strategy_interface import AlgorithmExecutionStrategyI
 from exaflow.controller.uid_generator import UIDGenerator
 
@@ -27,26 +23,16 @@ def get_algorithm_execution_strategy(
 
     algorithm_name = analysis_request_dto.algorithm.name
     algo_type = specifications.get_algorithm_type(algorithm_name)
-    if algo_type == AlgorithmType.FLOWER:
-        raise FlowerUnavailableError()
-    components = _get_required_component_types(analysis_request_dto)
-    controller = _get_algorithm_controller(algo_type)
-    strategy_type = _get_algorithm_strategy_type(algo_type)
-
-    return strategy_type(
-        controller,
+    needs_aggregation = (
+        ComponentType.AGGREGATION_SERVER
+        in _get_required_component_types(analysis_request_dto)
+    )
+    strategy = FlowerStrategy if algo_type == AlgorithmType.FLOWER else Exareme3Strategy
+    return strategy(
+        get_controller(),
         analysis_request_dto,
         prepared=prepared,
-        needs_aggregation=ComponentType.AGGREGATION_SERVER in components,
-    )
-
-
-def _get_algorithm_controller(algo_type: AlgorithmType) -> ControllerI:
-    if algo_type in [AlgorithmType.EXAREME3]:
-        return get_exareme3_controller()
-
-    raise NotImplementedError(
-        f"Could not get algorithm controller. Unsupported algorithm type: {algo_type}"
+        needs_aggregation=needs_aggregation,
     )
 
 
@@ -62,14 +48,3 @@ def _get_required_component_types(
         if preprocessing_step_cls.aggregation_server_required():
             components.append(ComponentType.AGGREGATION_SERVER)
     return components
-
-
-def _get_algorithm_strategy_type(
-    algo_type: AlgorithmType,
-) -> Type[Exareme3Strategy]:
-    if algo_type == AlgorithmType.EXAREME3:
-        return Exareme3Strategy
-
-    raise NotImplementedError(
-        f"Could not get algorithm strategy type. Unsupported algorithm type: {algo_type}"
-    )

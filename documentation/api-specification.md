@@ -33,7 +33,8 @@ The intended client flow is:
 1. Call metadata endpoints to populate data model, dataset, variable, CDE, and filter controls.
 1. Build an `AnalysisRequestDTO` from the selected `AlgorithmSpecificationDTO`.
 1. Run client-side checks that mirror the server validator.
-1. Submit `POST /analysis`.
+1. Submit through the configured intake. Use `POST /analysis` in HTTP mode or
+   publish to the [RabbitMQ request queue](rabbitmq-analysis.md) in broker mode.
 1. Display either the analysis result or the server validation/error message.
 
 The most important rule: the `/specifications/*` endpoints are the runtime
@@ -77,8 +78,8 @@ Example:
     "x": {},
     "requires_validation_datasets": false,
     "parameters": {},
-    "required_preprocessing": [],
-    "type": "exareme3"
+    "unsupported_preprocessing": [],
+    "required_preprocessing": []
   }
 ]
 ```
@@ -101,14 +102,16 @@ Example:
 | `x` | `AlgorithmInputDataSpecificationDTO \| null` | Optional algorithm-defined secondary variable slot. | Usually independent, covariate, or input variables. If absent, do not render/send `algorithm.x`. |
 | `requires_validation_datasets` | `boolean` | Whether `inputdata.validation_datasets` is required. | If false, validation datasets are rejected. |
 | `parameters` | `object \| null` | Map of parameter name to `ParameterSpecificationDTO`. | Request parameter keys outside this map are rejected. |
+| `unsupported_preprocessing` | `string[]` | Steps excluded for this algorithm. | Hide these steps when building the request. An empty list excludes none. |
 | `required_preprocessing` | `string[]` | Preprocessing step ids that must be included in execution requests. | The server rejects requests that omit any listed step. |
-| `type` | `string` | Algorithm backend type, for example `exareme3`. | Informational for clients; execution still uses `POST /analysis`. |
 
-During request validation, the server uses this DTO to decide which variables
-are required, which CDEs are valid for each variable slot, which parameters are
-accepted, which preprocessing steps are accepted, and how parameter values are
-validated. Preprocessing specifications are exposed separately by
-`GET /specifications/preprocessing`.
+The server selects the backend using `algorithm.name`.
+[XGBoost](algorithms/xgboost.md) appears only when Flower is enabled.
+It requires separate validation data and accepts only the optional Missing Values Handler.
+
+The server validates required variables, CDEs for each variable slot, parameter
+names and values, and preprocessing steps against its internal specifications.
+Use `GET /specifications/preprocessing` to discover preprocessing steps.
 
 ### `AnalysisInputDataSpecificationDTO`
 
@@ -607,8 +610,8 @@ Build the request in this order:
 1. Select `inputdata.datasets` from the `GET /datasets` response at the selected `data_model` key.
 1. Render `algorithm.x`, `algorithm.y`, and `algorithm.parameters` from the selected algorithm specification.
 1. Render ordered preprocessing from `GET /specifications/preprocessing`.
-1. Use the `GET /cdes_metadata` response at the selected `data_model` key to validate variable types, types, filters, and enum-derived options.
-1. Submit `POST /analysis` with `algorithm.name` set to `AlgorithmSpecificationDTO.name`.
+1. Use the `GET /cdes_metadata` response at the selected `data_model` key to validate variable types, filters and enum-derived options.
+1. Set `algorithm.name` to `AlgorithmSpecificationDTO.name` and submit through the configured intake.
 
 Inputdata checks:
 
@@ -695,10 +698,11 @@ The API returns the following error statuses:
 | `400` | Invalid request or filter format error. | Treat as client payload/schema issue. |
 | `413` | Request body larger than 16 MiB, or gRPC message exceeded the configured size limit. | Reduce variables, factor levels, or result size and retry. |
 | `422` | Request body is not JSON or does not match the request schema. | Treat as client payload/schema issue. |
+| `429` | Flower execution capacity is full. | Wait for capacity before submitting a new analysis. |
 | `503` | RabbitMQ intake is enabled or the requested Flower runtime is unavailable. | Use the configured transport and an available algorithm. |
 | `460` | Semantic user-input validation error. | Show the server message near the relevant form field when possible. |
 | `461` | Insufficient data for algorithm execution. | Explain that the chosen datasets/filters/variables do not leave enough usable data. |
-| `462` | The accepted analysis could not produce a valid result, for example because it did not converge. | Show the server explanation without treating the input as incorrect. |
+| `462` | The analysis failed, for example due to nonconvergence or loss of the Flower run after a restart. | Show the server explanation without treating the input as incorrect. |
 | `500` | Internal analysis execution failure. | Show a generic failure message; algorithm diagnostics are not user-input guidance. |
 | `512` | Worker unresponsive during execution. | Treat as execution infrastructure failure. |
 | `513` | Worker task timeout during execution. | Treat as execution timeout. |

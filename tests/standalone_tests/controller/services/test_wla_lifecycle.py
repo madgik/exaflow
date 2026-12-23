@@ -7,8 +7,8 @@ import pytest
 
 from exaflow.controller import DeploymentType
 from exaflow.controller.http import endpoints
-from exaflow.controller.services import exareme3
-from exaflow.controller.services.exareme3 import get_exareme3_controller
+from exaflow.controller.services import controller
+from exaflow.controller.services.controller import get_controller
 from exaflow.controller.services.worker_landscape_aggregator.worker_landscape_aggregator import (
     WorkerLandscapeAggregator,
 )
@@ -225,10 +225,8 @@ def test_shutdown_stops_the_analysis_pool_when_wla_stop_fails(monkeypatch):
     assert calls == ["wla", "analysis_pool"]
 
 
-def test_get_exareme3_controller_raises_when_uninitialized(monkeypatch):
+def test_get_controller_raises_when_uninitialized(monkeypatch):
     # Ensure no controller was set for the duration of this test.
-    monkeypatch.setattr(exareme3, "_exareme3_controller", None)
-    with pytest.raises(
-        ValueError, match="Exareme3Controller has not been initialized."
-    ):
-        get_exareme3_controller()
+    monkeypatch.setattr(controller, "_controller", None)
+    with pytest.raises(ValueError, match="Controller has not been initialized."):
+        get_controller()
