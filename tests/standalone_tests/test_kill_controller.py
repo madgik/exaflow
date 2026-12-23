@@ -474,23 +474,57 @@ def test_terminate_poll_is_not_stretched_by_the_spinner():
     assert sleeps == [interval] * polls
 
 
+@pytest.mark.parametrize(
+    "flag, env, expected",
+    [
+        (None, None, "from file,second"),
+        (None, "from env", "from env"),
+        ("from flag", "from env", "from flag"),
+    ],
+)
+def test_controller_flower_folder_precedence(
+    tmp_path, monkeypatch, flag, env, expected
+):
+    deployment = tmp_path / "deployment.toml"
+    deployment.write_text('flower_algorithm_folders = "from file,second"')
+    monkeypatch.setattr(tasks, "DEPLOYMENT_CONFIG_FILE", deployment)
+    monkeypatch.delenv("FLOWER_ALGORITHM_FOLDERS", raising=False)
+    if env:
+        monkeypatch.setenv("FLOWER_ALGORITHM_FOLDERS", env)
+    prefixes = []
+    monkeypatch.setattr(tasks, "_kill_controller", mock.Mock())
+    monkeypatch.setattr(
+        tasks, "run", lambda c, *a, **kw: prefixes.extend(c.command_prefixes)
+    )
+    tasks.start_controller(
+        _CTX, exareme3_algorithm_folders="native", flower_algorithm_folders=flag
+    )
+    assert f"export FLOWER_ALGORITHM_FOLDERS='{expected}'" in prefixes
+
+
 @pytest.mark.parametrize("enabled", [False, True])
-def test_config_generation_preserves_rabbitmq_template_defaults_without_runtime_import(
+def test_config_generation_preserves_controller_template_defaults_without_runtime_import(
     tmp_path, monkeypatch, enabled
 ):
     import envtoml
 
+    from exaflow.controller.services.flower.settings import FlowerSettings
     from exaflow.controller.services.rabbitmq.settings import RabbitMQSettings
 
     deployment = tasks.toml.load(tasks.PROJECT_ROOT / ".deployment.sample.toml")
     if enabled:
         deployment["rabbitmq"] = {"enabled": True, "url": "${RABBITMQ_URL:-}"}
+        deployment["flower"] = {"enabled": True, "timeout": 180}
     else:
         deployment.pop("rabbitmq", None)
+        deployment.pop("flower", None)
     config_file = tmp_path / "deployment.toml"
     config_file.write_text(tasks.toml.dumps(deployment))
     controller_dir = tmp_path / "controller"
     monkeypatch.setattr(tasks, "DEPLOYMENT_CONFIG_FILE", config_file)
+    monkeypatch.setattr(
+        tasks, "FLOWER_CONFIG_FILE", tmp_path / "flower" / "coordinator.toml"
+    )
     monkeypatch.setattr(tasks, "WORKERS_CONFIG_DIR", tmp_path / "workers")
     monkeypatch.setattr(tasks, "CONTROLLER_CONFIG_DIR", controller_dir)
     monkeypatch.setattr(
@@ -499,11 +533,23 @@ def test_config_generation_preserves_rabbitmq_template_defaults_without_runtime_
     monkeypatch.setattr(tasks, "AGG_SERVER_CONFIG_DIR", tmp_path / "aggregation")
     monkeypatch.setenv("RABBITMQ_URL", "amqp://localhost")
     monkeypatch.delenv("RABBITMQ_ENABLED", raising=False)
+    monkeypatch.delenv("FLOWER_ENABLED", raising=False)
+    monkeypatch.delenv("FLOWER_TIMEOUT", raising=False)
+    monkeypatch.setenv("FLOWER_MAX_CONCURRENT_RUNS", "2")
 
     tasks.create_configs(_CTX)
 
     with (controller_dir / "controller.toml").open("rb") as generated:
-        settings = RabbitMQSettings.model_validate(envtoml.load(generated)["rabbitmq"])
+        config = envtoml.load(generated)
+    flower = FlowerSettings.model_validate(config["flower"])
+    assert flower.enabled is enabled
+    assert flower.timeout == (180 if enabled else 600)
+    assert flower.max_concurrent_runs == 2
+    if enabled:
+        with tasks.FLOWER_CONFIG_FILE.open("rb") as generated:
+            execution = envtoml.load(generated)["execution"]
+        assert int(execution["max_concurrent_runs"]) == flower.max_concurrent_runs
+    settings = RabbitMQSettings.model_validate(config["rabbitmq"])
     assert settings.enabled is enabled
     assert settings.url == "amqp://localhost"
     assert settings.max_result_bytes == 16 * 1024 * 1024

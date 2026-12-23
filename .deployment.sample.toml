@@ -4,6 +4,7 @@ log_level = "DEBUG"
 framework_log_level ="INFO"
 
 exareme3_algorithm_folders = "./exaflow/algorithms/exareme3,./tests/algorithms/exareme3"
+# flower_algorithm_folders = "./exaflow-flower/exaflower/algorithms,./custom/flower"
 
 worker_landscape_aggregator_update_interval = 3000
 worker_tasks_timeout = 180
@@ -19,6 +20,23 @@ url = "${RABBITMQ_URL:-}"
 request_queue = "exaflow.analysis.requests"
 dead_letter_queue = "exaflow.analysis.dead"
 
+[flower]
+enabled = false
+max_concurrent_runs = 1
+timeout = 600
+scratch_root = "./.stored_data/flower"
+cleanup_interval = 60
+
+[flower.coordinator]
+port = 8080
+poll_interval = 5
+retention = 3600
+message_timeout = 60
+
+[flower.superlink]
+port = 8000
+cli_timeout = 30
+
 [privacy]
 minimum_row_count = 10
 protect_local_data = false
@@ -31,7 +49,9 @@ max_wait_for_aggregation_inputs = 30
 [[workers]]
 id = "localworker1"
 grpc_port=5671
+supernode_port = 8001
 
 [[workers]]
 id = "localworker2"
 grpc_port=5672
+supernode_port = 8002
