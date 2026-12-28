@@ -104,7 +104,7 @@ entry as something to fix before the integration is complete.
 Follow the [library guide](../exaflow/algorithms/fedloom/AGENTS.md) for library
 implementation, diagnostics, numerical conventions, and method documentation.
 Application integration follows
-[application error translation](context/conventions.md#application-error-translation):
+[application error translation](context/algorithms-contracts.md#application-error-translation):
 register each consumed reason's exception type and message policy in the shared
 translator. Shared worker/controller boundaries handle translation; algorithm
 wrappers generally need no additional translation catches.

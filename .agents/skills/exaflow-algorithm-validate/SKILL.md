@@ -12,7 +12,7 @@ Human-facing setup guide: `documentation/new-algorithm-setup.md`.
 Read the [library guide](../../../exaflow/algorithms/fedloom/AGENTS.md)
 for library architecture, diagnostics, numerical conventions, and canonical method
 documentation. For application integration, follow
-[application error translation](../../../documentation/context/conventions.md#application-error-translation).
+[application error translation](../../../documentation/context/algorithms-contracts.md#application-error-translation).
 Application consumers register message/type policies; shared worker/controller
 boundaries handle translation.
 

@@ -43,9 +43,7 @@ together; mixed versions fail loudly instead of degrading:
 
 - `DatasetInfo.code` is `int32` on the original tag. Old `string` payloads are
   wire-incompatible and fail to parse.
-- `CommonDataElement.enumerations` is `repeated Enumeration {int32 code, string label}` on tag 9. The old `map<string, string>` (tag 5) and
-  `enumerations_order` (tag 8) are reserved and retired; the repeated field
-  preserves the declared level order natively.
+- `CommonDataElement.enumerations` is `repeated Enumeration {int32 code, string label}` on tag 6 (alongside `DoubleValue min = 4`, `DoubleValue max = 5`), preserving the declared level order natively without `map<string, string>` key stringification.
 - `RunUdfRequest.kw_args` and `system_args` are JSON-encoded `bytes` on the
   original tags (tags 3 and 4, same length-delimited wire type). Old `Struct`
   payloads fail JSON parsing on the worker. JSON bytes keep integer values

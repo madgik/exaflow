@@ -34,12 +34,20 @@ explanations there instead of duplicating them in application documentation.
   and `Estimator`. Consumers can use import aliases such as `FedloomPCA` when
   another class in the same module has the same name.
 - Organize implementations by statistical domain: `statistics`, `linear_model`,
-  `decomposition`, `naive_bayes`, `mixed_effects`, and `cluster`.
-- Encoders belong in `feature_engineering`; column composition and passthrough
-  in `compose`; outlier reporting and clipping helpers in `outliers`.
+  `decomposition`, `naive_bayes`, `mixed_effects`, `cluster`,
+  `feature_engineering`, `outliers`, `compose`, `model_selection`, and `sql`.
+  `pipeline.py` lives at the package root.
+- Encoders, pooled scalers (`StandardScaler`, `RobustScaler`, `MinMaxScaler`,
+  `MaxAbsScaler`), and nonlinear transformers (`AsinhTransformer`,
+  `Log1pTransformer`, `SqrtTransformer`) belong in `feature_engineering`
+  (with shared `transformer.py` and `numerical_utils.py`); column composition
+  and passthrough belong in `compose`; outlier reporting and bound helpers
+  (`OutlierReport`, `WinsorizationHelper`) belong in `outliers`; fluent
+  federated SQL builders belong in `sql`.
 - Shared splitting, cross-validation, and scoring infrastructure belongs in
   `model_selection/cross_validation`. Mixed-effects numerical helpers live in
-  `mixed_effects/mixed_effects_utils.py`.
+  `mixed_effects/mixed_effects_utils.py`. NaN-safe aggregation helpers
+  (`NumpyAggregator`) live in `utils/aggregators/numpy_aggregator.py`.
 - Reuse the protocols in `utils/interfaces.py` and `utils/agg_client.py`.
   Preserve each component's existing fitting, transformation, prediction, and
   results contract rather than imposing a new uniform estimator API.
@@ -95,9 +103,9 @@ make two reasons interchangeable. Reuse a reason only for the same condition.
 
 ```python
 from exaflow.algorithms.fedloom.exceptions import FedErrorReason
-from exaflow.algorithms.fedloom.exceptions import FedObservationError
+from exaflow.algorithms.fedloom.exceptions import FedValueError
 
-raise FedObservationError(
+raise FedValueError(
     FedErrorReason.INSUFFICIENT_FOLD_SAMPLES,
     n_samples=n_rows,
     n_splits=n_splits,
