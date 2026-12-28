@@ -1,253 +1,170 @@
-# Architecture
+# System Architecture & Execution Lifecycle
 
-## Detected App Type
+- **Scope:** Runtime topology, request/fan-out flow, module boundaries, WLA,
+  concurrency & thread-pool sizing, disconnect shielding, probes, and shutdown.
+- **Key files:** `exaflow/controller/http/{app,endpoints}.py`,
+  `exaflow/controller/services/{analysis_service,analysis_execution,controller_shutdown}.py`,
+  `exaflow/controller/services/exareme3/{strategies,algorithm_flow_engine_interface}.py`,
+  `exaflow/controller/services/worker_landscape_aggregator/worker_landscape_aggregator.py`,
+  `exaflow/worker/grpc_server.py`, `exaflow/aggregation_server/server.py`.
 
-Exaflow is a Python backend/service repository with a monorepo-like nested
-package. The root package runs a federated execution engine with controller,
-worker, aggregation server, algorithm, testing, deployment, and documentation
-subsystems. `exadata-validator` is a separate Python package for validating
-data-model folders.
+## Runtime Topology
 
-No frontend application was detected in this repository.
-
-## High-Level Structure
+Three Python `3.11` services (`controller`, `worker`, optional `aggregation_server`),
+plus RabbitMQ (optional in local `config.toml`, required in Helm) and offline
+`exadata-validator/`. No frontend lives in this repository.
 
 ```mermaid
 flowchart TD
-  CLI[run_analysis CLI or HTTP client] --> API[FastAPI controller API]
-  API --> Validator[Analysis request validator]
-  API --> Strategy[Execution strategy]
-  Strategy --> WLA[Worker Landscape Aggregator]
-  Strategy --> Engine[Exareme3 flow engine]
-  Engine --> Workers[gRPC worker services]
-  Workers --> DuckDB[DuckDB datasets loaded from CSV]
-  Workers --> UDF[Registered Exareme3 UDF]
-  UDF --> Core[Fedloom]
-  UDF --> Agg[Aggregation server]
-  Strategy --> Response[Pydantic result JSON]
+  Client["HTTP / RabbitMQ"] --> Ctrl["Controller (FastAPI/Uvicorn, 1 worker, 32-slot pool)"]
+  Ctrl --> WLA["WLA snapshot + request validator"]
+  Ctrl --> Strat["Exareme3Strategy / Exareme3WithAggregationServerStrategy"]
+  Strat -->|Configure / Cleanup (x-aggregation-owner)| Agg["Aggregation Server (gRPC :50051)"]
+  Strat --> Engine["Exareme3AlgorithmFlowEngineInterface (parallel fan-out)"]
+  Engine -->|RunUdf (JSON bytes)| Workers["Workers (gRPC :5672 + DuckDB)"]
+  Workers --> PreUDF["PreprocessingSteps -> @exareme3_udf + lazy_agg -> Fedloom"]
+  PreUDF <-->|Aggregate / Unregister (Arrow / JSON)| Agg
 ```
 
-## Request and Data Flow
+## Request Lifecycle and UDF Fan-Out Semantics
 
-1. Clients discover common source inputdata, preprocessing, and algorithm
-   specifications through `GET /specifications/inputdata`,
-   `GET /specifications/preprocessing`, and `GET /specifications/algorithms`.
-   Metadata remains available through routes such as `/datasets`,
-   `/datasets_variables`, and `/cdes_metadata`.
-1. Clients submit `POST /analysis` with an `AnalysisRequestDTO` payload. The
-   selected algorithm name is carried in `algorithm.name`.
-1. FastAPI validates the body against `AnalysisRequestDTO` in
-   `exaflow/controller/http/endpoints.py`. A body that does not match is
-   answered with `422`. `analysis_service.run_analysis` then delegates to
-   `validate_analysis_request`, which checks prerequisites and step variable
-   selections in request order and prepares the source and transformed schema.
-1. `get_algorithm_execution_strategy` selects a native Exareme3 strategy.
-1. The Exareme3 strategy uses the prepared source schema to construct the
-   `Exareme3AlgorithmFlowEngineInterface` and passes the transformed schema to
-   the algorithm wrapper.
-1. Algorithm wrappers under `exaflow/algorithms/exareme3` dispatch registered
-   UDF calls to workers.
-1. Workers load Arrow/Pandas data from DuckDB, project each step's selected
-   columns, and merge its updates into the working table before executing
-   registered UDFs. The worker checks the step instance's
-   `check_min_rows` property before its transformation and the UDF registry flag
-   before UDF execution.
-1. Optional aggregation-server-aware UDFs push partial values to the gRPC
-   aggregation server and read combined results.
-1. The algorithm returns a Pydantic model, serialized by the strategy as JSON.
+1. **Intake & admission:** HTTP `POST /analysis` (`16 MiB` limit) validates DTO
+   and semantics **before** non-blocking `analysis_slot(wait_for_capacity=False)`
+   (`503` if full). RabbitMQ awaits `analysis_slot(wait_for_capacity=True)`
+   **before** semantic validation. See
+   [api-and-transports.md#analysisrequestdto-and-7-stage-validation-pipeline](api-and-transports.md#analysisrequestdto-and-7-stage-validation-pipeline).
+1. **Strategy & aggregation configure:** `get_algorithm_execution_strategy`
+   checks `ComponentType.AGGREGATION_SERVER` across the algorithm and all
+   requested preprocessing steps. Each execution attempt gets a fresh UUID
+   `context_id` (distinct from logical `request_id`). When needed,
+   `ControllerAggregationClient` calls `Configure(request_id, num_of_workers,
+   context_id)` with `x-aggregation-owner` metadata; `Cleanup` runs in `finally`
+   whenever `Configure` succeeded or failed/cancelled mid-flight (never on
+   `ALREADY_CONFIGURED`).
+1. **Parallel UDF fan-out (`algorithm_flow_engine_interface.py:52-111`, tested by `test_udf_fanout.py:109-219`):**
+   - **Zero handlers:** If `self._tasks_handlers` is empty, `run_udf` returns
+     `[]` immediately without raising or starting RPCs.
+   - **Async dispatch & order preservation:** Starts async `RunUdf` gRPC calls
+     on all handlers (no extra threads spawned), registering each future with
+     `controller_shutdown.register_inflight_rpc` and collecting completion
+     indices via `queue.SimpleQueue`. Results are stored by handler index and
+     returned in **handler order** even when workers finish out of order.
+   - **Insufficient data skipping:** A worker raising `InsufficientDataError` is
+     logged and skipped (`None`); if **all** handlers report insufficient data,
+     `run_udf` raises `InsufficientDataError`.
+   - **Fail-fast sibling cancellation:** Any other error during dispatch or
+     result collection cancels all started/pending sibling calls and translates
+     `WorkerClientTimeoutException` -> `WorkerTaskTimeoutError` (`513`) and
+     `WorkerClientConnectionError` -> `WorkerUnresponsiveError` (`512`).
+1. **Worker execution & response:** Workers run the 12-stage `RunUdf` pipeline
+   ([worker-and-aggregation.md#12-stage-worker-runudf-pipeline](worker-and-aggregation.md#12-stage-worker-runudf-pipeline)),
+   returning JSON bytes (`json-bytes-v1`). `algorithm.run()` returns a Pydantic
+   model serialized via `model_dump_json()`.
 
-## Module Boundaries
+## Module Boundaries & Dependency Direction
 
-- Controller HTTP routing should stay in `exaflow/controller/http`.
-- Controller DTOs and request/spec validation should stay in
-  `exaflow/controller/services/api`.
-- Worker landscape aggregation and task orchestration should stay in
-  `exaflow/controller/services`.
-- Worker data loading, UDF execution, and DuckDB handling should stay in
-  `exaflow/worker`.
-- Runtime algorithm wrappers, preprocessing specs, and UDF registration should
-  stay in domain folders under `exaflow/algorithms/exareme3`. Related reports and
-  steps live together; CV variants stay beside their models. Base classes and
-  recursive discovery determine runtime roles independently of folder names.
-  See the [runtime author guide](../../exaflow/algorithms/exareme3/README.md#domain-layout)
-  for the complete preprocessing module index.
-- Algorithm math belongs to Fedloom. Its [development guide](../../exaflow/algorithms/fedloom/AGENTS.md)
-  defines the domain layout and library interfaces.
-- Deployment manifests should stay in `kubernetes` and Dockerfiles.
-- Data-model folder validation should stay inside `exadata-validator`.
+Downward flow only:
+`controller/http` -> `controller/services/api` -> `controller/services` ->
+`controller/worker_client` -> `worker/grpc_server` -> `worker/exareme3/udf` ->
+`algorithms/exareme3` -> `algorithms/fedloom`.
 
-## Dependency Direction
+- **Fedloom isolation:** Never imports from `exaflow` outside
+  `exaflow.algorithms.fedloom` (`test_fedloom_import_boundary.py`).
+- **Domain-grouped Exareme3:** Algorithms, CV variants, reports, and
+  `PreprocessingStep`s live in domain folders (never a generic `preprocessing/`
+  folder); base classes + recursive discovery determine roles.
+- **Centralized `FedError` translation:** Only `udf_service.py`,
+  `analysis_service.py`, and `strategies.py` call `translate_fedloom_error()`.
+- **Aggregation server image:** Omits `exaflow/__init__.py` (PEP 420 namespace)
+  so algorithm discovery never runs there.
 
-The normal dependency direction is:
+## Worker Landscape Aggregator (WLA)
 
-`controller API -> controller services -> worker clients -> worker gRPC service -> worker UDF service -> algorithm wrappers/core`.
+`worker_landscape_aggregator.py` maintains an immutable snapshot of workers,
+data models, datasets, CDEs, and attributes:
 
-Fedloom has its own [development guide](../../exaflow/algorithms/fedloom/AGENTS.md).
-Runtime adapters supply application configuration, interpret library results,
-and apply application error policies.
+- **Discovery (`workers_addresses.py`):** `LOCAL` reads `workers.config_file`
+  JSON list; `KUBERNETES` resolves `A` records on comma-separated `workers.dns`
+  + `workers.port`.
+- **Coalesced refresh:** Background thread runs every
+  `worker_landscape_aggregator_update_interval` (`30s` Helm, `3000s` local).
+  Periodic loop and `POST /wla` share one `_active_refresh` future under
+  `_refresh_lock`; cancelling an HTTP caller does not cancel the refresh.
+- **Channel & error handling:** `WorkerClientFactory().retain_only(...)` drops
+  removed clients without closing active channels. `WorkerMessageTooLargeError`
+  re-raises instead of silently dropping the worker.
+- **Startup gate:** `wla.initial_refresh_complete` unblocks RabbitMQ consumer
+  connection. Compatibility rules:
+  [data-types-and-filters.md#wla-metadata-compatibility-rules](data-types-and-filters.md#wla-metadata-compatibility-rules).
 
-The shared translator in `exareme3/utils/error_translation.py` explicitly maps
-each reason to an exception class and replacement text or `KEEP_MESSAGE`.
-Worker UDF execution and the controller strategy catch only `FedError` for
-translation and retain it as the cause. The reason determines whether the
-application raises actionable `BadUserInput`, recognized computational
-`AnalysisExecutionError`, a native internal exception, or `InsufficientDataError`.
-The latter preserves worker skipping for the Outlier Report threshold check.
-Runtime privacy checks remain outside the library. Worker gRPC `INTERNAL`
-responses become generic controller `RuntimeError` failures, rather than worker
-connection errors. `AnalysisExecutionError` crosses worker gRPC as `ABORTED` and
-reaches clients as HTTP 462 or the matching RabbitMQ error code. Unexpected
-dependency exceptions retain their library types;
-there is no blanket wrapping or Pydantic unwrapping.
+## Concurrency Model and Cross-Service Thread Sizing
 
-## Persistence Layer
+Controller runs as **1 Uvicorn worker** (`--workers 1`):
 
-Workers load CSV datasets into DuckDB. Worker config resolves `data_path` and
-DuckDB path through `exaflow/worker/__init__.py`, using
-`EXAFLOW_WORKER_CONFIG_FILE` when set or bundled `config.toml` otherwise.
+- **Shared analysis pool (`analysis_execution.py`):** One
+  `ThreadPoolExecutor(max_workers=max_concurrent_experiments)` (default `32`) +
+  event-loop `asyncio.Semaphore` of the same size. HTTP and AMQP share slots
+  (AMQP backlogs can cause HTTP `503`).
+- **Control-plane isolation:** `/livez`, `/healthcheck`, `/healthcheck/rabbitmq`,
+  and `POST /wla` stay off the analysis pool (use asyncio's default executor).
+- **Derived downstream pools** (every blocked `RunUdf` holds a worker thread;
+  every blocked `Aggregate` holds an aggregation server thread):
 
-There is no traditional migration framework detected. Data fixtures live under
-`tests/test_data`; prod validation data paths are generated by
-`tests/worker_data_paths_builder.py`.
+| Service | Setting | Formula | Default (`N=32`, `2` workers) |
+| --- | --- | --- | --- |
+| Controller | `MAX_CONCURRENT_EXPERIMENTS` | `N` | `32` threads, `32` slots, `32` AMQP prefetch |
+| Worker | `GRPC_MAX_WORKERS` | `N + 4` (`WORKER_GRPC_SPARE_THREADS = 4`) | `36` threads |
+| Aggregation Server | `MAX_GRPC_CONNECTIONS` | `N * worker_count` | `64` threads (zero spare headroom) |
 
-## API Layer
+### Client Disconnect Shielding
 
-The FastAPI controller exposes:
+`run_blocking()` (`analysis_execution.py`) runs `algorithm.run`, `Configure`,
+and `Cleanup` wrapped in `asyncio.shield(future)`. On `CancelledError` (client
+disconnect or shutdown), it awaits `asyncio.wait([future])` until the thread
+finishes before re-raising, ensuring `finally:` aggregation `Cleanup` never
+races an active algorithm thread.
 
-- `GET /specifications/inputdata`
-- `GET /specifications/preprocessing`
-- `GET /specifications/algorithms`
-- `POST /analysis`
-- `GET /datasets`
-- `GET /datasets_locations`
-- `GET /datasets_variables`
-- `GET /cdes_metadata`
-- `GET /data_models_attributes`
-- `POST /wla`
-- `GET /healthcheck` (checks every worker; readiness probe only)
-- `GET /livez` (controller process only; startup and liveness probes)
-- Legacy Flower routes and worker RPCs have been removed.
+## Kubernetes Probes and Shutdown Budget
 
-`documentation/api-specification.md` is the human-facing API contract. The
-runtime source of truth for algorithm form shape remains the specification
-endpoints.
+### Probes
 
-## Background Jobs and Services
+- **Controller:** `startupProbe` & `livenessProbe` -> `GET /livez` (`5s`
+  timeout, liveness `failureThreshold: 3`); `readinessProbe` -> `GET /healthcheck`
+  (timeout `worker_tasks_timeout`). Dead workers never restart the controller.
+- **Worker:** All 3 probes exec `python -m exaflow.worker.healthcheck` (`30s`
+  timeout; checks gRPC `"worker" == SERVING` and DuckDB `SELECT 'HEALTHCHECK'`).
+- **Aggregation Server:** Native gRPC probe on `50051` (`5s` timeout, service
+  `"Aggregation"`).
 
-Controller startup calls `start_background_services()`, which maintains runtime
-state such as worker landscape aggregation, and `start_analysis_execution()`,
-which creates the analysis thread pool. Shutdown stops that pool.
+### Controller Shutdown Sequence (`220s` Pod Grace Period)
 
-Analyses run on one `ThreadPoolExecutor` sized by `max_concurrent_experiments`
-(Helm value, passed as `MAX_CONCURRENT_EXPERIMENTS`, default 32). A semaphore
-of the same size rejects further `POST /analysis` requests with HTTP 503
-instead of queueing them. `/livez`, `/healthcheck`, and `/wla` do not use that
-pool. Aggregation configuration and cleanup also run on it. If the client
-disconnects, the request waits until the analysis thread finishes before
-aggregation cleanup.
+Constants live in `exaflow/controller/services/controller_shutdown.py` and match
+`kubernetes/values.yaml` (enforced by `test_controller_probes.py` and
+`test_kill_controller.py`). `worker_tasks_timeout` is intentionally excluded.
 
-Concurrent analyses need matching capacity downstream. A `RunUdf` call holds a
-worker gRPC thread, and an `Aggregate` call holds an aggregation server thread,
-while it waits for the other workers. Both pools are therefore derived from
-`max_concurrent_experiments`: workers get `max_concurrent_experiments + 4`
-gRPC threads and the aggregation server gets `max_concurrent_experiments`
-threads per worker, in Helm and in `inv create-configs`. Smaller pools
-let partial steps of different analyses hold every thread until the
-aggregation wait times out.
+1. **`preStop` (`5s`):** `sleep 5` while Kubernetes removes pod from Endpoints.
+1. **Uvicorn drain (`GRACEFUL_TIMEOUT = 120s`):** Closes listen socket on
+   `SIGTERM`, drains HTTP requests, cancels stragglers, starts lifespan teardown.
+1. **RabbitMQ drain (`<= 25s`):** Stops intake (`operation_timeout <= 5s`),
+   awaits active deliveries (`shutdown_drain_timeout <= 20s`).
+1. **RPC cancel (`begin_controller_shutdown()`):** Cancels all registered
+   in-flight futures (`RunUdf`, `Configure`, WLA metadata RPCs); `Cleanup` is
+   never registered.
+1. **Teardown:** Join WLA (`SHUTDOWN_CLEANUP_TIMEOUT = 10s`) -> wait for active
+   analyses + cleanup (`SHUTDOWN_RPC_CANCEL_TIMEOUT + SHUTDOWN_CLEANUP_TIMEOUT = 15s`)
+   -> close analysis pool (`SHUTDOWN_RPC_CANCEL_TIMEOUT = 5s`).
+1. **RabbitMQ close (`<= 10s`):** Cancels remaining AMQP tasks (`<= 5s`) and
+   closes consumer + publisher connections concurrently (`<= 5s`).
 
-Kubernetes probes: startup and liveness both call `/livez` with a 5 second
-timeout (liveness `failureThreshold` 3). Readiness calls `/healthcheck`, which
-can take as long as `worker_tasks_timeout`. A worker that is down does not
-restart the controller. Uvicorn closes the listen socket at SIGTERM, so
-`/livez` fails during the drain. Kubelet stops the liveness and startup probes
-of a terminating pod (`SyncTerminatingPod` calls `StopLivenessAndStartup`, then
-`killPod`), so that failure does not restart the pod. The liveness probe does
-not set its own grace period.
-
-Shutdown: a `preStop` sleep (5 s) keeps the pod serving until Endpoints stop
-routing to it. After SIGTERM Uvicorn drains in-flight requests for
-`graceful_timeout` (120 s), cancels the request tasks still running, and starts
-the lifespan hook without waiting for them. A cancelled request still waits for
-its analysis thread (`run_blocking`), so the lifespan hook
-(`endpoints.shutdown`) calls `begin_controller_shutdown()`: it cancels the
-registered `RunUdf` and aggregation `Configure` RPCs, and any registered after
-it. Worker-landscape metadata RPCs are cancelled too, because their executor
-threads would otherwise keep the process alive for `worker_tasks_timeout`.
-Cleanup and the metadata calls that release resources are not cancelled. The
-hook stops the worker-landscape thread (join bounded by
-`shutdown_cleanup_timeout`, 10 s), then allows admitted analyses up to 15 s
-before closing the analysis pool. This combines `shutdown_rpc_cancel_timeout`
-(5 s) for RPC cancellation and analysis teardown with `shutdown_cleanup_timeout`
-(10 s) for aggregation cleanup. The final thread join is bounded by
-`shutdown_rpc_cancel_timeout` (5 s). These waits fit within the 60 s lifespan
-shutdown budget. A
-client disconnect during the drain cancels nothing. The pod grace period is
-the sum of the preStop sleep (5 s), `graceful_timeout` (120 s), the RPC cancel
-(5 s), the cleanup (10 s), `shutdown_timeout` (60 s) and a 20 s margin, which is
-220 s at the chart defaults. It does not include `worker_tasks_timeout`. The
-numbers live in `exaflow/controller/services/controller_shutdown.py`. The
-same-named Helm keys only size the grace period, and a test fails when they
-differ.
-
-Workers expose gRPC services and load data at startup. The aggregation server
-keeps request-scoped aggregation contexts until cleanup. Cleanup removes a
-context only when the caller's ownership token matches the token stored when
-that caller configured it.
-
-## External Services
-
-- Worker gRPC services.
-- Aggregation server gRPC service.
-- Docker, Helm, and Kubernetes/kind for deployment and prod validation tests.
-- CI publishing uses external registries and secrets.
-
-## Config and Environment Model
-
-- Controller reads `EXAFLOW_CONTROLLER_CONFIG_FILE` or bundled
-  `exaflow/controller/config.toml`.
-- Worker reads `EXAFLOW_WORKER_CONFIG_FILE` or bundled
-  `exaflow/worker/config.toml`.
-- Aggregation server reads `AGG_SERVER_CONFIG_FILE` or bundled
-  `exaflow/aggregation_server/config.toml`.
-- `EXAREME3_ALGORITHM_FOLDERS` controls algorithm discovery.
-- Local deployment uses `.deployment.toml` and generated files under `configs/`.
-- `GRPC_MAX_MESSAGE_MB` (default 100) is the send and receive limit, in
-  mebibytes, for every controller-worker and aggregation gRPC message.
-  Helm value `grpc_max_message_mb` passes it to the controller, workers, and
-  aggregation server through their config files; `exaflow/grpc_options.py`
-  turns each component's configured value into gRPC options.
-
-## Known Gaps
-
-- Static typecheck command is unknown.
-- Full production deployment expectations outside the documented Helm/kind flows
-  need verification.
-
-## Optional RabbitMQ analysis transport
-
-FastAPI lifespan can own a bounded async AMQP consumer alongside HTTP. Both call
-`analysis_service.run_analysis`; HTTP rejects excess analyses while AMQP waits
-for the same capacity and validates after admission. Metadata and health requests
-remain independent of analysis slots. The periodic worker landscape refresher runs in its background thread. The
-periodic refresher and `POST /wla` share a single in-flight refresh. HTTP callers
-await its result without using an executor thread per caller. Each refresh fetches
-dataset metadata once per discovered worker; failed or empty reads are retried
-on the next refresh. Workers own data loading; discovery does not trigger it.
-
-A queue backlog can make HTTP analysis submissions return 503 until queued
-waiters are admitted. Each delivery passively checks its reply destination and
-publishes through its own channel on a dedicated publisher connection, so a
-broker memory alarm cannot block request acknowledgements. A rejected reply
-dead-letters only that request. Transient publication retries reuse the result;
-completed replies for unsettled deliveries have bounded in-memory retention for
-same-controller redelivery.
-
-Controller and worker request logging uses fixed service loggers with per-record
-request IDs, rather than permanently registering a logger and handler for every
-logical request. Worker request adapters retain their ContextVar isolation.
-
-Logical `request_id` values survive retries; UUID `context_id` values identify
-attempts and key all aggregation state. Both are carried to aggregation services
-and logged. This changes internal RPC contracts and requires coordinated rollout.
-See `documentation/rabbitmq-analysis.md` for delivery, lifecycle, configuration,
-and rollback behavior.
+| Constant / Budget | Value | Defined In |
+| --- | --- | --- |
+| `shutdown_prestop_delay` | `5s` | `kubernetes/values.yaml` |
+| `GRACEFUL_TIMEOUT` | `120s` | `controller_shutdown.py`, `Dockerfile`, `tasks.py`, Helm |
+| `SHUTDOWN_RPC_CANCEL_TIMEOUT` | `5s` | `controller_shutdown.py`, Helm |
+| `SHUTDOWN_CLEANUP_TIMEOUT` | `10s` | `controller_shutdown.py`, Helm |
+| `SHUTDOWN_TIMEOUT` (lifespan) | `60s` | `controller_shutdown.py`, Helm |
+| `SHUTDOWN_GRACE_MARGIN` | `20s` | `controller_shutdown.py`, Helm |
+| Pod `terminationGracePeriodSeconds` | **`220s`** | `5 + 120 + 5 + 10 + 60 + 20` (`exaflow-controller.yaml`) |
+| `inv kill-controller` default wait | **`195s`** | `120 + 5 + 10 + 60` (`tasks.py`; override `--stop-timeout` / `CONTROLLER_STOP_TIMEOUT`; restart/cleanup `10s`) |
+| RabbitMQ lifespan headroom | `>= 10s` | `3*op_timeout + drain + cleanup + rpc_cancel <= SHUTDOWN_TIMEOUT - 10` |
+| Worker `SHUTDOWN_GRACE_SECONDS` | `10s` | `exaflow/worker/grpc_server.py` (`SIGTERM`/`SIGINT`) |

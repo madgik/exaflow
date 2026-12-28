@@ -12,7 +12,7 @@ limitations. Shared validation helpers are described in
 For development conventions, architecture, diagnostic reasons, documentation
 standards, and focused checks, read the [library guide](AGENTS.md).
 
-## composition
+## pipeline (package root: `pipeline.py`)
 
 - [PIPELINE](docs/pipeline.md)
 
@@ -54,7 +54,7 @@ standards, and focused checks, read the [library guide](AGENTS.md).
 - [GAUSSIAN_NAIVE_BAYES](docs/gaussian_naive_bayes.md)
 - [CATEGORICAL_NAIVE_BAYES](docs/categorical_naive_bayes.md)
 
-## feature_engineering (internal building blocks, not public API)
+## feature_engineering
 
 - [ONE_HOT_ENCODER](docs/one_hot_encoder.md)
 - [ORDINAL_ENCODER](docs/ordinal_encoder.md)
@@ -101,3 +101,11 @@ standards, and focused checks, read the [library guide](AGENTS.md).
 - [BINNED_MANN_WHITNEY_U_TEST](docs/binned_mann_whitney_u_test.md)
 
 - [STANDARDIZED_MEAN_DIFFERENCE](docs/standardized_mean_difference.md)
+
+## sql
+
+- `sql/sql.py` (`SQL`, `SQLResults`, fluent query builder; no dedicated doc page yet)
+
+## utils & internal helpers
+
+- `utils/agg_client.py` (`AggregationClient`), `utils/interfaces.py` (`Estimator`, `Transformer`, `Splitter`, `Scorer`), `utils/aggregators/numpy_aggregator.py` (`NumpyAggregator`), `statistics/primitive_statistics.py` (`PrimitiveStatistics`)

@@ -1,25 +1,16 @@
 # GitHub Copilot Repository Instructions
 
-Follow the repository rules in `AGENTS.md`.
+Follow [`AGENTS.md`](../AGENTS.md) for all repository rules, essential commands,
+and the single task router into `documentation/context/`. Open only the routed
+`#section` or file for your task and stop reading once answered.
 
-Before making changes, read `documentation/context/README.md` for the file
-index, then open the context files that match your task:
+Subtree guides (load only when working in that subtree):
 
-- `documentation/context/architecture.md` — runtime flow and module boundaries.
-- `documentation/context/module-index.md` — directory ownership and key files.
-- `documentation/context/commands.md` — install, run, build, test, deployment.
-- `documentation/context/testing.md` — test strategy and validation matrix.
-- `documentation/context/conventions.md` — coding patterns and repository norms.
-- `documentation/context/risk-register.md` — sensitive or high-review areas.
-- `documentation/context/code-review-checklist.md` — review checklist.
-- `documentation/context/ai-task-templates.md` — reusable task prompts.
-- `documentation/context/decision-log.md` — architectural decisions (see status
-  field; do not treat `Inferred / verify` entries as settled policy).
+- [`exaflow/algorithms/fedloom/AGENTS.md`](../exaflow/algorithms/fedloom/AGENTS.md)
+- [`exaflow/algorithms/exareme3/README.md`](../exaflow/algorithms/exareme3/README.md)
+- [`kubernetes/AGENTS.md`](../kubernetes/AGENTS.md)
+- [`exadata-validator/AGENTS.md`](../exadata-validator/AGENTS.md)
 
-For every change:
-
-- Keep diffs small.
-- Preserve existing architecture.
-- Add or update tests when behavior changes.
-- Run the relevant validation commands.
-- Explain risks and verification steps.
+For every change: keep diffs minimal, do not run Ruff manually, run focused
+tests first, avoid backwards-compatibility shims unless requested, and report
+risks and verification commands.

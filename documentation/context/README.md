@@ -1,34 +1,31 @@
-# Repository Context
+# Exaflow LLM Wiki (`documentation/context/`)
 
-This directory contains durable context for humans and AI coding agents working
-on Exaflow.
+Source-verified reference for agents and reviewers. Use the single task router
+in [`AGENTS.md`](../../AGENTS.md#wiki-task-router) to open only the matching
+`#section` and stop reading once your question is answered.
 
-## Files
+## Ownership & Maintenance
 
-- `architecture.md`: system design, runtime flow, and boundaries.
-- `module-index.md`: directory/module ownership and navigation notes.
-- `commands.md`: install, run, build, test, lint, format, and deployment
-  commands.
-- `testing.md`: testing strategy and validation matrix.
-- `conventions.md`: coding patterns and repository norms.
-- `risk-register.md`: fragile, security-sensitive, or high-review areas.
-- `decision-log.md`: lightweight architectural decision log.
-- `code-review-checklist.md`: human and AI review checklist.
-- `ai-task-templates.md`: reusable prompts for common agent tasks.
+- **Always-loaded rules & single router:** [`AGENTS.md`](../../AGENTS.md)
+- **LLM wiki (this directory):** `architecture.md`, `repo-map.md`,
+  `data-types-and-filters.md`, `api-and-transports.md`,
+  `worker-and-aggregation.md`, `algorithms-catalog.md`,
+  `algorithms-contracts.md`, `config-and-deployment.md`,
+  `testing-and-validation.md`, `security-privacy-and-risks.md`,
+  `gotchas-and-invariants.md`
+- **Subtree guides:** `exaflow/algorithms/fedloom/AGENTS.md`,
+  `exaflow/algorithms/exareme3/README.md`, `kubernetes/AGENTS.md`,
+  `exadata-validator/AGENTS.md`, `exaflow/protos/README.md`
+- **Skills:** `.agents/skills/exaflow-algorithm-{scaffold,validate}/`
+- **Human docs:** `documentation/{api-specification,rabbitmq-analysis,new-algorithm-setup}.md`,
+  `documentation/algorithms/*.md`, `exaflow/algorithms/fedloom/docs/*.md`
 
-Library-specific development context is maintained in the
-[Fedloom development guide](../../exaflow/algorithms/fedloom/AGENTS.md), alongside its implementation.
-This directory owns application architecture, integration, and operational context.
+Maintenance rules:
 
-## How To Use This Context
-
-Start with `AGENTS.md` at the repository root, then open the context file that
-matches the task. `AGENTS.md` holds non-negotiable rules and algorithm workflow;
-this directory holds detailed reference material (commands, architecture,
-testing matrix, risks). For algorithm work, also read
-`documentation/new-algorithm-setup.md` and use the skills under
-`.agents/skills/`.
-
-Keep these files current when commands, architecture, risks, or conventions
-change. Mark uncertain information as `Unknown / TODO: verify` instead of
-guessing.
+1. **Edit in place; never append history.** Keep one canonical owner per fact.
+1. **Verify against source.** Mark uncertain items `Unknown / TODO: verify`.
+1. **Preserve external anchors:** `AGENTS.md#preprocessing-minimum-row-checks`,
+   `algorithms-contracts.md#application-error-translation`,
+   `config-and-deployment.md#controller-output-signing-output_signing_key`,
+   `exaflow/algorithms/fedloom/AGENTS.md#{exceptions-and-diagnostics,architecture-and-interfaces,method-documentation,focused-checks}`,
+   `exaflow/algorithms/exareme3/README.md#domain-layout`.

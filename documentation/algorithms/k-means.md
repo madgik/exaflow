@@ -199,7 +199,7 @@ expiry timer, or per-model revocation. A requirement to bind one stored fit to a
 owner/lifecycle needs a separate model-ID contract.
 
 Controller key provisioning, deployment requirements and rotation are documented
-in [Controller output signing](../context/commands.md#controller-output-signing).
+in [Controller output signing](../context/config-and-deployment.md#controller-output-signing-output_signing_key).
 
 Use `build_kmeans_preprocessing_parameters(reusable, new_column_names=["group"])`
 to populate the creator request. This supplies the complete

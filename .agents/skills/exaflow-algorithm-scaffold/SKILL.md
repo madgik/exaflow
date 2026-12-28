@@ -12,7 +12,7 @@ Human-facing setup guide: `documentation/new-algorithm-setup.md`.
 Read the [library guide](../../../exaflow/algorithms/fedloom/AGENTS.md)
 for library architecture, diagnostics, numerical conventions, and canonical method
 documentation. For application integration, follow
-[application error translation](../../../documentation/context/conventions.md#application-error-translation).
+[application error translation](../../../documentation/context/algorithms-contracts.md#application-error-translation).
 Application consumers register message/type policies; shared worker/controller
 boundaries handle translation.
 
@@ -40,8 +40,8 @@ Definition of Done:
   legacy request shapes, aliases, fallback paths, deprecated output fields,
   compatibility shims, or silent normalization for old callers unless the user
   explicitly asks for backwards compatibility.
-- `get_specification()` input slots set `types` only. Do not set `types`
-  on `InputDataSpecification`.
+- `get_specification()` input slots set `types` (`StatType`) only; do not add
+  removed storage-type or `stattypes` fields on `InputDataSpecification`.
 - `get_specification()` uses UI-ready metadata: compact standard `label`, one
   concise method-level `desc`, and detailed parent algorithm/preprocessing step
   `documentation` for formulas/defaults/ranges, option lists, assumptions,

@@ -2,10 +2,11 @@
 
 ### For AI agents and reviewers
 
-Start with [`AGENTS.md`](AGENTS.md) for repository rules, algorithm workflow,
-and scope. Durable reference material lives under
+Start with [`AGENTS.md`](AGENTS.md) for repository rules, task routing, and
+essential commands. The repository LLM wiki lives under
 [`documentation/context/`](documentation/context/README.md) (architecture,
-commands, testing matrix, risk register, and review checklists).
+codebase map, data types, API/transports, worker/aggregation, algorithms
+catalog & contracts, deployment/CI, testing, security/risks, and gotchas).
 
 ### Prerequisites
 
@@ -99,7 +100,7 @@ such as `positive_class` `1`. Datasets are the exception: requests name them by
 label, such as `-d EDSD_0`. `subjectid` and `subjectcode` are `discrete`
 whole numbers without enumerations, so subject identifiers are not published as
 category levels. See
-[`documentation/data-types-and-coding.md`](documentation/data-types-and-coding.md)
+[`documentation/api-specification.md#cde-types-storage-and-coding`](documentation/api-specification.md#cde-types-storage-and-coding)
 for the storage types and how each algorithm codes its inputs.
 
 ## Algorithm Development
